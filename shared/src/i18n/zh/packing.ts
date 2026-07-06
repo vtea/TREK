@@ -195,5 +195,14 @@ const packing: TranslationStrings = {
   'packing.alsoBring': '我也可以带',
   'packing.alsoBringingStop': '我不带了',
   'packing.cloneToMine': '复制到我的清单',
+  'packing.error.addItem': '添加物品失败',
+  'packing.error.updateItem': '更新物品失败',
+  'packing.error.deleteItem': '删除物品失败',
+  'packing.error.reorder': '重新排序物品失败',
+  'packing.error.sharing': '更新共享设置失败',
+  'packing.error.copy': '复制物品失败',
+  'packing.error.join': '加入物品失败',
+  'packing.error.leave': '退出物品失败',
+  'packing.bagNotFound': '未找到行李',
 };
 export default packing;

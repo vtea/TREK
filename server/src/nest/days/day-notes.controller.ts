@@ -26,7 +26,7 @@ function validateLengths(body: Record<string, unknown>): void {
   for (const [field, max] of Object.entries(MAX_LENGTHS)) {
     const value = body[field];
     if (value && typeof value === 'string' && value.length > max) {
-      throw new HttpException({ error: `${field} must be ${max} characters or less` }, 400);
+      throw new HttpException({ error: 'common.fieldMaxLength' }, 400);
     }
   }
 }
@@ -48,14 +48,14 @@ export class DayNotesController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.notes.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: NonNullable<ReturnType<DayNotesService['verifyTripAccess']>>, user: User): void {
     if (!this.notes.canEdit(trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -77,10 +77,10 @@ export class DayNotesController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.notes.dayExists(dayId, tripId)) {
-      throw new HttpException({ error: 'Day not found' }, 404);
+      throw new HttpException({ error: 'common.dayNotFound' }, 404);
     }
     if (!body.text?.trim()) {
-      throw new HttpException({ error: 'Text required' }, 400);
+      throw new HttpException({ error: 'common.textRequired' }, 400);
     }
     const note = this.notes.create(dayId, tripId, body.text, body.time, body.icon, body.sort_order);
     this.notes.broadcast(tripId, 'dayNote:created', { dayId: Number(dayId), note }, socketId);
@@ -101,7 +101,7 @@ export class DayNotesController {
     this.requireEdit(trip, user);
     const current = this.notes.getNote(id, dayId, tripId);
     if (!current) {
-      throw new HttpException({ error: 'Note not found' }, 404);
+      throw new HttpException({ error: 'collab.noteNotFound' }, 404);
     }
     const note = this.notes.update(id, current as never, { text: body.text, time: body.time, icon: body.icon, sort_order: body.sort_order });
     this.notes.broadcast(tripId, 'dayNote:updated', { dayId: Number(dayId), note }, socketId);
@@ -119,7 +119,7 @@ export class DayNotesController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.notes.getNote(id, dayId, tripId)) {
-      throw new HttpException({ error: 'Note not found' }, 404);
+      throw new HttpException({ error: 'collab.noteNotFound' }, 404);
     }
     this.notes.remove(id);
     this.notes.broadcast(tripId, 'dayNote:deleted', { noteId: Number(id), dayId: Number(dayId) }, socketId);

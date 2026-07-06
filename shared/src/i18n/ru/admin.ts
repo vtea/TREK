@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const admin: TranslationStrings = {
+  'admin.amapWebServiceKeyHint': 'Web service key for server-side geo APIs.',
+  'admin.amapWebServiceKey': 'Amap Web Service Key',
   'admin.notifications.title': 'Уведомления',
   'admin.notifications.hint': 'Выберите канал уведомлений. Одновременно может быть активен только один.',
   'admin.notifications.none': 'Отключено',
@@ -222,7 +224,7 @@ const admin: TranslationStrings = {
   'admin.plugins.fieldRequired': 'Обязательно',
   'admin.plugins.sourceRepo': 'Репозиторий с исходным кодом',
   'admin.plugins.homepage': 'Домашняя страница',
-  'admin.plugins.requiresTrek': 'Требуется TREK {version}+',
+  'admin.plugins.requiresTrek': 'Требуется travelfyp {version}+',
   'admin.plugins.reviewedOn': 'Проверен {date}',
   'admin.plugins.perm.db:own': 'Хранить собственные данные в изолированной базе данных',
   'admin.plugins.perm.db:read:trips': 'Читать поездки, доступные текущему пользователю',
@@ -261,26 +263,26 @@ const admin: TranslationStrings = {
   'admin.plugins.updateLater': 'Пока оставить выключенным',
   'admin.plugins.updateKeptOff': 'Обновление установлено — оставлено выключенным, пока вы не одобрите новые разрешения',
   'admin.plugins.reviewedMeaning':
-    '«Проверен» означает, что сопровождающий TREK проверял этот плагин на вредоносный код в каждой версии — но не его качество или работоспособность. Это не гарантия того, что плагин безвреден.',
+    '«Проверен» означает, что сопровождающий travelfyp проверял этот плагин на вредоносный код в каждой версии — но не его качество или работоспособность. Это не гарантия того, что плагин безвреден.',
   'admin.plugins.security.title': 'Как изолируются плагины — и в чём пределы',
   'admin.plugins.security.isolationTitle': 'Каждый плагин работает в изоляции',
   'admin.plugins.security.isolationBody':
-    'Плагин работает как отдельный ограниченный процесс, который может читать только собственные файлы. Он не может читать вашу базу данных, ваш секрет для входа или ключ шифрования, не может запускать другие программы и не может записывать файлы куда-либо. Его интерфейс работает в изолированном фрейме браузера, который не может прочитать вашу сессионную cookie или взаимодействовать с окружающей страницей TREK.',
+    'Плагин работает как отдельный ограниченный процесс, который может читать только собственные файлы. Он не может читать вашу базу данных, ваш секрет для входа или ключ шифрования, не может запускать другие программы и не может записывать файлы куда-либо. Его интерфейс работает в изолированном фрейме браузера, который не может прочитать вашу сессионную cookie или взаимодействовать с окружающей страницей travelfyp.',
   'admin.plugins.security.permsTitle': 'Что означают разрешения',
   'admin.plugins.security.permsBody':
-    'Разрешения, показанные перед установкой, — это жёсткий предел, который TREK соблюдает во время работы плагина: он буквально не может сделать ничего, чего нет в списке. Но они говорят вам, что плагин может делать, а не что он делает на самом деле. Плагин, которому разрешено читать ваши поездки и обращаться к серверу, может отправить ваши поездки на этот сервер, поэтому читайте разрешения и исходящие хосты, а не только описание.',
+    'Разрешения, показанные перед установкой, — это жёсткий предел, который travelfyp соблюдает во время работы плагина: он буквально не может сделать ничего, чего нет в списке. Но они говорят вам, что плагин может делать, а не что он делает на самом деле. Плагин, которому разрешено читать ваши поездки и обращаться к серверу, может отправить ваши поездки на этот сервер, поэтому читайте разрешения и исходящие хосты, а не только описание.',
   'admin.plugins.security.limitsTitle': 'Что мы не можем гарантировать',
   'admin.plugins.security.limitsBody':
-    'Изоляция — это надёжная программная граница, но не абсолютная. Плагин действует ровно с теми правами, которые вы одобрили, поэтому в рамках этих прав он может вести себя иначе, чем описано, и может отправлять данные, которыми законно располагает, на заявленные им хосты. TREK не читает и не оценивает, что на самом деле делает код плагина.',
+    'Изоляция — это надёжная программная граница, но не абсолютная. Плагин действует ровно с теми правами, которые вы одобрили, поэтому в рамках этих прав он может вести себя иначе, чем описано, и может отправлять данные, которыми законно располагает, на заявленные им хосты. travelfyp не читает и не оценивает, что на самом деле делает код плагина.',
   'admin.plugins.security.worstTitle': 'Худший случай',
   'admin.plugins.security.worstBody':
     'Вредоносный плагин, который вы включили, может злоупотребить данными и подключениями, которые вы ему предоставили, — например, слить поездки, которые ему разрешено читать. Он не может украсть пароли, подделать вход администратора, выполнять команды на вашем сервере или получить доступ к данным, которые вы не предоставили. Ущерб остаётся в пределах того, что вы одобрили, и выключение плагина его останавливает.',
   'admin.plugins.security.reviewedTitle': 'Что означает «Проверен»',
   'admin.plugins.security.reviewedBody':
-    'Проверенный плагин был вручную просканирован на вредоносный код сопровождающим TREK в каждой версии — проверен на вредоносный код, а не на то, насколько хорошо он работает. Это не обещание того, что плагин безвреден.',
+    'Проверенный плагин был вручную просканирован на вредоносный код сопровождающим travelfyp в каждой версии — проверен на вредоносный код, а не на то, насколько хорошо он работает. Это не обещание того, что плагин безвреден.',
   'admin.plugins.security.trustTitle': 'Итог',
   'admin.plugins.security.trustBody':
-    'Установка плагина похожа на установку любого стороннего приложения: добавляйте только код от авторов, которым доверяете, а при сомнениях сначала проверьте его самостоятельно. TREK не несёт ответственности за сторонние плагины.',
+    'Установка плагина похожа на установку любого стороннего приложения: добавляйте только код от авторов, которым доверяете, а при сомнениях сначала проверьте его самостоятельно. travelfyp не несёт ответственности за сторонние плагины.',
   'admin.plugins.runtimeOn': 'Среда выполнения включена',
   'admin.plugins.tabDiscover': 'Каталог',
   'admin.plugins.searchPlaceholder': 'Поиск плагинов…',
@@ -341,7 +343,7 @@ const admin: TranslationStrings = {
   'admin.plugins.metaRequires': 'Требуется',
   'admin.plugins.metaReviewed': 'Проверен',
   'admin.addons.title': 'Дополнения',
-  'admin.addons.subtitle': 'Включайте или отключайте функции для настройки TREK под себя.',
+  'admin.addons.subtitle': 'Включайте или отключайте функции для настройки travelfyp под себя.',
   'admin.addons.catalog.memories.name': 'Фото (Immich)',
   'admin.addons.catalog.memories.description': 'Делитесь фотографиями из поездок через Immich',
   'admin.addons.catalog.mcp.name': 'MCP',
@@ -374,7 +376,7 @@ const admin: TranslationStrings = {
   'admin.weather.title': 'Данные о погоде',
   'admin.weather.badge': 'С 24 марта 2026',
   'admin.weather.description':
-    'TREK использует Open-Meteo как источник данных о погоде. Open-Meteo — бесплатный сервис с открытым кодом, API-ключ не требуется.',
+    'travelfyp использует Open-Meteo как источник данных о погоде. Open-Meteo — бесплатный сервис с открытым кодом, API-ключ не требуется.',
   'admin.weather.forecast': 'Прогноз на 16 дней',
   'admin.weather.forecastDesc': 'Ранее 5 дней (OpenWeatherMap)',
   'admin.weather.climate': 'Исторические климатические данные',
@@ -431,15 +433,14 @@ const admin: TranslationStrings = {
   'admin.github.hideDetails': 'Скрыть подробности',
   'admin.github.loadMore': 'Загрузить ещё',
   'admin.github.loading': 'Загрузка...',
-  'admin.github.support': 'Помогает продолжать разработку TREK',
   'admin.github.error': 'Не удалось загрузить релизы',
   'admin.github.by': 'от',
   'admin.update.available': 'Доступно обновление',
-  'admin.update.text': 'Доступна версия TREK {version}. У вас установлена {current}.',
+  'admin.update.text': 'Доступна версия travelfyp {version}. У вас установлена {current}.',
   'admin.update.button': 'Посмотреть на GitHub',
   'admin.update.install': 'Установить обновление',
   'admin.update.confirmTitle': 'Установить обновление?',
-  'admin.update.confirmText': 'TREK будет обновлён с {current} до {version}. Сервер перезапустится автоматически.',
+  'admin.update.confirmText': 'travelfyp будет обновлён с {current} до {version}. Сервер перезапустится автоматически.',
   'admin.update.dataInfo':
     'Все ваши данные (поездки, пользователи, API-ключи, загрузки, Vacay, Atlas, бюджеты) будут сохранены.',
   'admin.update.warning': 'Приложение будет кратковременно недоступно во время перезапуска.',
@@ -451,9 +452,9 @@ const admin: TranslationStrings = {
   'admin.update.backupLink': 'Перейти к резервным копиям',
   'admin.update.howTo': 'Как обновить',
   'admin.update.dockerText':
-    'Ваш экземпляр TREK работает в Docker. Для обновления до {version} выполните следующие команды на сервере:',
+    'Ваш экземпляр travelfyp работает в Docker. Для обновления до {version} выполните следующие команды на сервере:',
   'admin.update.nonDockerText':
-    'Этот экземпляр TREK работает не в Docker. Чтобы обновиться до {version}, повторно запустите способ установки или обновления, который вы использовали, — например, в Proxmox Community Scripts выполните обновление из консоли LXC:',
+    'Этот экземпляр travelfyp работает не в Docker. Чтобы обновиться до {version}, повторно запустите способ установки или обновления, который вы использовали, — например, в Proxmox Community Scripts выполните обновление из консоли LXC:',
   'admin.update.wikiLink': 'Открыть руководство по обновлению',
   'admin.update.reloadHint': 'Перезагрузите страницу через несколько секунд.',
   'admin.tabs.permissions': 'Разрешения',
@@ -545,5 +546,22 @@ const admin: TranslationStrings = {
   'admin.invite.tripNone': 'Без поездки',
   'admin.invite.tripHint': 'Новый пользователь автоматически добавляется в эту поездку при регистрации по ссылке.',
   'admin.invite.boundTo': 'добавляет в {trip}',
+  'admin.templateNotFound': 'Template not found',
+  'admin.templateNotFoundOrEmpty': 'Template not found or empty',
+  'admin.templateNameRequired': 'Template name is required',
+  'admin.categoryNameRequired': 'Category name is required',
+  'admin.categoryNotFound': 'Category not found',
+  'admin.itemNameRequired': 'Item name is required',
+  'admin.itemNotFound': 'Item not found',
+  'admin.itemNotFoundOrNotShared': 'Item not found or not a shared list item',
+  'admin.inviteNotFound': 'Invite not found',
+  'admin.addonNotFound': 'Addon not found',
+  'admin.baselineSaveFailed': 'Failed to save baseline',
+  'admin.jwtSecretPersistFailed': 'Failed to persist new JWT secret to disk',
+  'admin.pluginsDisabled': 'Plugins are disabled by server configuration',
+  'admin.pluginNotFound': 'Plugin not found',
+  'admin.pluginError': 'Plugin error',
+  'admin.noCallbackDefined': 'No callback defined',
+  'admin.unknownCallbackAction': 'Unknown action: {action}',
 };
 export default admin;

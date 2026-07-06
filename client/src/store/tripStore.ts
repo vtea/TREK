@@ -26,7 +26,6 @@ import type {
   Tag, Category, BudgetItem, TripFile, Reservation,
   AssignmentsMap, DayNotesMap, WebSocketEvent,
 } from '../types'
-import { getApiErrorMessage } from '../types'
 import type { PlacesSlice } from './slices/placesSlice'
 import type { AssignmentsSlice } from './slices/assignmentsSlice'
 import type { DaysSlice } from './slices/daysSlice'
@@ -211,7 +210,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
       set({ days: daysData.days, assignments: assignmentsMap, dayNotes: dayNotesMap })
       return result.trip
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating trip'))
+      throw err
     }
   },
 
@@ -221,7 +220,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
       set((state) => ({ tags: [...state.tags, result.tag] }))
       return result.tag
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error creating tag'))
+      throw err
     }
   },
 
@@ -231,7 +230,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
       set((state) => ({ categories: [...state.categories, result.category] }))
       return result.category
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error creating category'))
+      throw err
     }
   },
 

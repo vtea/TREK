@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count}件の場所を削除しました',
   'trip.invite.linkTitle': '旅行の招待リンク',
   'trip.invite.linkHint':
-    'TREKアカウントを持っている人がこのリンクを開くと、メンバーとして旅行に参加します。古いリンクを無効にするには再生成してください。',
+    'travelfypアカウントを持っている人がこのリンクを開くと、メンバーとして旅行に参加します。古いリンクを無効にするには再生成してください。',
   'trip.invite.create': '招待リンクを作成',
   'trip.invite.regenerate': '再生成',
   'trip.invite.disable': '無効にする',
@@ -81,5 +81,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': '乗り換え',
   'transit.walkLabel': '徒歩',
   'transit.searchHint': '実際の経路を検索して、そのまま日程に追加できます — データは Transitous 提供。',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

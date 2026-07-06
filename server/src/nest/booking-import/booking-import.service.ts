@@ -70,7 +70,7 @@ export class BookingImportService {
     const kitineraryAvailable = this.extractor.isAvailable();
     const aiAvailable = this.llmParse.isAvailable(userId);
     if (!kitineraryAvailable && !aiAvailable) {
-      throw new HttpException({ error: 'KItinerary extractor is not available on this server' }, 503);
+      throw new HttpException({ error: 'reservations.kitineraryUnavailable' }, 503);
     }
 
     const allItems: ParsedBookingItem[] = [];

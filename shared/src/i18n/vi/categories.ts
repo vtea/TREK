@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': 'Không lưu được',
   'categories.toast.deleted': 'Đã xóa danh mục',
   'categories.toast.deleteError': 'Không thể xóa',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

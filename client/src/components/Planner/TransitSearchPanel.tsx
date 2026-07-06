@@ -7,6 +7,7 @@ import { transitApi } from '../../api/client'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import type { Day, Place, Accommodation } from '../../types'
 
 /**
@@ -105,6 +106,8 @@ function StopPicker({ label, value, onPick, quickPicks, near, placeholder }: {
   const [results, setResults] = useState<TransitPlaceResult[]>([])
   const [open, setOpen] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const reqIdRef = useRef(0)
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -113,17 +116,34 @@ function StopPicker({ label, value, onPick, quickPicks, near, placeholder }: {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
-  useEffect(() => () => { if (debounceRef.current) clearTimeout(debounceRef.current) }, [])
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    abortRef.current?.abort()
+  }, [])
 
   const search = (q: string) => {
     setText(q)
     onPick(null)
     if (debounceRef.current) clearTimeout(debounceRef.current)
-    if (q.trim().length < 2) { setResults([]); return }
-    debounceRef.current = setTimeout(() => {
-      transitApi.geocode(q, { lang: language, near: near || undefined })
-        .then((d: { results: TransitPlaceResult[] }) => setResults(d.results || []))
-        .catch(() => setResults([]))
+    if (q.trim().length < 2) {
+      abortRef.current?.abort()
+      setResults([])
+      return
+    }
+    debounceRef.current = setTimeout(async () => {
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      const reqId = ++reqIdRef.current
+      try {
+        const d = await transitApi.geocode(q, { lang: language, near: near || undefined, signal: controller.signal })
+        if (reqId !== reqIdRef.current) return
+        setResults(d.results || [])
+      } catch (err: unknown) {
+        if (reqId !== reqIdRef.current) return
+        const name = err && typeof err === 'object' && 'name' in err ? (err as { name: string }).name : ''
+        if (name !== 'AbortError' && name !== 'CanceledError') setResults([])
+      }
     }, 300)
   }
 
@@ -334,6 +354,16 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
   const [loading, setLoading] = useState(false)
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null)
   const [addingIdx, setAddingIdx] = useState<number | null>(null)
+  const planAbortRef = useRef<AbortController | null>(null)
+  const searchReqIdRef = useRef(0)
+
+  useEffect(() => () => { planAbortRef.current?.abort() }, [])
+
+  useEffect(() => {
+    setItineraries(null)
+    setExpandedIdx(null)
+    planAbortRef.current?.abort()
+  }, [day.id])
 
   // Quick picks: the day's located places, plus the trip's located accommodations.
   const quickPicks = useMemo<PickedPlace[]>(() => {
@@ -363,6 +393,10 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
 
   const search = async () => {
     if (!from || !to || !day.date) return
+    planAbortRef.current?.abort()
+    const controller = new AbortController()
+    planAbortRef.current = controller
+    const reqId = ++searchReqIdRef.current
     setLoading(true)
     setItineraries(null)
     setExpandedIdx(null)
@@ -371,7 +405,8 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
       const timeIso = localToUtcIso(day.date, time, tzFrom)
       const allModes = activeModes.size === MODE_GROUPS.length
       const modes = allModes ? undefined : MODE_GROUPS.filter(m => activeModes.has(m.key)).map(m => m.modes).join(',')
-      const d = await transitApi.plan({ from: `${from.lat},${from.lng}`, to: `${to.lat},${to.lng}`, time: timeIso, arriveBy, modes })
+      const d = await transitApi.plan({ from: `${from.lat},${from.lng}`, to: `${to.lat},${to.lng}`, time: timeIso, arriveBy, modes, signal: controller.signal })
+      if (reqId !== searchReqIdRef.current) return
       // MOTIS names the request coordinates START/END — swap in the places the
       // user actually picked so walks read "Walk to Zoologischer Garten".
       const cleanStop = (n: string) => (n === 'START' ? from.name : n === 'END' ? to.name : n)
@@ -384,11 +419,15 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
         })),
       }))
       setItineraries(cleaned)
-    } catch {
-      toast.error(t('transit.searchError'))
-      setItineraries([])
+    } catch (err: unknown) {
+      if (reqId !== searchReqIdRef.current) return
+      const name = err && typeof err === 'object' && 'name' in err ? (err as { name: string }).name : ''
+      if (name !== 'AbortError' && name !== 'CanceledError') {
+        toast.error(t('transit.searchError'))
+        setItineraries([])
+      }
     } finally {
-      setLoading(false)
+      if (reqId === searchReqIdRef.current) setLoading(false)
     }
   }
 
@@ -467,8 +506,8 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
       }
 
       await onAdd(payload)
-    } catch {
-      toast.error(t('common.unknownError'))
+    } catch (err: unknown) {
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError'))
     } finally {
       setAddingIdx(null)
     }
@@ -554,9 +593,9 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
             </div>
             <button
               onClick={search}
-              disabled={!from || !to || loading}
+              disabled={!from || !to}
               className="bg-accent text-accent-text"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, border: 'none', borderRadius: 10, padding: '9px 18px', fontWeight: 600, fontSize: 'calc(13px * var(--fs-scale-body, 1))', cursor: (!from || !to || loading) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (!from || !to || loading) ? 0.55 : 1, flexShrink: 0, width: isMobile ? '100%' : undefined }}
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, border: 'none', borderRadius: 10, padding: '9px 18px', fontWeight: 600, fontSize: 'calc(13px * var(--fs-scale-body, 1))', cursor: (!from || !to) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (!from || !to || loading) ? 0.55 : 1, flexShrink: 0, width: isMobile ? '100%' : undefined }}
             >
               <Search size={14} strokeWidth={2.2} />
               {loading ? t('transit.searching') : t('transit.search')}

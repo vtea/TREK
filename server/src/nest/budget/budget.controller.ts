@@ -34,14 +34,14 @@ export class BudgetController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.budget.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: ReturnType<BudgetService['verifyTripAccess']>, user: User): void {
     if (!this.budget.canEdit(trip!, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -83,7 +83,7 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (body.from_user_id == null || body.to_user_id == null || body.amount == null) {
-      throw new HttpException({ error: 'from_user_id, to_user_id and amount are required' }, 400);
+      throw new HttpException({ error: 'budget.settlementFieldsRequired' }, 400);
     }
     const settlement = await this.budget.createSettlement(
       tripId,
@@ -105,7 +105,7 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (body.from_user_id == null || body.to_user_id == null || body.amount == null) {
-      throw new HttpException({ error: 'from_user_id, to_user_id and amount are required' }, 400);
+      throw new HttpException({ error: 'budget.settlementFieldsRequired' }, 400);
     }
     const settlement = await this.budget.updateSettlement(settlementId, tripId, {
       from_user_id: body.from_user_id,
@@ -114,7 +114,7 @@ export class BudgetController {
       currency: body.currency,
     });
     if (!settlement) {
-      throw new HttpException({ error: 'Settlement not found' }, 404);
+      throw new HttpException({ error: 'budget.settlementNotFound' }, 404);
     }
     this.budget.broadcast(tripId, 'budget:settlement-updated', { settlement }, socketId);
     return { settlement };
@@ -130,7 +130,7 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.budget.deleteSettlement(settlementId, tripId)) {
-      throw new HttpException({ error: 'Settlement not found' }, 404);
+      throw new HttpException({ error: 'budget.settlementNotFound' }, 404);
     }
     this.budget.broadcast(tripId, 'budget:settlement-deleted', { settlementId: Number(settlementId) }, socketId);
     return { success: true };
@@ -146,7 +146,7 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.name) {
-      throw new HttpException({ error: 'Name is required' }, 400);
+      throw new HttpException({ error: 'common.nameRequired' }, 400);
     }
     const item = await this.budget.create(tripId, body as { name: string });
     this.budget.broadcast(tripId, 'budget:created', { item }, socketId);
@@ -193,7 +193,7 @@ export class BudgetController {
     this.requireEdit(trip, user);
     const updated = await this.budget.update(id, tripId, body);
     if (!updated) {
-      throw new HttpException({ error: 'Budget item not found' }, 404);
+      throw new HttpException({ error: 'budget.itemNotFound' }, 404);
     }
     if (updated.reservation_id && body.total_price !== undefined) {
       this.budget.syncReservationPrice(tripId, updated.reservation_id, updated.total_price, socketId);
@@ -213,11 +213,11 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!Array.isArray(userIds)) {
-      throw new HttpException({ error: 'user_ids must be an array' }, 400);
+      throw new HttpException({ error: 'common.userIdsMustBeArray' }, 400);
     }
     const result = this.budget.updateMembers(id, tripId, userIds);
     if (!result) {
-      throw new HttpException({ error: 'Budget item not found' }, 404);
+      throw new HttpException({ error: 'budget.itemNotFound' }, 404);
     }
     this.budget.broadcast(tripId, 'budget:members-updated', { itemId: Number(id), members: result.members, persons: result.item.persons }, socketId);
     return { members: result.members, item: result.item };
@@ -234,11 +234,11 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!Array.isArray(payers)) {
-      throw new HttpException({ error: 'payers must be an array' }, 400);
+      throw new HttpException({ error: 'common.payersMustBeArray' }, 400);
     }
     const item = this.budget.setPayers(id, tripId, payers as { user_id: number; amount: number }[]);
     if (!item) {
-      throw new HttpException({ error: 'Budget item not found' }, 404);
+      throw new HttpException({ error: 'budget.itemNotFound' }, 404);
     }
     this.budget.broadcast(tripId, 'budget:updated', { item }, socketId);
     return { item };
@@ -270,7 +270,7 @@ export class BudgetController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.budget.remove(id, tripId)) {
-      throw new HttpException({ error: 'Budget item not found' }, 404);
+      throw new HttpException({ error: 'budget.itemNotFound' }, 404);
     }
     this.budget.broadcast(tripId, 'budget:deleted', { itemId: Number(id) }, socketId);
     return { success: true };

@@ -6,6 +6,7 @@ import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
 import { budgetApi } from '../../api/client'
 import type { BudgetItem } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { currencyDecimals } from '../../utils/formatters'
 import { widgetTheme, fmtNum, calcPP, calcPD, calcPPD } from './BudgetPanel.helpers'
 import { PIE_COLORS } from './BudgetPanel.constants'
@@ -134,20 +135,24 @@ export function useBudgetPanel(tripId: number, tripMembers: TripMember[]) {
     })).filter(s => s.value > 0)
   , [grouped, categoryNames])
 
-  const handleAddItem = async (category: string, data: AddItemData) => { try { await addBudgetItem(tripId, { ...data, category }) } catch { toast.error(t('common.error')) } }
-  const handleUpdateField = async (id: number, field: string, value: unknown) => { try { await updateBudgetItem(tripId, id, { [field]: value } as Partial<BudgetItem>) } catch { toast.error(t('common.error')) } }
-  const handleDeleteItem = async (id: number) => { try { await deleteBudgetItem(tripId, id) } catch { toast.error(t('common.error')) } }
+  const handleAddItem = async (category: string, data: AddItemData) => { try { await addBudgetItem(tripId, { ...data, category }) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.add')) } }
+  const handleUpdateField = async (id: number, field: string, value: unknown) => { try { await updateBudgetItem(tripId, id, { [field]: value } as Partial<BudgetItem>) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.update')) } }
+  const handleDeleteItem = async (id: number) => { try { await deleteBudgetItem(tripId, id) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.delete')) } }
   const handleDeleteCategory = async (cat: string) => {
     const items = grouped.get(cat) || []
     try { for (const item of Array.from(items)) await deleteBudgetItem(tripId, item.id) }
-    catch { toast.error(t('common.error')) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.delete')) }
   }
   const handleRenameCategory = async (oldName: string, newName: string) => {
     if (!newName.trim() || newName.trim() === oldName) return
     const items = grouped.get(oldName) || []
     try { for (const item of Array.from(items)) await updateBudgetItem(tripId, item.id, { category: newName.trim() }) }
-    catch { toast.error(t('common.error')) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.update')) }
   }
+  const handleReorderBudgetItems = (_tripId: number | string, orderedIds: number[]) =>
+    reorderBudgetItems(tripId, orderedIds).catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.reorder')))
+  const handleReorderBudgetCategories = (_tripId: number | string, orderedCategories: string[]) =>
+    reorderBudgetCategories(tripId, orderedCategories).catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'budget.error.reorder')))
   const handleAddCategory = () => {
     if (!newCategoryName.trim()) return
     Promise.resolve(addBudgetItem(tripId, { name: t('budget.defaultEntry'), category: newCategoryName.trim(), total_price: 0 }))
@@ -195,7 +200,7 @@ export function useBudgetPanel(tripId: number, tripMembers: TripMember[]) {
 
   return {
     trip, budgetItems,
-    setBudgetItemMembers, toggleBudgetMemberPaid, reorderBudgetItems, reorderBudgetCategories,
+    setBudgetItemMembers, toggleBudgetMemberPaid, reorderBudgetItems: handleReorderBudgetItems, reorderBudgetCategories: handleReorderBudgetCategories,
     t, locale, isDark, theme,
     newCategoryName, setNewCategoryName,
     editingCat, setEditingCat,

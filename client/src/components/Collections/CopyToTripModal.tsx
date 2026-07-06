@@ -3,7 +3,7 @@ import { Search, MapPin, Loader2, Copy, CalendarDays } from 'lucide-react'
 import Modal from '../shared/Modal'
 import { useToast } from '../shared/Toast'
 import { tripsApi } from '../../api/client'
-import { getApiErrorMessage } from '../../utils/apiError'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import { formatDate } from '../../utils/formatters'
 import { useTranslation } from '../../i18n'
 import type { TranslationFn } from '../../types'
@@ -83,7 +83,7 @@ export default function CopyToTripModal({ isOpen, onClose, placeIds, onCopy, t }
       }
       onClose()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setBusyTripId(null)
     }

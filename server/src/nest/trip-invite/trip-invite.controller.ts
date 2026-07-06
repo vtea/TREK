@@ -23,8 +23,8 @@ export class TripInviteLinkController {
 
   private requireManage(tripId: string, user: User) {
     const trip = this.invites.verifyTripAccess(tripId, user.id);
-    if (!trip) throw new HttpException({ error: 'Trip not found' }, 404);
-    if (!this.invites.canManage(trip, user)) throw new HttpException({ error: 'No permission' }, 403);
+    if (!trip) throw new HttpException({ error: 'common.tripNotFound' }, 404);
+    if (!this.invites.canManage(trip, user)) throw new HttpException({ error: 'common.noPermission' }, 403);
   }
 
   @Get()
@@ -75,7 +75,7 @@ export class TripInviteController {
 
   private limit(req: Request, max: number): void {
     if (!this.rl.check('trip_invite', req.ip || 'unknown', max, RL_WINDOW, Date.now())) {
-      throw new HttpException({ error: 'Too many attempts. Please try again later.' }, 429);
+      throw new HttpException({ error: 'common.tooManyAttempts' }, 429);
     }
   }
 
@@ -83,7 +83,7 @@ export class TripInviteController {
   preview(@Param('token') token: string, @Req() req: Request) {
     this.limit(req, 30);
     const resolved = this.invites.resolve(token);
-    if (!resolved) throw new HttpException({ error: 'Invalid or expired invite link' }, 404);
+    if (!resolved) throw new HttpException({ error: 'common.invalidOrExpiredInviteLink' }, 404);
     return { trip_id: resolved.trip_id, title: resolved.title };
   }
 
@@ -92,7 +92,7 @@ export class TripInviteController {
   accept(@CurrentUser() user: User, @Param('token') token: string, @Req() req: Request) {
     this.limit(req, 20);
     const resolved = this.invites.resolve(token);
-    if (!resolved) throw new HttpException({ error: 'Invalid or expired invite link' }, 404);
+    if (!resolved) throw new HttpException({ error: 'common.invalidOrExpiredInviteLink' }, 404);
     const result = this.invites.join(resolved.trip_id, user.id);
     writeAudit({ userId: user.id, action: 'trip.invite_link_join', resource: String(resolved.trip_id), ip: getClientIp(req), details: { joined: result.joined } });
     return { trip_id: resolved.trip_id, joined: result.joined };

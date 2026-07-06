@@ -69,5 +69,18 @@ const backup: TranslationStrings = {
     '현재 모든 데이터 (여행, 장소, 사용자, 업로드)가 백업으로 영구 교체됩니다. 이 작업은 취소할 수 없습니다.',
   'backup.restoreTip': '팁: 복원 전에 현재 상태의 백업을 만드세요.',
   'backup.restoreConfirm': '예, 복원',
+  'backup.notFound': 'Backup not found',
+  'backup.createError': 'Error creating backup',
+  'backup.loadError': 'Error loading backups',
+  'backup.restoreError': 'Error restoring backup',
+  'backup.settingsLoadError': 'Could not load backup settings',
+  'backup.settingsSaveError': 'Could not save auto-backup settings',
+  'backup.tooManyRequests': 'Too many backup requests. Please try again later.',
+  'backup.exceedsMaxSize': 'Backup exceeds the maximum decompressed size.',
+  'backup.invalidNoDb': 'Invalid backup: travel.db not found',
+  'backup.invalidNotSqlite': 'Uploaded file is not a valid SQLite database',
+  'backup.reopenDbFailed': 'Backup files were restored but the database connection could not be reopened. Restart the server to finish the restore.',
+  'backup.integrityCheckFailed': 'Uploaded database failed integrity check: {result}',
+  'backup.missingRequiredTable': 'Uploaded database is missing required table: {table}. This does not appear to be a travelfyp backup.',
 };
 export default backup;

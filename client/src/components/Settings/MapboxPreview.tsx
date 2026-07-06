@@ -5,6 +5,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { isStandardFamily, supportsCustom3d, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
 import { MAPBOX_DEFAULT_STYLE, normalizeStyleForProvider, type GlMapProvider } from '../Map/glProviders'
+import { withMapboxTelemetryOptions } from '../Map/mapboxInit'
 
 interface Props {
   provider?: GlMapProvider
@@ -33,7 +34,7 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
     if (!containerRef.current || (!isMapLibre && !token)) return
     if (!isMapLibre) mapboxgl.accessToken = token
 
-    const mapOptions: Record<string, unknown> = {
+    const mapOptions: Record<string, unknown> = withMapboxTelemetryOptions({
       container: containerRef.current,
       style: glStyle,
       center: [lng, lat],
@@ -41,7 +42,7 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
       pitch: enableMapbox3d ? 45 : 0,
       attributionControl: true,
       antialias: quality,
-    }
+    }, isMapLibre)
     if (!isMapLibre) mapOptions.projection = quality ? 'globe' : 'mercator'
 
     const map = new gl.Map(mapOptions as any)

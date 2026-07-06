@@ -170,5 +170,12 @@ const reservations: TranslationStrings = {
   'reservations.removeExpense': 'Xóa chi phí',
   'reservations.urlLabel': 'Liên kết',
   'reservations.urlPlaceholder': 'https://...',
+  'reservations.error.create': 'Failed to create reservation',
+  'reservations.error.update': 'Failed to update reservation',
+  'reservations.error.delete': 'Failed to delete reservation',
+  'reservations.notFound': 'Reservation not found',
+  'reservations.accommodationNotFound': 'Accommodation not found',
+  'reservations.feedNotFound': 'Feed not found',
+  'reservations.kitineraryUnavailable': 'KItinerary extractor is not available on this server',
 };
 export default reservations;

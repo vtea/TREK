@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': 'Kaydedilemedi',
   'categories.toast.deleted': 'Kategori silindi',
   'categories.toast.deleteError': 'Silinemedi',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

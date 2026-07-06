@@ -29,7 +29,16 @@ const notifications: TranslationStrings = {
   'notifications.test.tripTitle': '{actor} 在您的行程中發帖',
   'notifications.test.tripText': '行程"{trip}"的測試通知。',
   'notifications.versionAvailable.title': '有可用更新',
-  'notifications.versionAvailable.text': 'TREK {version} 現已推出。',
+  'notifications.versionAvailable.text': 'travelfyp {version} 現已推出。',
   'notifications.versionAvailable.button': '查看詳情',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

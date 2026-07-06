@@ -1,4 +1,5 @@
 import admin from './admin';
+import auth from './auth';
 import airport from './airport';
 import atlas from './atlas';
 import backup from './backup';
@@ -52,6 +53,7 @@ const locale = {
   ...dayplan,
   ...share,
   ...shared,
+  ...auth,
   ...login,
   ...register,
   ...vacay,

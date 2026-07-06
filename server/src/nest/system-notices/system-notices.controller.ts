@@ -10,7 +10,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
  *
  * Byte-identical to the legacy Express route (server/src/routes/systemNotices.ts):
  * both endpoints require auth, `/active` returns the evaluated DTO list, and
- * dismiss is idempotent — an unknown id 404s with `{ error: 'NOTICE_NOT_FOUND' }`
+ * dismiss is idempotent — an unknown id 404s with `{ error: 'system_notice.notFound' }`
  * and a successful dismiss returns 204 with no body.
  */
 @Controller('api/system-notices')
@@ -28,7 +28,7 @@ export class SystemNoticesController {
   dismiss(@CurrentUser() user: User, @Param('id') id: string): void {
     const dismissed = this.notices.dismiss(user.id, id);
     if (!dismissed) {
-      throw new HttpException({ error: 'NOTICE_NOT_FOUND' }, 404);
+      throw new HttpException({ error: 'system_notice.notFound' }, 404);
     }
   }
 }

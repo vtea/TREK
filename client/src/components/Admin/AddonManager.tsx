@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { normalizeOpenAiBaseUrl } from '@trek/shared'
 import { adminApi } from '../../api/client'
-import { useTranslation } from '../../i18n'
+import { useTranslation, getTranslatedApiErrorMessage } from '../../i18n'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useAddonStore } from '../../store/addonStore'
 import { useToast } from '../shared/Toast'
@@ -60,13 +61,14 @@ function AddonIcon({ name, size = 20 }: AddonIconProps) {
   return <Icon size={size} />
 }
 
-interface CollabFeatures { chat: boolean; notes: boolean; polls: boolean; whatsnext: boolean }
+interface CollabFeatures { chat: boolean; notes: boolean; polls: boolean; whatsnext: boolean; ai?: boolean }
 
 const COLLAB_SUB_FEATURES = [
   { key: 'chat', icon: MessageCircle, titleKey: 'admin.collab.chat.title', subtitleKey: 'admin.collab.chat.subtitle' },
   { key: 'notes', icon: StickyNote, titleKey: 'admin.collab.notes.title', subtitleKey: 'admin.collab.notes.subtitle' },
   { key: 'polls', icon: BarChart3, titleKey: 'admin.collab.polls.title', subtitleKey: 'admin.collab.polls.subtitle' },
   { key: 'whatsnext', icon: Sparkles, titleKey: 'admin.collab.whatsnext.title', subtitleKey: 'admin.collab.whatsnext.subtitle' },
+  { key: 'ai', icon: Sparkles, titleKey: 'admin.collab.ai.title', subtitleKey: 'admin.collab.ai.subtitle' },
 ] as const
 
 export default function AddonManager({ bagTrackingEnabled, onToggleBagTracking, collabFeatures, onToggleCollabFeature }: { bagTrackingEnabled?: boolean; onToggleBagTracking?: () => void; collabFeatures?: CollabFeatures; onToggleCollabFeature?: (key: string) => void }) {
@@ -163,7 +165,7 @@ export default function AddonManager({ bagTrackingEnabled, onToggleBagTracking, 
         <div className="px-6 py-4 border-b border-edge-secondary">
           <h2 className="font-semibold text-content">{t('admin.addons.title')}</h2>
           <p className="text-xs mt-1 text-content-muted" style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-            {t('admin.addons.subtitleBefore')}<img src={dark ? '/text-light.svg' : '/text-dark.svg'} alt="TREK" style={{ height: 11, display: 'inline', verticalAlign: 'middle', opacity: 0.7 }} />{t('admin.addons.subtitleAfter')}
+            {t('admin.addons.subtitleBefore')}<img src={dark ? '/text-light.svg' : '/text-dark.svg'} alt="travelfyp" style={{ height: 11, display: 'inline', verticalAlign: 'middle', opacity: 0.7 }} />{t('admin.addons.subtitleAfter')}
           </p>
         </div>
 
@@ -302,7 +304,7 @@ export default function AddonManager({ bagTrackingEnabled, onToggleBagTracking, 
                   <div key={addon.id}>
                     <AddonRow addon={addon} onToggle={handleToggle} t={t} />
                     {addon.id === 'llm_parsing' && addon.enabled && (
-                      <LlmParsingConfig addon={addon} />
+                      <LlmParsingConfig addon={addon} onSaved={loadAddons} />
                     )}
                   </div>
                 ))}
@@ -331,14 +333,19 @@ const RECOMMENDED_MODELS: { id: string; label: string; note: string; recommended
  * read; an unchanged mask is treated as a no-op by the server. For the local
  * provider, it also lists installed Ollama models and can pull NuExtract models.
  */
-function LlmParsingConfig({ addon }: { addon: Addon }) {
+function LlmParsingConfig({ addon, onSaved }: { addon: Addon; onSaved?: () => Promise<void> }) {
+  const { t } = useTranslation()
   const toast = useToast()
   const cfg = (addon.config ?? {}) as Record<string, unknown>
-  const [provider, setProvider] = useState<string>((cfg.provider as string) ?? 'local')
+  const [provider, setProvider] = useState<string>((cfg.provider as string) ?? 'openai')
   const [model, setModel] = useState<string>((cfg.model as string) ?? '')
   const [baseUrl, setBaseUrl] = useState<string>((cfg.baseUrl as string) ?? '')
   const [apiKey, setApiKey] = useState<string>((cfg.apiKey as string) ?? '')
+  const [maxTokens, setMaxTokens] = useState<string>(
+    typeof cfg.maxTokens === 'number' ? String(cfg.maxTokens) : '',
+  )
   const [saving, setSaving] = useState(false)
+  const [testing, setTesting] = useState(false)
 
   // Local-provider model management.
   const [installed, setInstalled] = useState<string[]>([])
@@ -348,8 +355,24 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
   const [pullPct, setPullPct] = useState(0)
   const [pullStatus, setPullStatus] = useState('')
 
+  useEffect(() => {
+    setProvider((cfg.provider as string) ?? 'openai')
+    setModel((cfg.model as string) ?? '')
+    setBaseUrl((cfg.baseUrl as string) ?? '')
+    setApiKey((cfg.apiKey as string) ?? '')
+    setMaxTokens(typeof cfg.maxTokens === 'number' ? String(cfg.maxTokens) : '')
+  }, [addon.config])
+
   const effectiveUrl = baseUrl.trim() || DEFAULT_OLLAMA_URL
   const isInstalled = (id: string) => installed.some(n => n === id || n.startsWith(id + ':') || n.startsWith(id))
+
+  const handleProviderChange = (v: string) => {
+    setProvider(v)
+    if (v !== 'local') {
+      setModelsErr('')
+      setInstalled([])
+    }
+  }
 
   const loadModels = async () => {
     if (provider !== 'local') return
@@ -359,18 +382,46 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
       const res = await adminApi.llmLocalModels(effectiveUrl)
       setInstalled(res.models.map(m => m.name))
     } catch (e: unknown) {
-      setModelsErr(e instanceof Error ? e.message : 'Could not reach the local LLM server')
+      setModelsErr(getTranslatedApiErrorMessage(t, e, 'settings.localLlmUnreachable'))
       setInstalled([])
     } finally {
       setLoadingModels(false)
     }
   }
 
-  // Load installed models when the local provider is active.
   useEffect(() => {
     if (provider === 'local') loadModels()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider])
+
+  const parsedMaxTokens = maxTokens.trim() ? Number(maxTokens.trim()) : undefined
+
+  const testConnection = async () => {
+    if (!model.trim()) {
+      toast.error(t('admin.llm.modelRequired'))
+      return
+    }
+    setTesting(true)
+    try {
+      const res = await adminApi.llmTest({
+        provider,
+        model: model.trim(),
+        baseUrl: baseUrl.trim(),
+        apiKey,
+        maxTokens: parsedMaxTokens,
+      })
+      if (res.ok) {
+        toast.success(t('admin.llm.test.success').replace('{ms}', String(res.latencyMs)))
+      } else {
+        const msg = getTranslatedApiErrorMessage(t, { response: { data: { error: res.error } } }, 'admin.llm.test.failed')
+        toast.error(res.detail ? `${msg} — ${res.detail}` : msg)
+      }
+    } catch {
+      toast.error(t('admin.llm.test.failed'))
+    } finally {
+      setTesting(false)
+    }
+  }
 
   const pull = async (id: string) => {
     if (pulling) return
@@ -396,11 +447,31 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
   }
 
   const save = async () => {
+    if (!model.trim()) {
+      toast.error(t('admin.llm.modelRequired'))
+      return
+    }
+    let normalizedBase = baseUrl.trim()
+    if (provider === 'openai' && normalizedBase) {
+      normalizedBase = normalizeOpenAiBaseUrl(normalizedBase)
+      if (normalizedBase !== baseUrl.trim()) setBaseUrl(normalizedBase)
+    }
     setSaving(true)
     try {
-      // Send the masked sentinel unchanged so the server keeps the stored key.
-      await adminApi.updateAddon(addon.id, { config: { provider, model: model.trim(), baseUrl: baseUrl.trim(), apiKey, multimodal: cfg.multimodal === true } })
+      await adminApi.updateAddon(addon.id, {
+        config: {
+          provider,
+          model: model.trim(),
+          baseUrl: normalizedBase,
+          apiKey,
+          multimodal: cfg.multimodal === true,
+          ...(parsedMaxTokens && Number.isFinite(parsedMaxTokens) && parsedMaxTokens > 0
+            ? { maxTokens: Math.floor(parsedMaxTokens) }
+            : {}),
+        },
+      })
       toast.success('Saved')
+      await onSaved?.()
     } catch {
       toast.error('Failed to save')
     } finally {
@@ -413,7 +484,7 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
   const sectionCls = 'text-[11px] font-semibold uppercase tracking-wide text-content-faint'
 
   const providerOptions = [
-    { value: 'local', label: 'Local · OpenAI-compatible', icon: <Server size={14} />, badge: 'Ollama' },
+    { value: 'local', label: 'Local · Ollama', icon: <Server size={14} />, badge: 'Ollama' },
     { value: 'openai', label: 'OpenAI', icon: <Cloud size={14} /> },
     { value: 'anthropic', label: 'Anthropic', icon: <Sparkles size={14} /> },
   ]
@@ -430,12 +501,26 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
           <div className={sectionCls}>Connection</div>
           <div>
             <span className={labelCls}>Provider</span>
-            <CustomSelect value={provider} onChange={v => setProvider(String(v))} options={providerOptions} />
+            <CustomSelect value={provider} onChange={v => handleProviderChange(String(v))} options={providerOptions} />
           </div>
           {provider !== 'anthropic' && (
             <label className="block">
               <span className={labelCls}>Base URL</span>
-              <input type="url" autoComplete="off" className={fieldCls} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} onBlur={loadModels} placeholder={provider === 'local' ? 'http://localhost:11434/v1' : 'https://api.openai.com/v1'} />
+              <input
+                type="url"
+                autoComplete="off"
+                className={fieldCls}
+                value={baseUrl}
+                onChange={e => setBaseUrl(e.target.value)}
+                onBlur={provider === 'local' ? loadModels : undefined}
+                placeholder={provider === 'local' ? 'http://localhost:11434/v1' : 'https://api.openai.com/v1'}
+              />
+              {provider === 'local' && (
+                <p className="mt-1 text-xs text-content-faint">{t('admin.llm.dockerHint')}</p>
+              )}
+              {provider === 'openai' && (
+                <p className="mt-1 text-xs text-content-faint">{t('admin.llm.openaiBaseUrlHint')}</p>
+              )}
             </label>
           )}
           <label className="block">
@@ -443,7 +528,10 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
             <input type="password" className={fieldCls} value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder={apiKey === MASKED ? MASKED : provider === 'local' ? '(often not required)' : 'sk-…'} />
           </label>
           {provider === 'anthropic' && (
-            <p className="text-xs text-content-faint">Anthropic reads PDFs (including scans) natively. Local/OpenAI models receive extracted text — scanned PDFs need Anthropic.</p>
+            <>
+              <p className="text-xs text-content-faint">Anthropic reads PDFs (including scans) natively. Local/OpenAI models receive extracted text — scanned PDFs need Anthropic.</p>
+              <p className="text-xs text-amber-600">{t('admin.llm.anthropicCollabHint')}</p>
+            </>
           )}
         </section>
 
@@ -453,6 +541,24 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
           <label className="block">
             <input autoComplete="off" className={fieldCls} value={model} onChange={e => setModel(e.target.value)} placeholder={provider === 'anthropic' ? 'claude-opus-4-8' : provider === 'openai' ? 'gpt-4o' : 'select or pull below'} />
           </label>
+          {provider !== 'local' && (
+            <>
+              <label className="block">
+                <span className={labelCls}>{t('admin.llm.maxTokens')}</span>
+                <input
+                  type="number"
+                  min={1}
+                  autoComplete="off"
+                  className={fieldCls}
+                  value={maxTokens}
+                  onChange={e => setMaxTokens(e.target.value)}
+                  placeholder={provider === 'openai' ? '8192' : '4096'}
+                />
+                <p className="mt-1 text-xs text-content-faint">{t('admin.llm.maxTokensHint')}</p>
+              </label>
+              <p className="text-xs text-content-faint">{t('admin.llm.cloudModelHint')}</p>
+            </>
+          )}
 
           {/* Local model management (Ollama) */}
           {provider === 'local' && (
@@ -526,9 +632,21 @@ function LlmParsingConfig({ addon }: { addon: Addon }) {
           )}
         </section>
 
-        <button onClick={save} disabled={saving} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-text transition-opacity disabled:opacity-60">
-          {saving ? 'Saving…' : 'Save'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={save} disabled={saving} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-text transition-opacity disabled:opacity-60">
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+          {provider !== 'local' && (
+            <button
+              type="button"
+              onClick={testConnection}
+              disabled={testing || !model.trim()}
+              className="rounded-lg border border-edge-secondary px-4 py-2 text-sm font-medium text-content-secondary transition-opacity hover:border-edge disabled:opacity-60"
+            >
+              {testing ? '…' : t('admin.llm.test.button')}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

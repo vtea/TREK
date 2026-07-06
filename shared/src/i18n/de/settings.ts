@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': 'Einstellungen',
   'settings.subtitle': 'Konfigurieren Sie Ihre persönlichen Einstellungen',
   'settings.tabs.display': 'Allgemein',
@@ -17,7 +26,7 @@ const settings: TranslationStrings = {
   'settings.mapTemplatePlaceholder': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   'settings.mapHint': 'URL-Template für die Kartenkacheln',
   'settings.mapProvider': 'Kartenanbieter',
-  'settings.mapProviderHint': 'Gilt für Trip Planner und Journey. Atlas nutzt immer Leaflet.',
+  'settings.mapProviderHint': 'Gilt für Trip Planner-, Journey- und Atlas-Karten.',
   'settings.mapLeafletSubtitle': 'Klassisch 2D, beliebige Raster-Kacheln',
   'settings.mapMapboxSubtitle': 'Vektor-Kacheln, 3D-Gebäude & Terrain',
   'settings.mapMapLibreSubtitle': 'OpenFreeMap Vektor-Kacheln, kein Token',
@@ -176,19 +185,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': 'Feature vorschlagen',
   'settings.about.featureRequestHint': 'Schlage ein neues Feature vor',
   'settings.about.wikiHint': 'Dokumentation & Anleitungen',
-  'settings.about.supporters.badge': 'Monatliche Unterstützer',
-  'settings.about.supporters.title': 'Reisebegleitung für TREK',
-  'settings.about.supporters.subtitle':
-    'Während du deine nächste Route planst, planen diese Leute mit, wie TREK weitergeht. Ihr monatlicher Beitrag fließt direkt in Entwicklung und echten Zeitaufwand — damit TREK Open Source bleibt.',
-  'settings.about.supporters.since': 'Unterstützer seit {date}',
-  'settings.about.supporters.tierEmpty': 'Sei die/der Erste',
-  'settings.about.supporter.tier.noReturnTicket': 'No Return Ticket',
-  'settings.about.supporter.tier.lostLuggageVip': 'Lost Luggage VIP',
-  'settings.about.supporter.tier.businessClassDreamer': 'Business Class Dreamer',
-  'settings.about.supporter.tier.budgetTraveller': 'Budget Traveller',
-  'settings.about.supporter.tier.hostelBunkmate': 'Hostel Bunkmate',
   'settings.about.description':
-    'TREK ist ein selbst gehosteter Reiseplaner, der dir hilft, deine Trips von der ersten Idee bis zur letzten Erinnerung zu organisieren. Tagesplanung, Budget, Packlisten, Fotos und vieles mehr — alles an einem Ort, auf deinem eigenen Server.',
+    'travelfyp ist ein selbst gehosteter Reiseplaner, der dir hilft, deine Trips von der ersten Idee bis zur letzten Erinnerung zu organisieren. Tagesplanung, Budget, Packlisten, Fotos und vieles mehr — alles an einem Ort, auf deinem eigenen Server.',
   'settings.about.madeWith': 'Entwickelt mit',
   'settings.about.madeBy': 'von Maurice und einer wachsenden Open-Source-Community.',
   'settings.username': 'Benutzername',
@@ -322,7 +320,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': 'Nur für eine vertrauenswürdige Instanz im eigenen Netzwerk aktivieren.',
   'settings.airtrail.writeBack': 'Änderungen zurück nach AirTrail schreiben',
   'settings.airtrail.writeBackHint':
-    'Standardmäßig aus: AirTrail ist die maßgebliche Quelle und TREK liest nur. Aktivieren, um in TREK vorgenommene Änderungen zurück an AirTrail zu senden.',
+    'Standardmäßig aus: AirTrail ist die maßgebliche Quelle und travelfyp liest nur. Aktivieren, um in travelfyp vorgenommene Änderungen zurück an AirTrail zu senden.',
   'settings.airtrail.connected': 'Verbunden',
   'settings.airtrail.notConnected': 'Nicht verbunden',
   'settings.airtrail.toast.saved': 'AirTrail-Verbindung gespeichert',
@@ -468,6 +466,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'Synchronisiert {count}…',
   'settings.offline.banner.failed': 'Synchronisierung fehlgeschlagen: {count}',
   'settings.offline.banner.conflicts': 'Konflikte: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

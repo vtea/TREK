@@ -206,7 +206,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Опубліковано через',
   'journey.public.madeWith': 'Зроблено з допомогою',
   'journey.pdf.journeyBook': 'Книга подорожі',
-  'journey.pdf.madeWith': 'Зроблено з допомогою TREK',
+  'journey.pdf.madeWith': 'Зроблено з допомогою travelfyp',
   'journey.pdf.day': 'День',
   'journey.pdf.theEnd': 'Кінець',
   'journey.pdf.saveAsPdf': 'Зберегти як PDF',
@@ -228,5 +228,11 @@ const journey: TranslationStrings = {
   'journey.editor.uploadPartialFailed':
     '{failed} з {total} фото не вдалося завантажити — збережіть ще раз, щоб повторити',
   'journey.photosUploadFailed': 'Деякі фото не вдалося завантажити',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

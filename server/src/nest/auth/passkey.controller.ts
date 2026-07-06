@@ -31,7 +31,7 @@ export class PasskeyController {
 
   private limit(bucket: string, req: Request, max: number): void {
     if (!this.rl.check(bucket, req.ip || 'unknown', max, WINDOW, Date.now())) {
-      throw new HttpException({ error: 'Too many attempts. Please try again later.' }, 429);
+      throw new HttpException({ error: 'common.tooManyAttempts' }, 429);
     }
   }
 

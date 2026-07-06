@@ -17,7 +17,7 @@ const notifications: TranslationStrings = {
   'notifications.synologySessionCleared.text':
     "Sunucunuz veya hesabınız değişti — bağlantıyı test etmek için Ayarlar'a gidin.",
   'notifications.versionAvailable.title': 'Güncelleme Mevcut',
-  'notifications.versionAvailable.text': 'TREK {version} artık kullanılabilir.',
+  'notifications.versionAvailable.text': 'travelfyp {version} artık kullanılabilir.',
   'notifications.versionAvailable.button': 'Ayrıntıları Görüntüle',
   'notifications.test.title': '{actor} Kaynaklı test bildirimi',
   'notifications.test.text': 'Bu basit bir test bildirimidir.',
@@ -32,5 +32,14 @@ const notifications: TranslationStrings = {
   'notifications.test.adminText': '{actor} tüm yöneticilere test bildirimi gönderdi.',
   'notifications.test.tripTitle': '{actor} seyahatinizde bir şey paylaştı',
   'notifications.test.tripText': '"{trip}" seyahati için test bildirimi.',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

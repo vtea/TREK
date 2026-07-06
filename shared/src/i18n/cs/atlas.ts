@@ -54,5 +54,7 @@ const atlas: TranslationStrings = {
   'atlas.placeVisited': 'Navštívené místo',
   'atlas.placesVisited': 'Navštívená místa',
   'atlas.searchCountry': 'Hledat zemi...',
+  'atlas.searchPlace': 'Hledat zemi nebo město...',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

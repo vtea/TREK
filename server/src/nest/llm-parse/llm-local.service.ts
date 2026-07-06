@@ -17,10 +17,10 @@ export class LlmLocalService {
     try {
       url = new URL(raw);
     } catch {
-      throw new HttpException({ error: 'Invalid base URL' }, 400);
+      throw new HttpException({ error: 'common.invalidBaseUrl' }, 400);
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      throw new HttpException({ error: 'Base URL must be http(s)' }, 400);
+      throw new HttpException({ error: 'common.baseUrlMustBeHttp' }, 400);
     }
     return raw.replace(/\/+$/, '').replace(/\/v1$/, '');
   }
@@ -32,9 +32,9 @@ export class LlmLocalService {
     try {
       res = await fetch(`${root}/api/tags`, { signal: AbortSignal.timeout(10_000) });
     } catch {
-      throw new HttpException({ error: `Could not reach local LLM server at ${root}` }, 502);
+      throw new HttpException({ error: 'settings.localLlmUnreachable' }, 502);
     }
-    if (!res.ok) throw new HttpException({ error: `Local LLM server error (${res.status})` }, 502);
+    if (!res.ok) throw new HttpException({ error: 'settings.localLlmServerError' }, 502);
     const data = (await res.json()) as { models?: { name?: string; size?: number }[] };
     const models = (data.models ?? []).map(m => ({ name: m.name ?? '', size: m.size ?? 0 })).filter(m => m.name);
     return { models };
@@ -45,7 +45,7 @@ export class LlmLocalService {
    * pipe Ollama's progress lines straight to the client.
    */
   async pull(baseUrl: string | undefined, model: string): Promise<ReadableStream<Uint8Array>> {
-    if (!model?.trim()) throw new HttpException({ error: 'model is required' }, 400);
+    if (!model?.trim()) throw new HttpException({ error: 'common.modelRequired' }, 400);
     const root = this.ollamaRoot(baseUrl);
     let res: Response;
     try {
@@ -55,9 +55,9 @@ export class LlmLocalService {
         body: JSON.stringify({ model: model.trim(), stream: true }),
       });
     } catch {
-      throw new HttpException({ error: `Could not reach local LLM server at ${root}` }, 502);
+      throw new HttpException({ error: 'settings.localLlmUnreachable' }, 502);
     }
-    if (!res.ok || !res.body) throw new HttpException({ error: `Pull failed (${res.status})` }, 502);
+    if (!res.ok || !res.body) throw new HttpException({ error: 'settings.pullFailed' }, 502);
     return res.body;
   }
 }

@@ -7,12 +7,12 @@ function requireTripAccess(req: Request, res: Response, next: NextFunction): voi
   const authReq = req as AuthRequest;
   const tripId = req.params.tripId || req.params.id;
   if (!tripId) {
-    res.status(400).json({ error: 'Trip ID required' });
+    res.status(400).json({ error: 'common.tripIdRequired' });
     return;
   }
   const trip = canAccessTrip(Number(tripId), authReq.user.id);
   if (!trip) {
-    res.status(404).json({ error: 'Trip not found' });
+    res.status(404).json({ error: 'common.tripNotFound' });
     return;
   }
   authReq.trip = trip;
@@ -24,11 +24,11 @@ function requireTripOwner(req: Request, res: Response, next: NextFunction): void
   const authReq = req as AuthRequest;
   const tripId = req.params.tripId || req.params.id;
   if (!tripId) {
-    res.status(400).json({ error: 'Trip ID required' });
+    res.status(400).json({ error: 'common.tripIdRequired' });
     return;
   }
   if (!isOwner(Number(tripId), authReq.user.id)) {
-    res.status(403).json({ error: 'Only the trip owner can do this' });
+    res.status(403).json({ error: 'common.onlyTripOwner' });
     return;
   }
   next();

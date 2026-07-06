@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': '저장 실패',
   'categories.toast.deleted': '카테고리가 삭제되었습니다',
   'categories.toast.deleteError': '삭제 실패',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

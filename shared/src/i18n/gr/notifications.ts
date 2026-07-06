@@ -17,7 +17,7 @@ const notifications: TranslationStrings = {
   'notifications.synologySessionCleared.text':
     'Ο διακομιστής ή ο λογαριασμός σας άλλαξε — μεταβείτε στις Ρυθμίσεις για να δοκιμάσετε ξανά τη σύνδεσή σας.',
   'notifications.versionAvailable.title': 'Διαθέσιμη Ενημέρωση',
-  'notifications.versionAvailable.text': 'Το TREK {version} είναι τώρα διαθέσιμο.',
+  'notifications.versionAvailable.text': 'Το travelfyp {version} είναι τώρα διαθέσιμο.',
   'notifications.versionAvailable.button': 'Προβολή Λεπτομερειών',
   'notifications.test.title': 'Δοκιμαστική ειδοποίηση από {actor}',
   'notifications.test.text': 'Αυτή είναι μια απλή δοκιμαστική ειδοποίηση.',
@@ -32,5 +32,14 @@ const notifications: TranslationStrings = {
   'notifications.test.adminText': 'Ο {actor} έστειλε μια δοκιμαστική ειδοποίηση σε όλους τους διαχειριστές.',
   'notifications.test.tripTitle': 'Ο {actor} δημοσίευσε στο ταξίδι σας',
   'notifications.test.tripText': 'Δοκιμαστική ειδοποίηση για το ταξίδι «{trip}».',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

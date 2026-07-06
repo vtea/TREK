@@ -56,5 +56,14 @@ const files: TranslationStrings = {
   'files.confirm.emptyTrash': '永久删除回收站中的所有文件？此操作无法撤销。',
   'files.noteLabel': '备注',
   'files.notePlaceholder': '添加备注...',
+  'files.error.upload': '上传文件失败',
+  'files.error.delete': '删除文件失败',
+  'files.notFound': '未找到文件',
+  'files.notFoundInTrash': '回收站中未找到文件',
+  'files.noPermissionUpload': '无权限上传文件',
+  'files.noPermissionEdit': '无权限编辑文件',
+  'files.noPermissionDelete': '无权限删除文件',
+  'files.linkedItemWrongTrip': '关联项不属于此行程',
+  'files.unsupportedFileType': '不支持的文件类型：{filename}。支持：EML、PDF、PKPass、HTML、TXT',
 };
 export default files;

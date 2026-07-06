@@ -40,3 +40,23 @@ export function shouldShowDateSeparator(msg, prevMsg) {
   const d2 = parseUTC(prevMsg.created_at).toDateString()
   return d1 !== d2
 }
+
+export const AI_MENTION = '@ai'
+
+export function hasAiMention(text: string): boolean {
+  return /@ai\b/i.test(text)
+}
+
+export function stripAiMention(text: string): string {
+  return text.replace(/@ai\s*/gi, '').trim()
+}
+
+export function getMentionQuery(text: string, cursor: number): string | null {
+  const before = text.slice(0, cursor)
+  const match = before.match(/@(\w*)$/)
+  return match ? match[1].toLowerCase() : null
+}
+
+export function isAiMessage(msg: { source?: string }): boolean {
+  return msg?.source === 'ai'
+}

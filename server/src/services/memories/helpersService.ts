@@ -284,7 +284,7 @@ export async function pipeAsset(url: string, response: Response, headers?: Recor
         if (error instanceof SsrfBlockedError) {
             response.status(400).json({ error: error.message });
         } else {
-            response.status(500).json({ error: 'Failed to fetch asset' });
+            response.status(500).json({ error: 'memories.fetchAssetFailed' });
         }
     }
 }

@@ -206,7 +206,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Gedeeld via',
   'journey.public.madeWith': 'Gemaakt met',
   'journey.pdf.journeyBook': 'Reisboek',
-  'journey.pdf.madeWith': 'Gemaakt met TREK',
+  'journey.pdf.madeWith': 'Gemaakt met travelfyp',
   'journey.pdf.day': 'Dag',
   'journey.pdf.theEnd': 'Einde',
   'journey.pdf.saveAsPdf': 'Opslaan als PDF',
@@ -228,5 +228,11 @@ const journey: TranslationStrings = {
   'journey.contributors.removeConfirm': 'Remove {username} from this journey?', // en-fallback
   'journey.contributors.removed': 'Contributor removed', // en-fallback
   'journey.contributors.removeFailed': 'Failed to remove contributor', // en-fallback
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

@@ -42,6 +42,7 @@ const JourneyMapAuto = forwardRef<JourneyMapAutoHandle, Props>(function JourneyM
 
   // Fall back to Leaflet when the user selected Mapbox GL but hasn't
   // supplied a token yet. MapLibre/OpenFreeMap is tokenless.
+  // Amap Journey map uses Leaflet fallback until JourneyMapAmap ships.
   const useGL = provider === 'maplibre-gl' || (provider === 'mapbox-gl' && !!token)
   const glProvider = provider === 'maplibre-gl' ? 'maplibre-gl' : 'mapbox-gl'
 

@@ -15,6 +15,7 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': '버킷 리스트에 추가',
   'atlas.addPoi': '장소 추가',
   'atlas.searchCountry': '국가 검색...',
+  'atlas.searchPlace': '국가 또는 도시 검색...',
   'atlas.bucketNamePlaceholder': '이름 (국가, 도시, 장소...)',
   'atlas.month': '월',
   'atlas.year': '연도',
@@ -54,5 +55,6 @@ const atlas: TranslationStrings = {
   'atlas.tripPlural': '여행',
   'atlas.placeVisited': '방문한 장소',
   'atlas.placesVisited': '방문한 장소',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

@@ -248,20 +248,20 @@ function logToolCallAudit(req: Request, userId: number, clientId: string | null)
 
 export async function mcpHandler(req: Request, res: Response): Promise<void> {
   if (!isAddonEnabled(ADDON_IDS.MCP)) {
-    res.status(403).json({ error: 'MCP is not enabled' });
+    res.status(403).json({ error: 'oauth.mcpNotEnabled' });
     return;
   }
 
   const tokenResult = verifyToken(req.headers['authorization']);
   if (!tokenResult) {
     setAuthChallenge(res);
-    res.status(401).json({ error: 'Access token required' });
+    res.status(401).json({ error: 'common.accessTokenRequired' });
     return;
   }
   const { user, scopes, clientId, isStaticToken } = tokenResult;
 
   if (isRateLimited(user.id, clientId)) {
-    res.status(429).json({ error: 'Too many requests. Please slow down.' });
+    res.status(429).json({ error: 'common.tooManyRequests' });
     return;
   }
 
@@ -271,17 +271,17 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
   if (sessionId) {
     const session = sessions.get(sessionId);
     if (!session) {
-      res.status(404).json({ error: 'Session not found' });
+      res.status(404).json({ error: 'auth.sessionNotFound' });
       return;
     }
     if (session.userId !== user.id) {
       setAuthChallenge(res);
-      res.status(403).json({ error: 'Session belongs to a different user' });
+      res.status(403).json({ error: 'oauth.sessionDifferentUser' });
       return;
     }
     if (session.clientId !== clientId) {
       setAuthChallenge(res);
-      res.status(403).json({ error: 'Session was created with a different OAuth client' });
+      res.status(403).json({ error: 'oauth.sessionDifferentClient' });
       return;
     }
     session.lastActivity = Date.now();
@@ -292,7 +292,7 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
     } catch (err) {
       console.error('[MCP] transport.handleRequest error:', err);
       if (!res.headersSent) {
-        res.status(500).json({ error: 'Internal MCP error' });
+        res.status(500).json({ error: 'oauth.internalMcpError' });
       }
     }
     return;
@@ -300,12 +300,12 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
 
   // Only POST can initialize a new session
   if (req.method !== 'POST') {
-    res.status(400).json({ error: 'Missing mcp-session-id header' });
+    res.status(400).json({ error: 'oauth.missingMcpSessionId' });
     return;
   }
 
   if (countSessionsForUser(user.id) >= MAX_SESSIONS_PER_USER) {
-    res.status(429).json({ error: 'Session limit reached. Close an existing session before opening a new one.' });
+    res.status(429).json({ error: 'oauth.sessionLimitReached' });
     return;
   }
 
@@ -357,7 +357,7 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
   } catch (err) {
     console.error('[MCP] transport.handleRequest error:', err);
     if (!res.headersSent) {
-      res.status(500).json({ error: 'Internal MCP error' });
+      res.status(500).json({ error: 'oauth.internalMcpError' });
     }
   }
 }

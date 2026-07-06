@@ -120,7 +120,10 @@ export interface Settings {
   map_booking_labels?: boolean
   map_poi_pill_enabled?: boolean
   optimize_from_accommodation?: boolean
-  map_provider?: 'leaflet' | 'mapbox-gl' | 'maplibre-gl'
+  map_provider?: 'leaflet' | 'mapbox-gl' | 'maplibre-gl' | 'amap'
+  geo_provider?: 'auto' | 'google' | 'osm' | 'amap'
+  amap_web_key?: string
+  amap_security_code?: string
   mapbox_access_token?: string
   mapbox_style?: string
   maplibre_style?: string
@@ -136,6 +139,7 @@ export interface Settings {
   llm_model?: string
   llm_base_url?: string
   llm_multimodal?: boolean
+  llm_max_tokens?: number
   llm_api_key?: string
   /** Per-user appearance/customization config (theming, transparency, typography, dashboard widgets). */
   appearance?: AppearanceConfig
@@ -327,14 +331,12 @@ export interface ApiError {
 }
 
 /** Safely extract an error message from an unknown catch value */
-export function getApiErrorMessage(err: unknown, fallback: string): string {
-  if (typeof err === 'object' && err !== null && 'response' in err) {
-    const apiErr = err as ApiError
-    if (apiErr.response?.data?.error) return apiErr.response.data.error
-  }
-  if (err instanceof Error) return err.message
-  return fallback
-}
+export {
+  extractApiErrorKey,
+  extractApiErrorParams,
+  getApiErrorMessage,
+  getTranslatedApiErrorMessage,
+} from './utils/apiError';
 
 // MergedItem used in day notes hook
 export interface MergedItem {

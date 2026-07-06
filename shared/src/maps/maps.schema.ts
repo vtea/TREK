@@ -87,3 +87,21 @@ export const mapsResolveUrlResultSchema = z.object({
   google_ftid: z.string().nullable().optional(),
 });
 export type MapsResolveUrlResult = z.infer<typeof mapsResolveUrlResultSchema>;
+
+export const geoProviderSchema = z.enum(['auto', 'google', 'osm', 'amap']);
+export type GeoProvider = z.infer<typeof geoProviderSchema>;
+
+export const mapsRouteWaypointSchema = latLng;
+export const mapsRouteRequestSchema = z.object({
+  waypoints: z.array(mapsRouteWaypointSchema).min(2),
+  profile: z.enum(['driving', 'walking', 'cycling']).optional(),
+});
+export type MapsRouteRequest = z.infer<typeof mapsRouteRequestSchema>;
+
+export const mapsRouteResultSchema = z.object({
+  coordinates: z.array(z.tuple([z.number(), z.number()])),
+  distance: z.number(),
+  duration: z.number(),
+  source: z.string(),
+});
+export type MapsRouteResult = z.infer<typeof mapsRouteResultSchema>;

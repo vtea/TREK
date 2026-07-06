@@ -2,7 +2,7 @@ import { db } from '../db/database';
 import { decrypt_api_key, maybe_encrypt_api_key } from './apiKeyCrypto';
 import { normalizeAppearance } from '@trek/shared';
 
-const ENCRYPTED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'mapbox_access_token', 'llm_api_key']);
+const ENCRYPTED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'mapbox_access_token', 'amap_web_key', 'amap_security_code', 'llm_api_key']);
 // Encrypted keys that are masked (••••••••) when returned to the client.
 // Keys not in this set but in ENCRYPTED_SETTING_KEYS are decrypted and returned.
 const MASKED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'llm_api_key']);
@@ -20,6 +20,9 @@ export const DEFAULTABLE_USER_SETTING_KEYS = [
   // Instance-wide GL map defaults: admins can set Mapbox token/style or
   // tokenless MapLibre/OpenFreeMap style defaults for new users (#920).
   'map_provider',
+  'geo_provider',
+  'amap_web_key',
+  'amap_security_code',
   'mapbox_access_token',
   'mapbox_style',
   'maplibre_style',
@@ -31,6 +34,7 @@ export const DEFAULTABLE_USER_SETTING_KEYS = [
   'llm_model',
   'llm_base_url',
   'llm_multimodal',
+  'llm_max_tokens',
   'llm_api_key',
 ] as const;
 
@@ -41,7 +45,8 @@ const VALID_VALUES: Partial<Record<DefaultableKey, unknown[]>> = {
   distance_unit: ['metric', 'imperial'],
   time_format: ['12h', '24h'],
   dark_mode: [true, false, 'light', 'dark', 'auto'],
-  map_provider: ['leaflet', 'mapbox-gl', 'maplibre-gl'],
+  map_provider: ['leaflet', 'mapbox-gl', 'maplibre-gl', 'amap'],
+  geo_provider: ['auto', 'google', 'osm', 'amap'],
   llm_provider: ['local', 'openai', 'anthropic'],
 };
 

@@ -206,7 +206,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Şununla paylaşıldı:',
   'journey.public.madeWith': 'İle yapıldı',
   'journey.pdf.journeyBook': 'Journey Kitabı',
-  'journey.pdf.madeWith': 'TREK ile Yapıldı',
+  'journey.pdf.madeWith': 'travelfyp ile Yapıldı',
   'journey.pdf.day': 'Gün',
   'journey.pdf.theEnd': 'Son',
   'journey.pdf.saveAsPdf': 'PDF olarak Kaydet',
@@ -227,5 +227,11 @@ const journey: TranslationStrings = {
   'journey.editor.uploadFailed': 'Fotoğraf yüklenemedi',
   'journey.editor.uploadPartialFailed': '{total} fotoğraftan {failed} tanesi başarısız — tekrar denemek için kaydedin',
   'journey.photosUploadFailed': 'Bazı fotoğraflar yüklenemedi',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

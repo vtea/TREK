@@ -105,7 +105,7 @@ export function enforceGlobalMfaPolicy(req: Request, res: Response, next: NextFu
   }
 
   res.status(403).json({
-    error: 'Two-factor authentication is required. Complete setup in Settings.',
+    error: 'auth.mfaRequiredForAll',
     code: 'MFA_REQUIRED',
   });
 }

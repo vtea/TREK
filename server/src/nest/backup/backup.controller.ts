@@ -53,7 +53,7 @@ export class BackupController {
     try {
       return { backups: this.backup.listBackups() };
     } catch {
-      throw new HttpException({ error: 'Error loading backups' }, 500);
+      throw new HttpException({ error: 'backup.loadError' }, 500);
     }
   }
 
@@ -61,24 +61,24 @@ export class BackupController {
   @HttpCode(200) // Express answers create with res.json (200), not the POST-default 201.
   async create(@CurrentUser() user: User, @Req() req: Request) {
     if (!this.backup.checkRateLimit(req.ip || 'unknown', 3, this.backup.rateWindow)) {
-      throw new HttpException({ error: 'Too many backup requests. Please try again later.' }, 429);
+      throw new HttpException({ error: 'backup.tooManyRequests' }, 429);
     }
     try {
       const backup = await this.backup.createBackup();
       writeAudit({ userId: user.id, action: 'backup.create', resource: backup.filename, ip: getClientIp(req), details: { size: backup.size } });
       return { success: true, backup };
     } catch {
-      throw new HttpException({ error: 'Error creating backup' }, 500);
+      throw new HttpException({ error: 'backup.createError' }, 500);
     }
   }
 
   @Get('download/:filename')
   download(@Param('filename') filename: string, @Res() res: Response): void {
     if (!this.backup.isValidBackupFilename(filename)) {
-      throw new HttpException({ error: 'Invalid filename' }, 400);
+      throw new HttpException({ error: 'common.invalidFilename' }, 400);
     }
     if (!this.backup.backupFileExists(filename)) {
-      throw new HttpException({ error: 'Backup not found' }, 404);
+      throw new HttpException({ error: 'backup.notFound' }, 404);
     }
     res.download(this.backup.backupFilePath(filename), filename);
   }
@@ -87,10 +87,10 @@ export class BackupController {
   @HttpCode(200) // Express answers restore with res.json (200).
   async restore(@CurrentUser() user: User, @Param('filename') filename: string, @Req() req: Request) {
     if (!this.backup.isValidBackupFilename(filename)) {
-      throw new HttpException({ error: 'Invalid filename' }, 400);
+      throw new HttpException({ error: 'common.invalidFilename' }, 400);
     }
     if (!this.backup.backupFileExists(filename)) {
-      throw new HttpException({ error: 'Backup not found' }, 404);
+      throw new HttpException({ error: 'backup.notFound' }, 404);
     }
     try {
       const result = await this.backup.restoreFromZip(this.backup.backupFilePath(filename));
@@ -101,7 +101,7 @@ export class BackupController {
       return { success: true };
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new HttpException({ error: 'Error restoring backup' }, 500);
+      throw new HttpException({ error: 'backup.restoreError' }, 500);
     }
   }
 
@@ -110,7 +110,7 @@ export class BackupController {
   @UseInterceptors(FileInterceptor('backup', UPLOAD))
   async uploadRestore(@CurrentUser() user: User, @UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
     if (!file) {
-      throw new HttpException({ error: 'No file uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     }
     const zipPath = file.path;
     const origName = file.originalname || 'upload.zip';
@@ -123,7 +123,7 @@ export class BackupController {
       return { success: true };
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new HttpException({ error: 'Error restoring backup' }, 500);
+      throw new HttpException({ error: 'backup.restoreError' }, 500);
     } finally {
       if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
     }
@@ -135,7 +135,7 @@ export class BackupController {
       return this.backup.getAutoSettings();
     } catch (err) {
       console.error('[backup] GET auto-settings:', err);
-      throw new HttpException({ error: 'Could not load backup settings' }, 500);
+      throw new HttpException({ error: 'backup.settingsLoadError' }, 500);
     }
   }
 
@@ -148,17 +148,17 @@ export class BackupController {
     } catch (err) {
       console.error('[backup] PUT auto-settings:', err);
       const msg = err instanceof Error ? err.message : String(err);
-      throw new HttpException({ error: 'Could not save auto-backup settings', detail: process.env.NODE_ENV?.toLowerCase() !== 'production' ? msg : undefined }, 500);
+      throw new HttpException({ error: 'backup.settingsSaveError', detail: process.env.NODE_ENV?.toLowerCase() !== 'production' ? msg : undefined }, 500);
     }
   }
 
   @Delete(':filename')
   remove(@CurrentUser() user: User, @Param('filename') filename: string, @Req() req: Request) {
     if (!this.backup.isValidBackupFilename(filename)) {
-      throw new HttpException({ error: 'Invalid filename' }, 400);
+      throw new HttpException({ error: 'common.invalidFilename' }, 400);
     }
     if (!this.backup.backupFileExists(filename)) {
-      throw new HttpException({ error: 'Backup not found' }, 404);
+      throw new HttpException({ error: 'backup.notFound' }, 404);
     }
     this.backup.deleteBackup(filename);
     writeAudit({ userId: user.id, action: 'backup.delete', resource: filename, ip: getClientIp(req) });

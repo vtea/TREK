@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': 'Настройки',
   'settings.subtitle': 'Настройте свои персональные параметры',
   'settings.tabs.display': 'Дисплей',
@@ -17,7 +26,7 @@ const settings: TranslationStrings = {
   'settings.mapTemplatePlaceholder': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   'settings.mapHint': 'URL-шаблон для тайлов карты',
   'settings.mapProvider': 'Провайдер карты',
-  'settings.mapProviderHint': 'Применяется к Trip Planner и Journey. Atlas всегда использует Leaflet.',
+  'settings.mapProviderHint': 'Применяется к Trip Planner, Journey и Atlas.',
   'settings.mapLeafletSubtitle': 'Классические 2D, любые растровые тайлы',
   'settings.mapMapboxSubtitle': 'Векторные тайлы, 3D-здания и рельеф',
   'settings.mapMapLibreSubtitle': 'Векторные тайлы OpenFreeMap, без токена',
@@ -173,19 +182,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': 'Предложить функцию',
   'settings.about.featureRequestHint': 'Предложите новую функцию',
   'settings.about.wikiHint': 'Документация и руководства',
-  'settings.about.supporters.badge': 'Ежемесячные спонсоры',
-  'settings.about.supporters.title': 'Спутники TREK',
-  'settings.about.supporters.subtitle':
-    'Пока ты планируешь следующий маршрут, эти люди планируют вместе со мной будущее TREK. Их ежемесячный взнос идёт напрямую в разработку и реально потраченные часы — чтобы TREK оставался Open Source.',
-  'settings.about.supporters.since': 'спонсор с {date}',
-  'settings.about.supporters.tierEmpty': 'Стань первым',
-  'settings.about.supporter.tier.noReturnTicket': 'No Return Ticket',
-  'settings.about.supporter.tier.lostLuggageVip': 'Lost Luggage VIP',
-  'settings.about.supporter.tier.businessClassDreamer': 'Business Class Dreamer',
-  'settings.about.supporter.tier.budgetTraveller': 'Budget Traveller',
-  'settings.about.supporter.tier.hostelBunkmate': 'Hostel Bunkmate',
   'settings.about.description':
-    'TREK — это самостоятельно размещаемый планировщик путешествий, который помогает организовать поездки от первой идеи до последнего воспоминания. Планирование по дням, бюджет, списки вещей, фото и многое другое — всё в одном месте, на вашем собственном сервере.',
+    'travelfyp — это самостоятельно размещаемый планировщик путешествий, который помогает организовать поездки от первой идеи до последнего воспоминания. Планирование по дням, бюджет, списки вещей, фото и многое другое — всё в одном месте, на вашем собственном сервере.',
   'settings.about.madeWith': 'Сделано с',
   'settings.about.madeBy': 'Морисом и растущим open-source сообществом.',
   'settings.username': 'Имя пользователя',
@@ -322,7 +320,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': 'Включайте только для доверенного экземпляра в вашей собственной сети.',
   'settings.airtrail.writeBack': 'Записывать изменения обратно в AirTrail',
   'settings.airtrail.writeBackHint':
-    'По умолчанию выключено: AirTrail является источником истины, а TREK только читает из него. Включите, чтобы отправлять изменения, сделанные в TREK, обратно в AirTrail.',
+    'По умолчанию выключено: AirTrail является источником истины, а travelfyp только читает из него. Включите, чтобы отправлять изменения, сделанные в travelfyp, обратно в AirTrail.',
   'settings.airtrail.connected': 'Подключено',
   'settings.airtrail.notConnected': 'Не подключено',
   'settings.airtrail.toast.saved': 'Подключение к AirTrail сохранено',
@@ -468,6 +466,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'Синхронизация {count}…',
   'settings.offline.banner.failed': 'Не удалось синхронизировать: {count}',
   'settings.offline.banner.conflicts': 'Конфликты: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

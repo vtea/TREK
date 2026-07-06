@@ -6,6 +6,7 @@ import {
   CheckSquare, Square, Trash2, Plus, Pencil, Package, GripVertical, UserRound, Users, HandHelping,
 } from 'lucide-react'
 import type { PackingItem, PackingBag } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { katColor } from './packingListPanel.helpers'
 import { PACKING_PLACEHOLDER_NAME } from './packingListPanel.constants'
 import { QuantityInput } from './PackingListPanelQuantityInput'
@@ -62,11 +63,12 @@ export function ArtikelZeile({ item, tripId, categories, onCategoryChange, onDel
   const canShare = canEdit && !isPlaceholder && !!onSetSharing
 
   const handleToggle = () => togglePackingItem(tripId, item.id, !item.checked)
+    .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')))
 
   const handleSaveName = async () => {
     if (!editName.trim()) { setEditing(false); setEditName(isPlaceholder ? '' : item.name); return }
     try { await updatePackingItem(tripId, item.id, { name: editName.trim() }); setEditing(false) }
-    catch { toast.error(t('packing.toast.saveError')) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) }
   }
 
   const handleDelete = async () => {
@@ -74,14 +76,14 @@ export function ArtikelZeile({ item, tripId, categories, onCategoryChange, onDel
     // keeps its placeholder; fall back to a plain delete when used standalone.
     if (onDelete) { await onDelete(item); return }
     try { await deletePackingItem(tripId, item.id) }
-    catch { toast.error(t('packing.toast.deleteError')) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.deleteItem')) }
   }
 
   const handleCatChange = async (cat: string) => {
     setShowCatPicker(false)
     if (cat === item.category) return
     try { await updatePackingItem(tripId, item.id, { category: cat }) }
-    catch { toast.error(t('common.error')) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) }
   }
 
   const canDrag = canEdit && !isPlaceholder && !!drag
@@ -193,7 +195,7 @@ export function ArtikelZeile({ item, tripId, categories, onCategoryChange, onDel
                 if (!canEdit) return
                 const raw = e.target.value.replace(/[^0-9]/g, '')
                 const v = raw === '' ? null : parseInt(raw)
-                try { await updatePackingItem(tripId, item.id, { weight_grams: v }) } catch { toast.error(t('packing.toast.saveError')) }
+                try { await updatePackingItem(tripId, item.id, { weight_grams: v }) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) }
               }}
               placeholder="—"
               style={{ width: 36, border: 'none', fontSize: 'calc(12px * var(--fs-scale-body, 1))', textAlign: 'right', fontFamily: 'inherit', outline: 'none', color: 'var(--text-secondary)', background: 'transparent', padding: 0 }}
@@ -218,14 +220,14 @@ export function ArtikelZeile({ item, tripId, categories, onCategoryChange, onDel
                 boxShadow: '0 4px 16px rgba(0,0,0,0.12)', padding: 4, minWidth: 160,
               }}>
                 {item.bag_id && (
-                  <button onClick={async () => { setShowBagPicker(false); try { await updatePackingItem(tripId, item.id, { bag_id: null }) } catch { toast.error(t('packing.toast.saveError')) } }}
+                  <button onClick={async () => { setShowBagPicker(false); try { await updatePackingItem(tripId, item.id, { bag_id: null }) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) } }}
                     style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '6px 10px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 'calc(12px * var(--fs-scale-body, 1))', fontFamily: 'inherit', color: 'var(--text-faint)', borderRadius: 7 }}>
                     <span style={{ width: 10, height: 10, borderRadius: '50%', border: '2px dashed var(--border-primary)' }} />
                     {t('packing.noBag')}
                   </button>
                 )}
                 {bags.map(b => (
-                  <button key={b.id} onClick={async () => { setShowBagPicker(false); try { await updatePackingItem(tripId, item.id, { bag_id: b.id }) } catch { toast.error(t('packing.toast.saveError')) } }}
+                  <button key={b.id} onClick={async () => { setShowBagPicker(false); try { await updatePackingItem(tripId, item.id, { bag_id: b.id }) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) } }}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '6px 10px',
                       background: item.bag_id === b.id ? 'var(--bg-tertiary)' : 'none',
@@ -245,7 +247,7 @@ export function ArtikelZeile({ item, tripId, categories, onCategoryChange, onDel
                         onKeyDown={async e => {
                           if (e.key === 'Enter' && bagInlineName.trim()) {
                             const newBag = await onCreateBag(bagInlineName.trim())
-                            if (newBag) { try { await updatePackingItem(tripId, item.id, { bag_id: newBag.id }) } catch { toast.error(t('packing.toast.saveError')) } }
+                            if (newBag) { try { await updatePackingItem(tripId, item.id, { bag_id: newBag.id }) } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) } }
                             setBagInlineName(''); setBagInlineCreate(false); setShowBagPicker(false)
                           }
                           if (e.key === 'Escape') { setBagInlineCreate(false); setBagInlineName('') }

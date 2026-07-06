@@ -31,7 +31,7 @@ export class TagsController {
     @Body('color') color?: string,
   ): { tag: Tag } {
     if (!name) {
-      throw new HttpException({ error: 'Tag name is required' }, 400);
+      throw new HttpException({ error: 'common.tagNameRequired' }, 400);
     }
     return { tag: this.tags.create(user.id, name, color) };
   }
@@ -44,7 +44,7 @@ export class TagsController {
     @Body('color') color?: string,
   ): { tag: Tag } {
     if (!this.tags.getByIdAndUser(id, user.id)) {
-      throw new HttpException({ error: 'Tag not found' }, 404);
+      throw new HttpException({ error: 'categories.tagNotFound' }, 404);
     }
     return { tag: this.tags.update(id, name, color) };
   }
@@ -52,7 +52,7 @@ export class TagsController {
   @Delete(':id')
   remove(@CurrentUser() user: User, @Param('id') id: string): { success: boolean } {
     if (!this.tags.getByIdAndUser(id, user.id)) {
-      throw new HttpException({ error: 'Tag not found' }, 404);
+      throw new HttpException({ error: 'categories.tagNotFound' }, 404);
     }
     this.tags.remove(id);
     return { success: true };

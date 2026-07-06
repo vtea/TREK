@@ -8,6 +8,7 @@ import { useTranslation } from '../../i18n'
 import { packingApi, tripsApi } from '../../api/client'
 import { useAddonStore } from '../../store/addonStore'
 import type { PackingItem, PackingBag } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { BAG_COLORS, PACKING_PLACEHOLDER_NAME } from './packingListPanel.constants'
 import { parseImportLines } from './packingListPanel.helpers'
 
@@ -132,7 +133,7 @@ export function usePackingList({ tripId, items, openImportSignal = 0, clearCheck
         // New items inherit the active view's tier: Personal in "my list", Common otherwise.
         await addPackingItem(tripId, { name, category, visibility: view === 'personal' ? 'personal' : 'common' } as Parameters<typeof addPackingItem>[1])
       }
-    } catch { toast.error(t('packing.toast.addError')) }
+    } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.addItem')) }
   }
 
   // Deleting an item from a row. When it is the last item of a user-created
@@ -155,8 +156,8 @@ export function usePackingList({ tripId, items, openImportSignal = 0, clearCheck
       } else {
         await deletePackingItem(tripId, item.id)
       }
-    } catch {
-      toast.error(t('packing.toast.deleteError'))
+    } catch (err) {
+      toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.deleteItem'))
     }
   }
 
@@ -171,7 +172,7 @@ export function usePackingList({ tripId, items, openImportSignal = 0, clearCheck
       await addPackingItem(tripId, { name: '...', category: catName, visibility: view === 'personal' ? 'personal' : 'common' } as Parameters<typeof addPackingItem>[1])
       setNewCatName('')
       setAddingCategory(false)
-    } catch { toast.error(t('packing.toast.addError')) }
+    } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.addItem')) }
   }
 
   const handleRenameCategory = async (oldName: string, newName: string) => {
@@ -186,7 +187,7 @@ export function usePackingList({ tripId, items, openImportSignal = 0, clearCheck
     for (const item of catItems) {
       try { await deletePackingItem(tripId, item.id) } catch { failed = true }
     }
-    if (failed) toast.error(t('packing.toast.deleteError'))
+    if (failed) toast.error(t('packing.error.deleteItem'))
   }
 
   const handleClearChecked = async () => {
@@ -195,7 +196,7 @@ export function usePackingList({ tripId, items, openImportSignal = 0, clearCheck
     for (const item of items.filter(i => i.checked)) {
       try { await deletePackingItem(tripId, item.id) } catch { failed = true }
     }
-    if (failed) toast.error(t('packing.toast.deleteError'))
+    if (failed) toast.error(t('packing.error.deleteItem'))
   }
 
   // Bag tracking — the global toggle is a packing sub-flag surfaced to every
@@ -357,14 +358,22 @@ export function usePackingList({ tripId, items, openImportSignal = 0, clearCheck
   // ── Three-tier sharing handlers (#858) ──────────────────────────────────────
   const handleSetSharing = (id: number, visibility: 'common' | 'personal' | 'shared', recipientIds: number[]) =>
     setPackingItemSharing(tripId, id, visibility, recipientIds)
-  const handleCloneItem = (id: number) => clonePackingItem(tripId, id)
-  const handleJoinItem = (id: number) => addPackingContributor(tripId, id)
-  const handleLeaveItem = (id: number, userId: number) => removePackingContributor(tripId, id, userId)
+      .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.sharing')))
+  const handleCloneItem = (id: number) =>
+    clonePackingItem(tripId, id).catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.copy')))
+  const handleJoinItem = (id: number) =>
+    addPackingContributor(tripId, id).catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.join')))
+  const handleLeaveItem = (id: number, userId: number) =>
+    removePackingContributor(tripId, id, userId).catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.leave')))
+
+  const handleReorderPackingItems = (orderedIds: number[]) =>
+    reorderPackingItems(tripId, orderedIds)
+      .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.reorder')))
 
   return {
     view, setView, currentUserId,
     handleSetSharing, handleCloneItem, handleJoinItem, handleLeaveItem,
-    tripId, items, inlineHeader, t, canEdit, isAdmin, font, reorderPackingItems,
+    tripId, items, inlineHeader, t, canEdit, isAdmin, font, reorderPackingItems: handleReorderPackingItems,
     filter, setFilter, addingCategory, setAddingCategory, newCatName, setNewCatName,
     tripMembers, categoryAssignees, handleSetAssignees, allCategories, gruppiert, abgehakt, fortschritt,
     handleAddItemToCategory, handleAddNewCategory, handleRenameCategory, handleDeleteCategory, handleDeleteItem, handleClearChecked,

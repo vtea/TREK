@@ -12,5 +12,6 @@ const share: TranslationStrings = {
   'share.permPacking': 'Đóng gói',
   'share.permBudget': 'Ngân sách',
   'share.permCollab': 'Trò chuyện',
+  'share.photoNotCached': 'Photo not cached',
 };
 export default share;

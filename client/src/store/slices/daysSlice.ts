@@ -2,7 +2,6 @@ import { daysApi } from '../../api/client'
 import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { Day } from '../../types'
-import { getApiErrorMessage } from '../../types'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -37,7 +36,7 @@ export const createDaysSlice = (set: SetState, get: GetState): DaysSlice => ({
       await get().loadReservations(tripId)
     } catch (err: unknown) {
       set({ days: prevDays })
-      throw new Error(getApiErrorMessage(err, 'Error reordering days'))
+      throw err
     }
   },
 
@@ -52,7 +51,7 @@ export const createDaysSlice = (set: SetState, get: GetState): DaysSlice => ({
       return result.day
     } catch (err: unknown) {
       set({ days: prevDays })
-      throw new Error(getApiErrorMessage(err, 'Error adding day'))
+      throw err
     }
   },
 })

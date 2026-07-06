@@ -36,5 +36,10 @@ const todo: TranslationStrings = {
   'todo.detail.priority': '优先级',
   'todo.detail.noPriority': '无',
   'todo.sortByPrio': '优先级',
+  'todo.error.add': '添加任务失败',
+  'todo.error.update': '更新任务失败',
+  'todo.error.delete': '删除任务失败',
+  'todo.error.reorder': '重新排序任务失败',
+  'todo.noItemsToSave': '没有可保存的项目',
 };
 export default todo;

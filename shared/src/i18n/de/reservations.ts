@@ -170,5 +170,12 @@ const reservations: TranslationStrings = {
   'reservations.createExpenseHint': 'Speichert die Buchung und öffnet dann den Kosten-Editor.',
   'reservations.linkedExpense': 'Verknüpfte Ausgabe',
   'reservations.removeExpense': 'Ausgabe entfernen',
+  'reservations.error.create': 'Failed to create reservation',
+  'reservations.error.update': 'Failed to update reservation',
+  'reservations.error.delete': 'Failed to delete reservation',
+  'reservations.notFound': 'Reservation not found',
+  'reservations.accommodationNotFound': 'Accommodation not found',
+  'reservations.feedNotFound': 'Feed not found',
+  'reservations.kitineraryUnavailable': 'KItinerary extractor is not available on this server',
 };
 export default reservations;

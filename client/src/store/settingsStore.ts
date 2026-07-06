@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import { settingsApi } from '../api/client'
 import type { Settings } from '../types'
 import { DEFAULT_APPEARANCE } from '@trek/shared'
-import { getApiErrorMessage } from '../types'
 import { SUPPORTED_LANGUAGE_CODES } from '../i18n/supportedLanguages'
 
 interface SettingsState {
@@ -36,6 +35,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     show_place_description: false,
     optimize_from_accommodation: true,
     map_provider: 'leaflet',
+    geo_provider: 'auto',
+    amap_web_key: '',
+    amap_security_code: '',
     map_poi_pill_enabled: true,
     mapbox_access_token: '',
     mapbox_style: 'mapbox://styles/mapbox/standard',
@@ -64,6 +66,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateSetting: async (key: keyof Settings, value: Settings[keyof Settings]) => {
+    const prev = get().settings
     set((state) => ({
       settings: { ...state.settings, [key]: value },
     }))
@@ -71,8 +74,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       await settingsApi.set(key, value)
     } catch (err: unknown) {
+      set({ settings: prev })
       console.error('Failed to save setting:', err)
-      throw new Error(getApiErrorMessage(err, 'Error saving setting'))
+      throw err
     }
   },
 
@@ -90,14 +94,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   updateSettings: async (settingsObj: Partial<Settings>) => {
+    const prev = get().settings
     set((state) => ({
       settings: { ...state.settings, ...settingsObj },
     }))
     try {
       await settingsApi.setBulk(settingsObj)
     } catch (err: unknown) {
+      set({ settings: prev })
       console.error('Failed to save settings:', err)
-      throw new Error(getApiErrorMessage(err, 'Error saving settings'))
+      throw err
     }
   },
 }))

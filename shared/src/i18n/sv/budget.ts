@@ -126,5 +126,9 @@ const budget: TranslationStrings = {
   'costs.filter.allCategories': 'Alla kategorier',
   'costs.filter.allDays': 'Alla dagar',
   'costs.expensesCount': '{count} utgifter',
+  'budget.error.add': 'Failed to add expense',
+  'budget.error.update': 'Failed to update expense',
+  'budget.error.delete': 'Failed to delete expense',
+  'budget.error.reorder': 'Failed to reorder expenses',
 };
 export default budget;

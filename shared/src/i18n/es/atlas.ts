@@ -51,8 +51,10 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': 'Añadir a lista de deseos',
   'atlas.addPoi': 'Añadir lugar',
   'atlas.searchCountry': 'Buscar un país...',
+  'atlas.searchPlace': 'Buscar un país o una ciudad...',
   'atlas.month': 'Mes',
   'atlas.addToBucketHint': 'Guardar como lugar que quieres visitar',
   'atlas.bucketWhen': '¿Cuándo planeas visitarlo?',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

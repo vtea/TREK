@@ -8,14 +8,20 @@ Open the **Transports** tab in the trip planner and click **Add**, or open the p
 
 ## Public transit search
 
-The **Add transport** dialog has two modes: **Manual transport** (the classic form) and **Automated transport** — a public-transit route search powered by [Transitous](https://transitous.org/), free open data with no API key or paid provider. The **transit button** (tram icon) on each day header opens the dialog straight in the Automated mode. (The rename pencil this button replaced moved next to the day name in the day detail panel.)
+The **Add transport** dialog has two modes: **Manual transport** (the classic form) and **Automated transport** — with three sub-tabs:
+
+- **Public transit** — route search powered by [Transitous](https://transitous.org/), free open data with no API key or paid provider. The **transit button** (tram icon) on each day header opens the dialog straight in the Automated mode.
+- **Flights** — look up by flight number or origin/destination airport via [OpenSky Network](https://opensky-network.org/) (free, proxied through the server). No commercial schedules; future dates and China domestic coverage are limited.
+- **Rail** — search European cross-border connections by stations or train number via the free Deutsche Bahn open API (`db.transport.rest`). China domestic 12306 is not supported.
+
+For public transit:
 
 - Pick **from** and **to** (stop/station search; the day's own places and hotels appear as quick picks), a **depart/arrive** time, and filter by mode: train, subway, tram, bus, ferry, cable car.
 - Rank the results by **best route**, **fewer transfers**, or **less walking**.
 - Each result shows local departure/arrival times, duration, transfers, walking time and the line badges in their official colors; expand it for the stop-by-stop breakdown.
 - **Add to day** saves the chosen connection as a first-class **transit** entry. It slots into the day timeline at its departure time and shows its line badges, transfers and walking time right in the plan. Clicking it opens the **journey view**: the full stop-by-stop itinerary together with the editable booking fields (title, status, confirmation code, notes), a **Change route** action that re-runs the search and replaces the itinerary, and delete. In the Transports tab these journeys appear in their own **Automated public transit** section.
 
-Self-hosters can point the `TRANSIT_API_URL` environment variable at their own MOTIS instance.
+Self-hosters can point the `TRANSIT_API_URL`, `AVIATION_API_URL`, and `RAIL_API_URL` environment variables at their own instances.
 
 ## Transport types
 

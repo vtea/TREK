@@ -127,5 +127,9 @@ const budget: TranslationStrings = {
   'costs.filter.allCategories': 'Όλες οι κατηγορίες',
   'costs.filter.allDays': 'Όλες οι ημέρες',
   'costs.expensesCount': '{count} έξοδα',
+  'budget.error.add': 'Failed to add expense',
+  'budget.error.update': 'Failed to update expense',
+  'budget.error.delete': 'Failed to delete expense',
+  'budget.error.reorder': 'Failed to reorder expenses',
 };
 export default budget;

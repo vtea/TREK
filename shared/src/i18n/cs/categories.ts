@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': 'Uložení se nezdařilo',
   'categories.toast.deleted': 'Kategorie smazána',
   'categories.toast.deleteError': 'Smazání se nezdařilo',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

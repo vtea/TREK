@@ -81,7 +81,7 @@ export class AdminController {
   @Put('permissions')
   savePermissions(@CurrentUser() user: User, @Body() body: { permissions?: unknown }, @Req() req: Request) {
     if (!body.permissions || typeof body.permissions !== 'object') {
-      throw new HttpException({ error: 'permissions object required' }, 400);
+      throw new HttpException({ error: 'common.permissionsObjectRequired' }, 400);
     }
     const result = this.admin.savePermissions(body.permissions as unknown as Parameters<AdminService['savePermissions']>[0]);
     writeAudit({ userId: user.id, action: 'admin.permissions_update', resource: 'permissions', ip: getClientIp(req), details: body.permissions as Record<string, unknown> });
@@ -174,7 +174,7 @@ export class AdminController {
 
   @Put('places-photos')
   updatePlacesPhotos(@CurrentUser() user: User, @Body() body: { enabled?: unknown }, @Req() req: Request) {
-    if (typeof body.enabled !== 'boolean') throw new HttpException({ error: 'enabled must be a boolean' }, 400);
+    if (typeof body.enabled !== 'boolean') throw new HttpException({ error: 'common.enabledMustBeBoolean' }, 400);
     const result = this.admin.updatePlacesPhotos(body.enabled);
     writeAudit({ userId: user.id, action: 'admin.places_photos', ip: getClientIp(req), details: { enabled: result.enabled } });
     return result;
@@ -185,7 +185,7 @@ export class AdminController {
 
   @Put('places-autocomplete')
   updatePlacesAutocomplete(@CurrentUser() user: User, @Body() body: { enabled?: unknown }, @Req() req: Request) {
-    if (typeof body.enabled !== 'boolean') throw new HttpException({ error: 'enabled must be a boolean' }, 400);
+    if (typeof body.enabled !== 'boolean') throw new HttpException({ error: 'common.enabledMustBeBoolean' }, 400);
     const result = this.admin.updatePlacesAutocomplete(body.enabled);
     writeAudit({ userId: user.id, action: 'admin.places_autocomplete', ip: getClientIp(req), details: { enabled: result.enabled } });
     return result;
@@ -196,7 +196,7 @@ export class AdminController {
 
   @Put('places-details')
   updatePlacesDetails(@CurrentUser() user: User, @Body() body: { enabled?: unknown }, @Req() req: Request) {
-    if (typeof body.enabled !== 'boolean') throw new HttpException({ error: 'enabled must be a boolean' }, 400);
+    if (typeof body.enabled !== 'boolean') throw new HttpException({ error: 'common.enabledMustBeBoolean' }, 400);
     const result = this.admin.updatePlacesDetails(body.enabled);
     writeAudit({ userId: user.id, action: 'admin.places_details', ip: getClientIp(req), details: { enabled: result.enabled } });
     return result;
@@ -330,7 +330,7 @@ export class AdminController {
   @Put('default-user-settings')
   setDefaultUserSettings(@CurrentUser() user: User, @Body() body: unknown, @Req() req: Request) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      throw new HttpException({ error: 'Object body required' }, 400);
+      throw new HttpException({ error: 'common.objectBodyRequired' }, 400);
     }
     try {
       this.admin.setAdminUserDefaults(body as unknown as Record<string, unknown>);

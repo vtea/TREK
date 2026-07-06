@@ -19,7 +19,7 @@ export class TransitController {
 
   private limit(bucket: string, req: Request, max: number): void {
     if (!this.rl.check(bucket, req.ip || 'unknown', max, RL_WINDOW, Date.now())) {
-      throw new HttpException({ error: 'Too many requests. Please try again later.' }, 429);
+      throw new HttpException({ error: 'common.tooManyRequestsLater' }, 429);
     }
   }
 

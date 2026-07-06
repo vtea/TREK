@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count} мест удалено',
   'trip.invite.linkTitle': 'Ссылка-приглашение в поездку',
   'trip.invite.linkHint':
-    'Любой пользователь с аккаунтом TREK, открыв эту ссылку, присоединится к поездке как участник. Создайте ссылку заново, чтобы старая перестала работать.',
+    'Любой пользователь с аккаунтом travelfyp, открыв эту ссылку, присоединится к поездке как участник. Создайте ссылку заново, чтобы старая перестала работать.',
   'trip.invite.create': 'Создать ссылку-приглашение',
   'trip.invite.regenerate': 'Создать заново',
   'trip.invite.disable': 'Отключить',
@@ -81,5 +81,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': 'Пересадки',
   'transit.walkLabel': 'Пешком',
   'transit.searchHint': 'Ищите реальные маршруты и добавляйте их прямо в день — данные от Transitous.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

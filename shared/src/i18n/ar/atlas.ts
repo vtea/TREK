@@ -15,6 +15,7 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': 'إضافة إلى قائمة الأمنيات',
   'atlas.addPoi': 'إضافة مكان',
   'atlas.searchCountry': 'ابحث عن دولة...',
+  'atlas.searchPlace': 'ابحث عن دولة أو مدينة...',
   'atlas.bucketNamePlaceholder': 'الاسم (بلد، مدينة، مكان…)',
   'atlas.month': 'الشهر',
   'atlas.year': 'السنة',
@@ -54,5 +55,6 @@ const atlas: TranslationStrings = {
   'atlas.tripPlural': 'رحلات',
   'atlas.placeVisited': 'مكان تمت زيارته',
   'atlas.placesVisited': 'أماكن تمت زيارتها',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

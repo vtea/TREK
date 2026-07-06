@@ -9,6 +9,7 @@ function createTables(db: Database.Database): void {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user',
       maps_api_key TEXT,
+      amap_web_service_key TEXT,
       unsplash_api_key TEXT,
       openweather_api_key TEXT,
       avatar TEXT,
@@ -512,6 +513,10 @@ function createTables(db: Database.Database): void {
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       text TEXT NOT NULL,
       reply_to INTEGER REFERENCES collab_messages(id) ON DELETE SET NULL,
+      source TEXT NOT NULL DEFAULT 'human',
+      visibility TEXT NOT NULL DEFAULT 'team',
+      ai_requester_id INTEGER,
+      ai_actions TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 

@@ -6,7 +6,7 @@ import { useTranslation } from '../../i18n'
 import { journeyApi, mapsApi } from '../../api/client'
 import { useToast } from '../shared/Toast'
 import { useIsMobile } from '../../hooks/useIsMobile'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import type { JourneyEntry, JourneyPhoto, GalleryPhoto } from '../../store/journeyStore'
 import { MOOD_CONFIG, WEATHER_CONFIG } from '../../pages/journeyDetail/JourneyDetailPage.constants'
 import { photoUrl } from '../../pages/journeyDetail/JourneyDetailPage.helpers'
@@ -107,7 +107,7 @@ export function EntryEditor({ entry, journeyId, tripDates, galleryPhotos, onClos
             toast.error(t('journey.editor.uploadPartialFailed', { failed: String(failed.length), total: String(filesToUpload.length) }))
           }
         } catch (err) {
-          toast.error(getApiErrorMessage(err, t('journey.editor.uploadFailed')))
+          toast.error(getTranslatedApiErrorMessage(t, err, 'journey.editor.uploadFailed'))
         } finally {
           setUploadProgress(null)
         }

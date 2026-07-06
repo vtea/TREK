@@ -21,23 +21,23 @@ export class OidcController {
   @Get('login')
   async login(@Req() req: Request, @Res() res: Response): Promise<void> {
     if (!this.oidc.oidcLoginEnabled()) {
-      res.status(403).json({ error: 'SSO login is disabled.' });
+      res.status(403).json({ error: 'oauth.ssoLoginDisabled' });
       return;
     }
     const config = this.oidc.getOidcConfig();
     if (!config) {
-      res.status(400).json({ error: 'OIDC not configured' });
+      res.status(400).json({ error: 'oauth.oidcNotConfigured' });
       return;
     }
     if (config.issuer && !config.issuer.startsWith('https://') && process.env.NODE_ENV?.toLowerCase() === 'production') {
-      res.status(400).json({ error: 'OIDC issuer must use HTTPS in production' });
+      res.status(400).json({ error: 'oauth.oidcIssuerHttpsRequired' });
       return;
     }
     try {
       const doc = await this.oidc.discover(config.issuer, config.discoveryUrl);
       const appUrl = this.oidc.getAppUrl();
       if (!appUrl) {
-        res.status(500).json({ error: 'APP_URL is not configured. OIDC cannot be used.' });
+        res.status(500).json({ error: 'oauth.appUrlNotConfigured' });
         return;
       }
       const redirectUri = `${appUrl.replace(/\/+$/, '')}/api/auth/oidc/callback`;
@@ -60,7 +60,7 @@ export class OidcController {
       res.redirect(`${doc.authorization_endpoint}?${params}`);
     } catch (err: unknown) {
       console.error('[OIDC] Login error:', err instanceof Error ? err.message : err);
-      res.status(500).json({ error: 'OIDC login failed' });
+      res.status(500).json({ error: 'oauth.oidcLoginFailed' });
     }
   }
 
@@ -150,7 +150,7 @@ export class OidcController {
   @Get('exchange')
   exchange(@Query('code') code: string | undefined, @Req() req: Request, @Res() res: Response): void {
     if (!code) {
-      res.status(400).json({ error: 'Code required' });
+      res.status(400).json({ error: 'auth.codeRequired' });
       return;
     }
     const result = this.oidc.consumeAuthCode(code);

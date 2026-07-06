@@ -6,6 +6,7 @@ import { useTranslation } from '../../i18n'
 import apiClient from '../../api/client'
 import { formatDate as fmtDate } from '../../utils/formatters'
 import type { TodoItem } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import type { FilterType, Member } from './todoListModel'
 
 /**
@@ -93,7 +94,7 @@ export function useTodoList(tripId: number, items: TodoItem[], addItemSignal: nu
     if (!name || categories.includes(name)) { setAddingCategory(false); setNewCategoryName(''); return }
     addTodoItem(tripId, { name: t('todo.newItem'), category: name } as any)
       .then(() => { setAddingCategory(false); setNewCategoryName(''); setFilter(name) })
-      .catch(err => toast.error(err instanceof Error ? err.message : t('common.error')))
+      .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'todo.error.add')))
   }
 
   // Get category count (non-done items)

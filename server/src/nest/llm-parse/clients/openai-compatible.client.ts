@@ -1,10 +1,15 @@
+import { normalizeOpenAiBaseUrl } from '../../../services/llmConfig';
+import {
+  buildOutputTokenParams,
+  LLM_MAX_TOKENS_DEFAULTS,
+  resolveMaxTokens,
+} from '../../../services/llmTokenParams';
 import type { LlmExtractionClient, LlmExtractionInput } from '../llm-provider.interface';
 import { isNuExtractModel, buildNuExtractUserText, nuExtractToKiReservations } from './nuextract';
 
 // Generous: a local CPU model (Ollama, no GPU) may cold-load several GB and then
 // take a few minutes on a longer document before the first token.
 const TIMEOUT_MS = 300_000;
-const MAX_TOKENS = 4096;
 
 /**
  * OpenAI-compatible chat-completions client. Covers both the "openai" cloud
@@ -20,7 +25,7 @@ const MAX_TOKENS = 4096;
  */
 export class OpenAiCompatibleClient implements LlmExtractionClient {
   async extract(input: LlmExtractionInput): Promise<Record<string, unknown>[]> {
-    const base = (input.baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const base = normalizeOpenAiBaseUrl(input.baseUrl);
     const url = `${base}/chat/completions`;
     const nuextract = isNuExtractModel(input.model);
 
@@ -38,9 +43,11 @@ export class OpenAiCompatibleClient implements LlmExtractionClient {
       });
     }
 
+    const maxTokens = resolveMaxTokens({ maxTokens: input.maxTokens }, LLM_MAX_TOKENS_DEFAULTS.parse);
+
     const body = {
       model: input.model,
-      max_tokens: MAX_TOKENS,
+      ...buildOutputTokenParams(input.model, maxTokens),
       // Extraction is a deterministic task — Ollama defaults to 0.7, which makes
       // small models (NuExtract) drop fields or return empty. Pin to 0.
       temperature: 0,

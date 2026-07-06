@@ -45,7 +45,7 @@ The Map tab requires an explicit **Save** action after making changes.
   - **3D Buildings & Terrain** — Pitch and real 3D building extrusions (works on every style including satellite).
   - **High Quality Mode** (Experimental) — Antialiasing + globe projection for sharper edges. May impact performance on lower-end devices.
 
-> Atlas always uses Leaflet regardless of the provider setting.
+> Atlas uses the same map provider as Trip Planner and Journey. Without a Mapbox token or Amap Web Key, Atlas falls back to Leaflet.
 
 **Default map position** — Set the default latitude, longitude, and zoom level. You can also click directly on the map preview to set the center.
 

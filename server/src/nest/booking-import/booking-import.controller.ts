@@ -39,13 +39,13 @@ export class BookingImportController {
 
   private requireTrip(tripId: string, user: User) {
     const trip = this.bookingImport.verifyTripAccess(tripId, user.id);
-    if (!trip) throw new HttpException({ error: 'Trip not found' }, 404);
+    if (!trip) throw new HttpException({ error: 'common.tripNotFound' }, 404);
     return trip;
   }
 
   private requireEdit(trip: ReturnType<BookingImportService['verifyTripAccess']>, user: User): void {
     if (!this.bookingImport.canEdit(trip!, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -55,20 +55,20 @@ export class BookingImportController {
     this.requireEdit(trip, user);
 
     const modeResult = bookingImportModeSchema.safeParse(rawMode ?? 'no-ai');
-    if (!modeResult.success) throw new HttpException({ error: 'Invalid mode' }, 400);
+    if (!modeResult.success) throw new HttpException({ error: 'common.invalidMode' }, 400);
     const mode = modeResult.data;
 
     if (mode === 'force-ai' && !this.bookingImport.aiAvailable(user.id)) {
-      throw new HttpException({ error: 'AI parsing is not configured' }, 409);
+      throw new HttpException({ error: 'settings.aiParsingNotConfigured' }, 409);
     }
     if (mode === 'no-ai' && !this.bookingImport.isAvailable()) {
-      throw new HttpException({ error: 'KItinerary extractor is not available on this server' }, 503);
+      throw new HttpException({ error: 'reservations.kitineraryUnavailable' }, 503);
     }
-    if (!files || files.length === 0) throw new HttpException({ error: 'No files uploaded' }, 400);
+    if (!files || files.length === 0) throw new HttpException({ error: 'common.noFilesUploaded' }, 400);
     for (const f of files) {
       const ext = f.originalname.toLowerCase().slice(f.originalname.lastIndexOf('.'));
       if (!ACCEPTED_EXTS.has(ext)) {
-        throw new HttpException({ error: `Unsupported file type: ${f.originalname}. Accepted: EML, PDF, PKPass, HTML, TXT` }, 400);
+        throw new HttpException({ error: 'files.unsupportedFileType' }, 400);
       }
     }
     return mode;
@@ -119,7 +119,7 @@ export class BookingImportController {
   @Get('jobs/:jobId')
   async jobStatus(@CurrentUser() user: User, @Param('jobId') jobId: string) {
     const job = this.importJobs.get(jobId, user.id);
-    if (!job) throw new HttpException({ error: 'Job not found' }, 404);
+    if (!job) throw new HttpException({ error: 'collection.jobNotFound' }, 404);
     return { status: job.status, done: job.done, total: job.total, result: job.result, error: job.error };
   }
 
@@ -139,7 +139,7 @@ export class BookingImportController {
 
     const items = body?.items;
     if (!Array.isArray(items) || items.length === 0) {
-      throw new HttpException({ error: 'items must be a non-empty array' }, 400);
+      throw new HttpException({ error: 'common.itemsMustBeNonEmptyArray' }, 400);
     }
 
     return this.bookingImport.confirm(tripId, items, socketId);

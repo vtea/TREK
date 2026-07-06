@@ -12,5 +12,6 @@ const share: TranslationStrings = {
   'share.permPacking': 'Πακετάρισμα',
   'share.permBudget': 'Προϋπολογισμός',
   'share.permCollab': 'Συνομιλία',
+  'share.photoNotCached': 'Photo not cached',
 };
 export default share;

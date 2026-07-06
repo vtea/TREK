@@ -46,7 +46,7 @@ export async function saveImmichSettings(
   if (immichUrl) {
     const ssrf = await checkSsrf(immichUrl.trim());
     if (!ssrf.allowed) {
-      return { success: false, error: `Invalid Immich URL: ${ssrf.error}` };
+      return { success: false, error: 'memories.invalidImmichUrl' };
     }
     db.prepare('UPDATE users SET immich_url = ?, immich_api_key = ? WHERE id = ?').run(
       immichUrl.trim(),
@@ -88,7 +88,7 @@ export async function testConnection(
       headers: { 'x-api-key': immichApiKey, 'Accept': 'application/json' },
       signal: AbortSignal.timeout(10000) as any,
     });
-    if (!resp.ok) return { connected: false, error: `HTTP ${resp.status}` };
+    if (!resp.ok) return { connected: false, error: 'common.httpStatus' };
     const data = await resp.json() as { name?: string; email?: string };
 
     // Detect http → https upgrade only: same host/port, protocol changed to https
@@ -116,13 +116,13 @@ export async function getConnectionStatus(
   userId: number
 ): Promise<{ connected: boolean; error?: string; user?: { name?: string; email?: string } }> {
   const creds = getImmichCredentials(userId);
-  if (!creds) return { connected: false, error: 'Not configured' };
+  if (!creds) return { connected: false, error: 'common.notConfigured' };
   try {
     const resp = await safeFetch(`${creds.immich_url}/api/users/me`, {
       headers: { 'x-api-key': creds.immich_api_key, 'Accept': 'application/json' },
       signal: AbortSignal.timeout(10000) as any,
     });
-    if (!resp.ok) return { connected: false, error: `HTTP ${resp.status}` };
+    if (!resp.ok) return { connected: false, error: 'common.httpStatus' };
     const data = await resp.json() as { name?: string; email?: string };
     return { connected: true, user: { name: data.name, email: data.email } };
   } catch (err: unknown) {
@@ -136,7 +136,7 @@ export async function browseTimeline(
   userId: number
 ): Promise<{ buckets?: any; error?: string; status?: number }> {
   const creds = getImmichCredentials(userId);
-  if (!creds) return { error: 'Immich not configured', status: 400 };
+  if (!creds) return { error: 'memories.immichNotConfigured', status: 400 };
 
   try {
     const resp = await safeFetch(`${creds.immich_url}/api/timeline/buckets`, {
@@ -144,11 +144,11 @@ export async function browseTimeline(
       headers: { 'x-api-key': creds.immich_api_key, 'Accept': 'application/json' },
       signal: AbortSignal.timeout(15000) as any,
     });
-    if (!resp.ok) return { error: 'Failed to fetch from Immich', status: resp.status };
+    if (!resp.ok) return { error: 'memories.immichFetchFailed', status: resp.status };
     const buckets = await resp.json();
     return { buckets };
   } catch {
-    return { error: 'Could not reach Immich', status: 502 };
+    return { error: 'memories.immichUnreachable', status: 502 };
   }
 }
 
@@ -160,7 +160,7 @@ export async function searchPhotos(
   size: number = 50,
 ): Promise<{ assets?: any[]; hasMore?: boolean; error?: string; status?: number }> {
   const creds = getImmichCredentials(userId);
-  if (!creds) return { error: 'Immich not configured', status: 400 };
+  if (!creds) return { error: 'memories.immichNotConfigured', status: 400 };
 
   try {
     const resp = await safeFetch(`${creds.immich_url}/api/search/metadata`, {
@@ -175,7 +175,7 @@ export async function searchPhotos(
       }),
       signal: AbortSignal.timeout(15000) as any,
     });
-    if (!resp.ok) return { error: 'Search failed', status: resp.status };
+    if (!resp.ok) return { error: 'memories.immichSearchFailed', status: resp.status };
     const data = await resp.json() as { assets?: { items?: any[] } };
     const items = data.assets?.items || [];
     const assets = items.map((a: any) => ({
@@ -187,7 +187,7 @@ export async function searchPhotos(
     }));
     return { assets, hasMore: items.length >= size };
   } catch {
-    return { error: 'Could not reach Immich', status: 502 };
+    return { error: 'memories.immichUnreachable', status: 502 };
   }
 }
 
@@ -202,14 +202,14 @@ export async function getAssetInfo(
 ): Promise<{ data?: any; error?: string; status?: number }> {
   const effectiveUserId = ownerUserId ?? userId;
   const creds = getImmichCredentials(effectiveUserId);
-  if (!creds) return { error: 'Not found', status: 404 };
+  if (!creds) return { error: 'common.notFound', status: 404 };
 
   try {
     const resp = await safeFetch(`${creds.immich_url}/api/assets/${assetId}`, {
       headers: { 'x-api-key': creds.immich_api_key, 'Accept': 'application/json' },
       signal: AbortSignal.timeout(10000) as any,
     });
-    if (!resp.ok) return { error: 'Failed', status: resp.status };
+    if (!resp.ok) return { error: 'memories.requestFailed', status: resp.status };
     const asset = await resp.json() as any;
     return {
       data: {
@@ -233,7 +233,7 @@ export async function getAssetInfo(
       },
     };
   } catch {
-    return { error: 'Proxy error', status: 502 };
+    return { error: 'memories.proxyError', status: 502 };
   }
 }
 
@@ -244,7 +244,7 @@ export async function fetchImmichThumbnailBytes(
 ): Promise<{ bytes: Buffer; contentType: string } | { error: string; status: number }> {
   const effectiveUserId = ownerUserId ?? userId;
   const creds = getImmichCredentials(effectiveUserId);
-  if (!creds) return { error: 'Not found', status: 404 };
+  if (!creds) return { error: 'common.notFound', status: 404 };
 
   const url = `${creds.immich_url}/api/assets/${assetId}/thumbnail?size=thumbnail`;
   try {
@@ -252,12 +252,12 @@ export async function fetchImmichThumbnailBytes(
       headers: { 'x-api-key': creds.immich_api_key },
       signal: AbortSignal.timeout(10000) as any,
     });
-    if (!resp.ok) return { error: 'Upstream error', status: resp.status };
+    if (!resp.ok) return { error: 'memories.upstreamError', status: resp.status };
     const contentType = resp.headers.get('content-type') || 'image/jpeg';
     const bytes = Buffer.from(await resp.arrayBuffer());
     return { bytes, contentType };
   } catch {
-    return { error: 'Proxy error', status: 502 };
+    return { error: 'memories.proxyError', status: 502 };
   }
 }
 
@@ -271,7 +271,7 @@ export async function streamImmichAsset(
 ): Promise<{ error?: string; status?: number } | void> {
   const effectiveUserId = ownerUserId ?? userId;
   const creds = getImmichCredentials(effectiveUserId);
-  if (!creds) return { error: 'Not found', status: 404 };
+  if (!creds) return { error: 'common.notFound', status: 404 };
 
   const isVideo = opts?.mediaType === 'video';
   const headers: Record<string, string> = { 'x-api-key': creds.immich_api_key };
@@ -305,7 +305,7 @@ export async function listAlbums(
   userId: number
 ): Promise<{ albums?: any[]; error?: string; status?: number }> {
   const creds = getImmichCredentials(userId);
-  if (!creds) return { error: 'Immich not configured', status: 400 };
+  if (!creds) return { error: 'memories.immichNotConfigured', status: 400 };
 
   try {
     // Fetch both owned and shared albums
@@ -319,7 +319,7 @@ export async function listAlbums(
         signal: AbortSignal.timeout(10000) as any,
       }),
     ]);
-    if (!ownResp.ok) return { error: 'Failed to fetch albums', status: ownResp.status };
+    if (!ownResp.ok) return { error: 'memories.immichFetchAlbumsFailed', status: ownResp.status };
     const ownAlbums = await ownResp.json() as any[];
     const sharedAlbums = sharedResp.ok ? await sharedResp.json() as any[] : [];
     const seenIds = new Set<string>();
@@ -339,7 +339,7 @@ export async function listAlbums(
     }));
     return { albums };
   } catch {
-    return { error: 'Could not reach Immich', status: 502 };
+    return { error: 'memories.immichUnreachable', status: 502 };
   }
 }
 
@@ -348,14 +348,14 @@ export async function getAlbumPhotos(
   albumId: string,
 ): Promise<{ assets?: any[]; error?: string; status?: number }> {
   const creds = getImmichCredentials(userId);
-  if (!creds) return { error: 'Immich not configured', status: 400 };
+  if (!creds) return { error: 'memories.immichNotConfigured', status: 400 };
 
   try {
     const resp = await safeFetch(`${creds.immich_url}/api/albums/${albumId}`, {
       headers: { 'x-api-key': creds.immich_api_key, 'Accept': 'application/json' },
       signal: AbortSignal.timeout(15000) as any,
     });
-    if (!resp.ok) return { error: 'Failed to fetch album', status: resp.status };
+    if (!resp.ok) return { error: 'memories.immichFetchAlbumFailed', status: resp.status };
     const albumData = await resp.json() as { assets?: any[] };
     const assets = (albumData.assets || []).map((a: any) => ({
       id: a.id,
@@ -366,7 +366,7 @@ export async function getAlbumPhotos(
     }));
     return { assets };
   } catch {
-    return { error: 'Could not reach Immich', status: 502 };
+    return { error: 'memories.immichUnreachable', status: 502 };
   }
 }
 
@@ -377,17 +377,17 @@ export async function syncAlbumAssets(
   sid: string,
 ): Promise<{ success?: boolean; added?: number; total?: number; error?: string; status?: number }> {
   const response = getAlbumIdFromLink(tripId, linkId, userId);
-  if (!response.success) return { error: 'Album link not found', status: 404 };
+  if (!response.success) return { error: 'memories.albumLinkNotFound', status: 404 };
 
   const creds = getImmichCredentials(userId);
-  if (!creds) return { error: 'Immich not configured', status: 400 };
+  if (!creds) return { error: 'memories.immichNotConfigured', status: 400 };
 
   try {
     const resp = await safeFetch(`${creds.immich_url}/api/albums/${response.data}`, {
       headers: { 'x-api-key': creds.immich_api_key, 'Accept': 'application/json' },
       signal: AbortSignal.timeout(15000) as any,
     });
-    if (!resp.ok) return { error: 'Failed to fetch album', status: resp.status };
+    if (!resp.ok) return { error: 'memories.immichFetchAlbumFailed', status: resp.status };
     const albumData = await resp.json() as { assets?: any[] };
     const assets = (albumData.assets || []).filter((a: any) => a.type === 'IMAGE');
 
@@ -403,7 +403,7 @@ export async function syncAlbumAssets(
 
     return { success: true, added: result.data.added, total: assets.length };
   } catch {
-    return { error: 'Could not reach Immich', status: 502 };
+    return { error: 'memories.immichUnreachable', status: 502 };
   }
 }
 

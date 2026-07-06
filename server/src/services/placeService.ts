@@ -726,7 +726,7 @@ export async function importGoogleList(tripId: string, url: string, opts?: ListI
 
   // SSRF guard: validate user-supplied URL before fetching
   const ssrf = await checkSsrf(url);
-  if (!ssrf.allowed) return { error: 'URL is not allowed', status: 400 };
+  if (!ssrf.allowed) return { error: 'common.urlNotAllowed', status: 400 };
 
   // Follow redirects for short URLs (maps.app.goo.gl, goo.gl). Redirects are
   // followed manually so every hop is re-checked against the SSRF guard — a
@@ -737,7 +737,7 @@ export async function importGoogleList(tripId: string, url: string, opts?: ListI
       const redirectRes = await safeFetchFollow(url, { signal: AbortSignal.timeout(10000) });
       resolvedUrl = redirectRes.url;
     } catch (err) {
-      if (err instanceof SsrfBlockedError) return { error: 'URL is not allowed', status: 400 };
+      if (err instanceof SsrfBlockedError) return { error: 'common.urlNotAllowed', status: 400 };
       throw err;
     }
   }
@@ -756,9 +756,9 @@ export async function importGoogleList(tripId: string, url: string, opts?: ListI
     // A single-place share link (…/maps/place/…) carries no list id — point the user at
     // the place search box instead of a cryptic "could not extract list ID" (#1304).
     if (resolvedUrl.includes('/maps/place/')) {
-      return { error: 'That link points to a single place, not a list. To add it, paste the link into the place search box instead of using the list import.', status: 400 };
+      return { error: 'places.singlePlaceNotList', status: 400 };
     }
-    return { error: 'Could not extract list ID from URL. Please use a shared Google Maps list link.', status: 400 };
+    return { error: 'places.googleListIdExtractFailed', status: 400 };
   }
 
   // Fetch list data from Google Maps internal API
@@ -769,7 +769,7 @@ export async function importGoogleList(tripId: string, url: string, opts?: ListI
   });
 
   if (!apiRes.ok) {
-    return { error: 'Failed to fetch list from Google Maps', status: 502 };
+    return { error: 'places.fetchGoogleListFailed', status: 502 };
   }
 
   const rawText = await apiRes.text();
@@ -778,14 +778,14 @@ export async function importGoogleList(tripId: string, url: string, opts?: ListI
 
   const meta = listData[0];
   if (!meta) {
-    return { error: 'Invalid list data received from Google Maps', status: 400 };
+    return { error: 'places.invalidGoogleListData', status: 400 };
   }
 
   const listName = meta[4] || 'Google Maps List';
   const items = meta[8];
 
   if (!Array.isArray(items) || items.length === 0) {
-    return { error: 'List is empty or could not be read', status: 400 };
+    return { error: 'places.listEmptyOrUnreadable', status: 400 };
   }
 
   // Parse place data from items
@@ -803,7 +803,7 @@ export async function importGoogleList(tripId: string, url: string, opts?: ListI
   }
 
   if (places.length === 0) {
-    return { error: 'No places with coordinates found in list', status: 400 };
+    return { error: 'places.noPlacesWithCoordinates', status: 400 };
   }
 
   const dedup = buildDedupSet(tripId);
@@ -853,19 +853,19 @@ export async function importNaverList(
 
   // SSRF guard: validate user-supplied URL before fetching
   const ssrf = await checkSsrf(url);
-  if (!ssrf.allowed) return { error: 'URL is not allowed', status: 400 };
+  if (!ssrf.allowed) return { error: 'common.urlNotAllowed', status: 400 };
 
   // Resolve naver.me short links to the canonical map.naver.com folder URL.
   // Redirects are followed manually so each hop is re-validated against the
   // SSRF guard (a short link could otherwise 302 to an internal address).
   let parsedUrl: URL;
-  try { parsedUrl = new URL(url); } catch { return { error: 'Invalid URL', status: 400 }; }
+  try { parsedUrl = new URL(url); } catch { return { error: 'common.invalidUrl', status: 400 }; }
   if (parsedUrl.hostname === 'naver.me') {
     try {
       const redirectRes = await safeFetchFollow(url, { signal: AbortSignal.timeout(10000) });
       resolvedUrl = redirectRes.url;
     } catch (err) {
-      if (err instanceof SsrfBlockedError) return { error: 'URL is not allowed', status: 400 };
+      if (err instanceof SsrfBlockedError) return { error: 'common.urlNotAllowed', status: 400 };
       throw err;
     }
   }
@@ -873,7 +873,7 @@ export async function importNaverList(
   const folderMatch = resolvedUrl.match(/favorite\/myPlace\/folder\/([A-Za-z0-9_-]+)/i);
   const folderId = folderMatch?.[1] || null;
   if (!folderId) {
-    return { error: 'Could not extract folder ID from URL. Please use a shared Naver Maps list link.', status: 400 };
+    return { error: 'places.naverListIdExtractFailed', status: 400 };
   }
 
   const fetchPage = async (start: number) => {
@@ -887,7 +887,7 @@ export async function importNaverList(
     });
 
     if (!apiRes.ok) {
-      return { error: 'Failed to fetch list from Naver Maps', status: 502 } as const;
+      return { error: 'places.fetchNaverListFailed', status: 502 } as const;
     }
 
     try {
@@ -897,7 +897,7 @@ export async function importNaverList(
       };
       return { data } as const;
     } catch {
-      return { error: 'Invalid list data received from Naver Maps', status: 400 } as const;
+      return { error: 'places.invalidNaverListData', status: 400 } as const;
     }
   };
 
@@ -923,7 +923,7 @@ export async function importNaverList(
   }
 
   if (allItems.length === 0) {
-    return { error: 'List is empty or could not be read', status: 400 };
+    return { error: 'places.listEmptyOrUnreadable', status: 400 };
   }
 
   const places: { name: string; lat: number; lng: number; notes: string | null; address: string | null }[] = [];
@@ -942,7 +942,7 @@ export async function importNaverList(
   }
 
   if (places.length === 0) {
-    return { error: 'No places with coordinates found in list', status: 400 };
+    return { error: 'places.noPlacesWithCoordinates', status: 400 };
   }
 
   const dedup = buildDedupSet(tripId);
@@ -979,7 +979,7 @@ export async function importNaverList(
 
 export async function searchPlaceImage(tripId: string, placeId: string, userId: number) {
   const place = db.prepare('SELECT * FROM places WHERE id = ? AND trip_id = ?').get(placeId, tripId) as Place | undefined;
-  if (!place) return { error: 'Place not found', status: 404 };
+  if (!place) return { error: 'common.placeNotFound', status: 404 };
 
   return searchUnsplashPhotos(place.name + (place.address ? ' ' + place.address : ''), 5, getUnsplashKey(userId));
 }

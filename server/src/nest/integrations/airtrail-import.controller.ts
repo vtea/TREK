@@ -19,9 +19,9 @@ import { importAirtrailFlights } from '../../services/airtrail/airtrailImport';
 export class AirtrailImportController {
   private requireEdit(tripId: string, user: User): void {
     const trip = verifyTripAccess(tripId, user.id);
-    if (!trip) throw new HttpException({ error: 'Trip not found' }, 404);
+    if (!trip) throw new HttpException({ error: 'common.tripNotFound' }, 404);
     if (!checkPermission('reservation_edit', user.role, trip.user_id, user.id, trip.user_id !== user.id)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 

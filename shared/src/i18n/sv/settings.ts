@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': 'Inställningar',
   'settings.subtitle': 'Konfigurera dina personliga inställningar',
   'settings.tabs.display': 'Visning',
@@ -17,7 +26,7 @@ const settings: TranslationStrings = {
   'settings.mapTemplatePlaceholder': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   'settings.mapHint': 'URL-mall för kartrutor',
   'settings.mapProvider': 'Kartleverantör',
-  'settings.mapProviderHint': 'Påverkar resplaneraren och resedagbokens kartor. Atlas använder alltid Leaflet.',
+  'settings.mapProviderHint': 'Påverkar kartor i resplaneraren, resedagboken och Atlas.',
   'settings.mapLeafletSubtitle': 'Klassisk 2D, valfria rasterplattor',
   'settings.mapMapboxSubtitle': 'Vektorplattor, 3D-byggnader och terräng',
   'settings.mapMapLibreSubtitle': 'OpenFreeMap-vektorplattor, ingen token',
@@ -208,19 +217,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': 'Förslag på ny funktion',
   'settings.about.featureRequestHint': 'Föreslå en ny funktion',
   'settings.about.wikiHint': 'Dokumentation och handledningar',
-  'settings.about.supporters.badge': 'Månatliga bidragsgivare',
-  'settings.about.supporters.title': 'Resekompisar för TREK',
-  'settings.about.supporters.subtitle':
-    'Medan du planerar din nästa rutt bidrar dessa personer till att forma TREK:s framtid. Deras månatliga bidrag går direkt till utveckling och faktisk arbetstid – så att TREK förblir öppen källkod.',
-  'settings.about.supporters.since': 'bidragsgivare sedan {date}',
-  'settings.about.supporters.tierEmpty': 'Var först',
-  'settings.about.supporter.tier.noReturnTicket': 'Ingen returbiljett',
-  'settings.about.supporter.tier.lostLuggageVip': 'VIP-tjänst för förlorat bagage',
-  'settings.about.supporter.tier.businessClassDreamer': 'Business Class-drömmaren',
-  'settings.about.supporter.tier.budgetTraveller': 'Budgetresenären',
-  'settings.about.supporter.tier.hostelBunkmate': 'Rumskamrat på vandrarhem',
   'settings.about.description':
-    'TREK är en resplanerare som du själv kan driva och som hjälper dig att organisera dina resor från den första idén till det sista minnet. Dagsplanering, budget, packlistor, foton och mycket mer – allt på ett och samma ställe, på din egen server.',
+    'travelfyp är en resplanerare som du själv kan driva och som hjälper dig att organisera dina resor från den första idén till det sista minnet. Dagsplanering, budget, packlistor, foton och mycket mer – allt på ett och samma ställe, på din egen server.',
   'settings.about.madeWith': 'Gjord med',
   'settings.about.madeBy': 'av Maurice och en växande open source-gemenskap.',
   'settings.username': 'Användarnamn',
@@ -321,7 +319,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': 'Aktivera endast för en betrodd instans i ditt eget nätverk.',
   'settings.airtrail.writeBack': 'Skriv tillbaka ändringarna till AirTrail',
   'settings.airtrail.writeBackHint':
-    'Avstängt som standard: AirTrail är den primära källan och TREK läser endast från den. Aktivera funktionen för att skicka ändringar som gjorts i TREK tillbaka till AirTrail.',
+    'Avstängt som standard: AirTrail är den primära källan och travelfyp läser endast från den. Aktivera funktionen för att skicka ändringar som gjorts i travelfyp tillbaka till AirTrail.',
   'settings.airtrail.connected': 'Ansluten',
   'settings.airtrail.notConnected': 'Inte ansluten',
   'settings.airtrail.toast.saved': 'AirTrail anslutning sparad',
@@ -464,6 +462,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'Synkroniserar {count}…',
   'settings.offline.banner.failed': 'Kunde inte synkronisera: {count}',
   'settings.offline.banner.conflicts': 'Konflikter: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

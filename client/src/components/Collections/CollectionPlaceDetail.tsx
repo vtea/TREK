@@ -11,7 +11,7 @@ import { entityGradient } from '../../utils/gradients'
 import { getCategoryIcon } from '../shared/categoryIcons'
 import { STATUS_META, STATUS_ORDER, normalizeLinkUrl } from '../../pages/collections/collectionsModel'
 import { useToast } from '../shared/Toast'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 
 function linkHost(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
@@ -111,7 +111,7 @@ export default function CollectionPlaceDetail({
       await onSave({ name: name.trim() || place.name, description: description.trim() || null, links: cleanLinks, category_id: categoryId, label_ids: labelIds })
       setEditing(false)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setSaving(false)
     }

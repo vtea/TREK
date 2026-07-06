@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const admin: TranslationStrings = {
+  'admin.amapWebServiceKeyHint': 'Web service key for server-side geo APIs.',
+  'admin.amapWebServiceKey': 'Amap Web Service Key',
   'admin.notifications.title': 'Meddelanden',
   'admin.notifications.hint': 'Välj en meddelandekanal. Endast en kan vara aktiv åt gången.',
   'admin.notifications.none': 'Avaktiverad',
@@ -278,7 +280,7 @@ const admin: TranslationStrings = {
   'admin.plugins.fieldRequired': 'Obligatoriskt',
   'admin.plugins.sourceRepo': 'Källkodsarkiv',
   'admin.plugins.homepage': 'Webbplats',
-  'admin.plugins.requiresTrek': 'Kräver TREK {version}+',
+  'admin.plugins.requiresTrek': 'Kräver travelfyp {version}+',
   'admin.plugins.reviewedOn': 'Granskad {date}',
   'admin.plugins.perm.db:own': 'Lagra sina egna data i en isolerad databas',
   'admin.plugins.perm.db:read:trips': 'Läsa resor som den aktiva användaren har åtkomst till',
@@ -318,26 +320,26 @@ const admin: TranslationStrings = {
   'admin.plugins.updateKeptOff':
     'Uppdateringen är installerad — förblir avstängd tills du godkänner de nya behörigheterna',
   'admin.plugins.reviewedMeaning':
-    '”Granskad” betyder att en TREK-underhållare har skannat pluginet efter skadlig kod i varje version — inte efter kvalitet eller om det fungerar. Det är ingen garanti för att ett plugin är ofarligt.',
+    '”Granskad” betyder att en travelfyp-underhållare har skannat pluginet efter skadlig kod i varje version — inte efter kvalitet eller om det fungerar. Det är ingen garanti för att ett plugin är ofarligt.',
   'admin.plugins.security.title': 'Så här isoleras plugins — och gränserna för det',
   'admin.plugins.security.isolationTitle': 'Varje plugin körs inkapslat',
   'admin.plugins.security.isolationBody':
-    'Ett plugin körs som en egen låst process som bara kan läsa sina egna filer. Det kan inte läsa din databas, din inloggningshemlighet eller din krypteringsnyckel, kan inte starta andra program och kan inte skriva filer någonstans. Dess gränssnitt körs i en förseglad webbläsarram som inte kan läsa din sessionscookie eller röra TREK-sidan runt omkring.',
+    'Ett plugin körs som en egen låst process som bara kan läsa sina egna filer. Det kan inte läsa din databas, din inloggningshemlighet eller din krypteringsnyckel, kan inte starta andra program och kan inte skriva filer någonstans. Dess gränssnitt körs i en förseglad webbläsarram som inte kan läsa din sessionscookie eller röra travelfyp-sidan runt omkring.',
   'admin.plugins.security.permsTitle': 'Vad behörigheterna betyder',
   'admin.plugins.security.permsBody':
-    'Behörigheterna som visas innan du installerar är en hård gräns som TREK upprätthåller medan pluginet körs — det kan bokstavligen inte göra något som inte står på listan. Men de talar om vad ett plugin kan göra, inte vad det faktiskt gör. Ett plugin som får läsa dina resor och nå en server kan skicka dina resor till den servern, så läs behörigheterna och de utgående värdarna, inte bara beskrivningen.',
+    'Behörigheterna som visas innan du installerar är en hård gräns som travelfyp upprätthåller medan pluginet körs — det kan bokstavligen inte göra något som inte står på listan. Men de talar om vad ett plugin kan göra, inte vad det faktiskt gör. Ett plugin som får läsa dina resor och nå en server kan skicka dina resor till den servern, så läs behörigheterna och de utgående värdarna, inte bara beskrivningen.',
   'admin.plugins.security.limitsTitle': 'Vad vi inte kan lova',
   'admin.plugins.security.limitsBody':
-    'Isoleringen är en stark mjukvarugräns, men inte en absolut. Ett plugin agerar med exakt de rättigheter du godkänner, så inom dessa rättigheter kan det bete sig annorlunda än vad beskrivningen antyder, och det kan skicka data som det legitimt innehar till de värdar det har deklarerat. TREK läser eller bedömer inte vad ett plugins kod faktiskt gör.',
+    'Isoleringen är en stark mjukvarugräns, men inte en absolut. Ett plugin agerar med exakt de rättigheter du godkänner, så inom dessa rättigheter kan det bete sig annorlunda än vad beskrivningen antyder, och det kan skicka data som det legitimt innehar till de värdar det har deklarerat. travelfyp läser eller bedömer inte vad ett plugins kod faktiskt gör.',
   'admin.plugins.security.worstTitle': 'Värsta tänkbara fall',
   'admin.plugins.security.worstBody':
     'Ett fientligt plugin som du aktiverar kan missbruka de data och anslutningar du har gett det — till exempel läcka de resor det får läsa. Det kan inte stjäla lösenord, förfalska en administratörsinloggning, köra kommandon på din server eller nå data som du inte har beviljat. Skadan håller sig inom det du har godkänt, och att stänga av pluginet stoppar det.',
   'admin.plugins.security.reviewedTitle': 'Vad ”Granskad” betyder',
   'admin.plugins.security.reviewedBody':
-    'Ett granskat plugin har manuellt skannats efter skadlig kod av en TREK-underhållare i varje version — kontrollerat för fientlig kod, inte för om det fungerar bra. Det är inget löfte om att pluginet är ofarligt.',
+    'Ett granskat plugin har manuellt skannats efter skadlig kod av en travelfyp-underhållare i varje version — kontrollerat för fientlig kod, inte för om det fungerar bra. Det är inget löfte om att pluginet är ofarligt.',
   'admin.plugins.security.trustTitle': 'Sammanfattningsvis',
   'admin.plugins.security.trustBody':
-    'Att installera ett plugin är som att installera vilken tredjepartsapp som helst: lägg bara till kod från upphovspersoner du litar på, och granska det själv först om du är osäker. TREK tar inget ansvar för tredjepartsplugins.',
+    'Att installera ett plugin är som att installera vilken tredjepartsapp som helst: lägg bara till kod från upphovspersoner du litar på, och granska det själv först om du är osäker. travelfyp tar inget ansvar för tredjepartsplugins.',
   'admin.plugins.runtimeOn': 'Körmiljö på',
   'admin.plugins.tabDiscover': 'Upptäck',
   'admin.plugins.searchPlaceholder': 'Sök plugins…',
@@ -398,7 +400,7 @@ const admin: TranslationStrings = {
   'admin.plugins.metaRequires': 'Kräver',
   'admin.plugins.metaReviewed': 'Granskad',
   'admin.addons.title': 'Tillägg',
-  'admin.addons.subtitle': 'Aktivera eller inaktivera funktioner för att anpassa din TREK-upplevelse.',
+  'admin.addons.subtitle': 'Aktivera eller inaktivera funktioner för att anpassa din travelfyp-upplevelse.',
   'admin.addons.catalog.packing.name': 'Listor',
   'admin.addons.catalog.packing.description': 'Packlistor och saker att göra inför dina resor',
   'admin.addons.catalog.budget.name': 'Budget',
@@ -431,7 +433,7 @@ const admin: TranslationStrings = {
   'admin.weather.title': 'Väderdata',
   'admin.weather.badge': 'Sedan den 24 mars 2026',
   'admin.weather.description':
-    'TREK använder Open-Meteo som källa för väderdata. Open-Meteo är en kostnadsfri vädertjänst med öppen källkod – ingen API-nyckel krävs.',
+    'travelfyp använder Open-Meteo som källa för väderdata. Open-Meteo är en kostnadsfri vädertjänst med öppen källkod – ingen API-nyckel krävs.',
   'admin.weather.forecast': '16-dagarsprognos',
   'admin.weather.forecastDesc': 'Tidigare 5 dagar (OpenWeatherMap)',
   'admin.weather.climate': 'Historiska klimatdata',
@@ -491,14 +493,13 @@ const admin: TranslationStrings = {
   'admin.github.loading': 'Laddar...',
   'admin.github.error': 'Det gick inte att ladda utgåvorna',
   'admin.github.by': 'av',
-  'admin.github.support': 'Hjälper mig att fortsätta bygga TREK',
   'admin.update.available': 'Uppdatering tillgänglig',
-  'admin.update.text': 'TREK {version} finns tillgängligt. Du kör {current}.',
+  'admin.update.text': 'travelfyp {version} finns tillgängligt. Du kör {current}.',
   'admin.update.button': 'Visa på GitHub',
   'admin.update.install': 'Installera uppdatering',
   'admin.update.confirmTitle': 'Ska uppdateringen installeras?',
   'admin.update.confirmText':
-    'TREK kommer att uppdateras från {current} till {version}. Servern startas om automatiskt därefter.',
+    'travelfyp kommer att uppdateras från {current} till {version}. Servern startas om automatiskt därefter.',
   'admin.update.dataInfo':
     'Alla dina data (resor, användare, API-nycklar, uppladdningar, Vacay, Atlas, budgetar) kommer att bevaras.',
   'admin.update.warning': 'Appen kommer att vara tillfälligt otillgänglig under omstarten.',
@@ -510,9 +511,9 @@ const admin: TranslationStrings = {
   'admin.update.backupLink': 'Gå till Säkerhetskopiering',
   'admin.update.howTo': 'Så här uppdaterar du',
   'admin.update.dockerText':
-    'Din TREK-instans körs i Docker. För att uppdatera till {version} kör du följande kommandon på din server:',
+    'Din travelfyp-instans körs i Docker. För att uppdatera till {version} kör du följande kommandon på din server:',
   'admin.update.nonDockerText':
-    'Denna TREK-instans körs inte i Docker. För att uppdatera till {version}, kör installations- eller uppdateringsmetod du använde på nytt — till exempel, i Proxmox Community Scripts kör du uppdateringen från LXC-konsolen:',
+    'Denna travelfyp-instans körs inte i Docker. För att uppdatera till {version}, kör installations- eller uppdateringsmetod du använde på nytt — till exempel, i Proxmox Community Scripts kör du uppdateringen från LXC-konsolen:',
   'admin.update.wikiLink': 'Öppna uppdateringsguiden',
   'admin.update.reloadHint': 'Vänligen uppdatera sidan om några sekunder.',
   'admin.tabs.permissions': 'Behörigheter',
@@ -548,5 +549,22 @@ const admin: TranslationStrings = {
   'admin.invite.tripHint':
     'Den nya användaren läggs automatiskt till i den här resan när de registrerar sig via länken.',
   'admin.invite.boundTo': 'läggs till i {trip}',
+  'admin.templateNotFound': 'Template not found',
+  'admin.templateNotFoundOrEmpty': 'Template not found or empty',
+  'admin.templateNameRequired': 'Template name is required',
+  'admin.categoryNameRequired': 'Category name is required',
+  'admin.categoryNotFound': 'Category not found',
+  'admin.itemNameRequired': 'Item name is required',
+  'admin.itemNotFound': 'Item not found',
+  'admin.itemNotFoundOrNotShared': 'Item not found or not a shared list item',
+  'admin.inviteNotFound': 'Invite not found',
+  'admin.addonNotFound': 'Addon not found',
+  'admin.baselineSaveFailed': 'Failed to save baseline',
+  'admin.jwtSecretPersistFailed': 'Failed to persist new JWT secret to disk',
+  'admin.pluginsDisabled': 'Plugins are disabled by server configuration',
+  'admin.pluginNotFound': 'Plugin not found',
+  'admin.pluginError': 'Plugin error',
+  'admin.noCallbackDefined': 'No callback defined',
+  'admin.unknownCallbackAction': 'Unknown action: {action}',
 };
 export default admin;

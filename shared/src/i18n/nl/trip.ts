@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count} plaatsen verwijderd',
   'trip.invite.linkTitle': 'Uitnodigingslink voor reis',
   'trip.invite.linkHint':
-    'Iedereen met een TREK-account die deze link opent, neemt als lid deel aan de reis. Genereer opnieuw om de oude link ongeldig te maken.',
+    'Iedereen met een travelfyp-account die deze link opent, neemt als lid deel aan de reis. Genereer opnieuw om de oude link ongeldig te maken.',
   'trip.invite.create': 'Uitnodigingslink maken',
   'trip.invite.regenerate': 'Opnieuw genereren',
   'trip.invite.disable': 'Uitschakelen',
@@ -81,5 +81,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': 'Overstappen',
   'transit.walkLabel': 'Lopen',
   'transit.searchHint': 'Zoek echte verbindingen en voeg ze direct toe aan de dag — gegevens via Transitous.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

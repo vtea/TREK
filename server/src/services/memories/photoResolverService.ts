@@ -101,7 +101,7 @@ export async function streamPhoto(
 ): Promise<void> {
   const photo = resolveTrekPhoto(photoId);
   if (!photo) {
-    res.status(404).json({ error: 'Photo not found' });
+    res.status(404).json({ error: 'journey.photoNotFound' });
     return;
   }
 
@@ -134,7 +134,7 @@ export async function streamPhoto(
       // A poster-less video must NOT fall through to streaming the whole file as a
       // "thumbnail"; let the client render its own placeholder instead.
       if (isVideo) {
-        res.status(404).json({ error: 'No poster available' });
+        res.status(404).json({ error: 'memories.noPosterAvailable' });
         return;
       }
       // Images fall through to original if the thumbnail is unavailable.
@@ -151,7 +151,7 @@ export async function streamPhoto(
 
   switch (photo.provider) {
     case 'local': {
-      res.status(404).json({ error: 'File not found' });
+      res.status(404).json({ error: 'files.notFound' });
       return;
     }
     case 'immich': {
@@ -180,7 +180,7 @@ export async function streamPhoto(
       return;
     }
     default:
-      res.status(400).json({ error: `Unknown provider: ${photo.provider}` });
+      res.status(400).json({ error: 'memories.unknownProvider' });
   }
 }
 

@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const admin: TranslationStrings = {
+  'admin.amapWebServiceKeyHint': 'Web service key for server-side geo APIs.',
+  'admin.amapWebServiceKey': 'Amap Web Service Key',
   'admin.notifications.title': 'Ειδοποιήσεις',
   'admin.notifications.hint': 'Επιλέξτε ένα κανάλι ειδοποιήσεων. Μόνο ένα μπορεί να είναι ενεργό κάθε φορά.',
   'admin.notifications.none': 'Απενεργοποιημένο',
@@ -268,7 +270,7 @@ const admin: TranslationStrings = {
   'admin.plugins.fieldRequired': 'Υποχρεωτικό',
   'admin.plugins.sourceRepo': 'Αποθετήριο πηγαίου κώδικα',
   'admin.plugins.homepage': 'Αρχική σελίδα',
-  'admin.plugins.requiresTrek': 'Απαιτεί TREK {version}+',
+  'admin.plugins.requiresTrek': 'Απαιτεί travelfyp {version}+',
   'admin.plugins.reviewedOn': 'Ελέγχθηκε {date}',
   'admin.plugins.perm.db:own': 'Αποθήκευση των δικών του δεδομένων σε απομονωμένη βάση δεδομένων',
   'admin.plugins.perm.db:read:trips': 'Ανάγνωση ταξιδιών στα οποία έχει πρόσβαση ο ενεργός χρήστης',
@@ -309,26 +311,26 @@ const admin: TranslationStrings = {
   'admin.plugins.updateLater': 'Διατήρηση ανενεργού προς το παρόν',
   'admin.plugins.updateKeptOff': 'Η ενημέρωση εγκαταστάθηκε — παραμένει ανενεργή μέχρι να εγκρίνετε τα νέα δικαιώματα',
   'admin.plugins.reviewedMeaning':
-    'Το "Ελεγμένο" σημαίνει ότι ένας συντηρητής του TREK σάρωσε αυτό το plugin για κακόβουλο λογισμικό σε κάθε έκδοση — όχι για την ποιότητα ή για το αν λειτουργεί. Δεν αποτελεί εγγύηση ότι ένα plugin είναι ακίνδυνο.',
+    'Το "Ελεγμένο" σημαίνει ότι ένας συντηρητής του travelfyp σάρωσε αυτό το plugin για κακόβουλο λογισμικό σε κάθε έκδοση — όχι για την ποιότητα ή για το αν λειτουργεί. Δεν αποτελεί εγγύηση ότι ένα plugin είναι ακίνδυνο.',
   'admin.plugins.security.title': 'Πώς περιορίζονται τα plugins — και τα όρια',
   'admin.plugins.security.isolationTitle': 'Κάθε plugin εκτελείται απομονωμένο',
   'admin.plugins.security.isolationBody':
-    'Ένα plugin εκτελείται ως δική του κλειδωμένη διεργασία που μπορεί να διαβάσει μόνο τα δικά της αρχεία. Δεν μπορεί να διαβάσει τη βάση δεδομένων σας, το μυστικό σύνδεσής σας ή το κλειδί κρυπτογράφησής σας, δεν μπορεί να εκκινήσει άλλα προγράμματα και δεν μπορεί να γράψει αρχεία πουθενά. Η διεπαφή του εκτελείται σε ένα σφραγισμένο browser frame που δεν μπορεί να διαβάσει το cookie συνεδρίας σας ούτε να αγγίξει τη γύρω σελίδα του TREK.',
+    'Ένα plugin εκτελείται ως δική του κλειδωμένη διεργασία που μπορεί να διαβάσει μόνο τα δικά της αρχεία. Δεν μπορεί να διαβάσει τη βάση δεδομένων σας, το μυστικό σύνδεσής σας ή το κλειδί κρυπτογράφησής σας, δεν μπορεί να εκκινήσει άλλα προγράμματα και δεν μπορεί να γράψει αρχεία πουθενά. Η διεπαφή του εκτελείται σε ένα σφραγισμένο browser frame που δεν μπορεί να διαβάσει το cookie συνεδρίας σας ούτε να αγγίξει τη γύρω σελίδα του travelfyp.',
   'admin.plugins.security.permsTitle': 'Τι σημαίνουν τα δικαιώματα',
   'admin.plugins.security.permsBody':
-    'Τα δικαιώματα που εμφανίζονται πριν την εγκατάσταση αποτελούν ένα αυστηρό όριο που το TREK επιβάλλει όσο εκτελείται το plugin — κυριολεκτικά δεν μπορεί να κάνει τίποτα που δεν βρίσκεται στη λίστα. Όμως σας λένε τι μπορεί να κάνει ένα plugin, όχι τι κάνει στην πραγματικότητα. Ένα plugin που επιτρέπεται να διαβάζει τα ταξίδια σας και να συνδέεται σε έναν server μπορεί να στείλει τα ταξίδια σας σε αυτόν τον server, επομένως διαβάστε τα δικαιώματα και τους εξερχόμενους hosts, όχι μόνο την περιγραφή.',
+    'Τα δικαιώματα που εμφανίζονται πριν την εγκατάσταση αποτελούν ένα αυστηρό όριο που το travelfyp επιβάλλει όσο εκτελείται το plugin — κυριολεκτικά δεν μπορεί να κάνει τίποτα που δεν βρίσκεται στη λίστα. Όμως σας λένε τι μπορεί να κάνει ένα plugin, όχι τι κάνει στην πραγματικότητα. Ένα plugin που επιτρέπεται να διαβάζει τα ταξίδια σας και να συνδέεται σε έναν server μπορεί να στείλει τα ταξίδια σας σε αυτόν τον server, επομένως διαβάστε τα δικαιώματα και τους εξερχόμενους hosts, όχι μόνο την περιγραφή.',
   'admin.plugins.security.limitsTitle': 'Τι δεν μπορούμε να υποσχεθούμε',
   'admin.plugins.security.limitsBody':
-    'Η απομόνωση είναι ένα ισχυρό όριο λογισμικού, όχι απόλυτο. Ένα plugin λειτουργεί με ακριβώς τα δικαιώματα που εγκρίνετε, επομένως εντός αυτών των δικαιωμάτων μπορεί να συμπεριφέρεται διαφορετικά από ό,τι υποδηλώνει η περιγραφή του, και μπορεί να στείλει δεδομένα που κατέχει νόμιμα στους hosts που έχει δηλώσει. Το TREK δεν διαβάζει ούτε κρίνει τι κάνει στην πραγματικότητα ο κώδικας ενός plugin.',
+    'Η απομόνωση είναι ένα ισχυρό όριο λογισμικού, όχι απόλυτο. Ένα plugin λειτουργεί με ακριβώς τα δικαιώματα που εγκρίνετε, επομένως εντός αυτών των δικαιωμάτων μπορεί να συμπεριφέρεται διαφορετικά από ό,τι υποδηλώνει η περιγραφή του, και μπορεί να στείλει δεδομένα που κατέχει νόμιμα στους hosts που έχει δηλώσει. Το travelfyp δεν διαβάζει ούτε κρίνει τι κάνει στην πραγματικότητα ο κώδικας ενός plugin.',
   'admin.plugins.security.worstTitle': 'Η χειρότερη περίπτωση',
   'admin.plugins.security.worstBody':
     'Ένα εχθρικό plugin που ενεργοποιείτε μπορεί να κάνει κακή χρήση των δεδομένων και των συνδέσεων που του παραχωρήσατε — για παράδειγμα, να διαρρεύσει τα ταξίδια που του επιτρέπεται να διαβάζει. Δεν μπορεί να κλέψει κωδικούς, να πλαστογραφήσει μια σύνδεση διαχειριστή, να εκτελέσει εντολές στον server σας ή να αποκτήσει πρόσβαση σε δεδομένα που δεν παραχωρήσατε. Η ζημιά παραμένει εντός όσων εγκρίνατε, και η απενεργοποίηση του plugin το σταματά.',
   'admin.plugins.security.reviewedTitle': 'Τι σημαίνει το "Ελεγμένο"',
   'admin.plugins.security.reviewedBody':
-    'Ένα ελεγμένο plugin σαρώθηκε χειροκίνητα για κακόβουλο λογισμικό από έναν συντηρητή του TREK σε κάθε έκδοση — ελέγχθηκε για εχθρικό κώδικα, όχι για το αν λειτουργεί καλά. Δεν αποτελεί υπόσχεση ότι το plugin είναι ακίνδυνο.',
+    'Ένα ελεγμένο plugin σαρώθηκε χειροκίνητα για κακόβουλο λογισμικό από έναν συντηρητή του travelfyp σε κάθε έκδοση — ελέγχθηκε για εχθρικό κώδικα, όχι για το αν λειτουργεί καλά. Δεν αποτελεί υπόσχεση ότι το plugin είναι ακίνδυνο.',
   'admin.plugins.security.trustTitle': 'Το συμπέρασμα',
   'admin.plugins.security.trustBody':
-    'Η εγκατάσταση ενός plugin είναι σαν την εγκατάσταση οποιασδήποτε εφαρμογής τρίτου: προσθέστε κώδικα μόνο από δημιουργούς που εμπιστεύεστε, και σε περίπτωση αμφιβολίας, ελέγξτε τον πρώτα μόνοι σας. Το TREK δεν αναλαμβάνει καμία ευθύνη για plugins τρίτων.',
+    'Η εγκατάσταση ενός plugin είναι σαν την εγκατάσταση οποιασδήποτε εφαρμογής τρίτου: προσθέστε κώδικα μόνο από δημιουργούς που εμπιστεύεστε, και σε περίπτωση αμφιβολίας, ελέγξτε τον πρώτα μόνοι σας. Το travelfyp δεν αναλαμβάνει καμία ευθύνη για plugins τρίτων.',
   'admin.plugins.runtimeOn': 'Περιβάλλον εκτέλεσης ενεργό',
   'admin.plugins.tabDiscover': 'Ανακάλυψη',
   'admin.plugins.searchPlaceholder': 'Αναζήτηση plugins…',
@@ -390,7 +392,7 @@ const admin: TranslationStrings = {
   'admin.plugins.metaReviewed': 'Ελέγχθηκε στις',
   'admin.addons.title': 'Πρόσθετα',
   'admin.addons.subtitle':
-    'Ενεργοποιήστε ή απενεργοποιήστε λειτουργίες για να εξατομικεύσετε την εμπειρία σας στο TREK.',
+    'Ενεργοποιήστε ή απενεργοποιήστε λειτουργίες για να εξατομικεύσετε την εμπειρία σας στο travelfyp.',
   'admin.addons.catalog.packing.name': 'Λίστες',
   'admin.addons.catalog.packing.description': 'Λίστες πακεταρίσματος και εργασίες προς εκτέλεση για τα ταξίδια σας',
   'admin.addons.catalog.budget.name': 'Προϋπολογισμός',
@@ -427,7 +429,7 @@ const admin: TranslationStrings = {
   'admin.weather.title': 'Δεδομένα Καιρού',
   'admin.weather.badge': 'Από 24 Μαρτίου 2026',
   'admin.weather.description':
-    'Το TREK χρησιμοποιεί το Open-Meteo ως πηγή δεδομένων καιρού. Το Open-Meteo είναι μια δωρεάν, ανοιχτού κώδικα υπηρεσία καιρού — δεν απαιτείται κλειδί API.',
+    'Το travelfyp χρησιμοποιεί το Open-Meteo ως πηγή δεδομένων καιρού. Το Open-Meteo είναι μια δωρεάν, ανοιχτού κώδικα υπηρεσία καιρού — δεν απαιτείται κλειδί API.',
   'admin.weather.forecast': 'Πρόγνωση 16 ημερών',
   'admin.weather.forecastDesc': 'Προηγουμένως 5 ημέρες (OpenWeatherMap)',
   'admin.weather.climate': 'Ιστορικά δεδομένα κλίματος',
@@ -486,14 +488,13 @@ const admin: TranslationStrings = {
   'admin.github.loading': 'Φόρτωση...',
   'admin.github.error': 'Αποτυχία φόρτωσης εκδόσεων',
   'admin.github.by': 'από',
-  'admin.github.support': 'Βοηθά να συνεχίσω την ανάπτυξη του TREK',
   'admin.update.available': 'Διαθέσιμη ενημέρωση',
-  'admin.update.text': 'Το TREK {version} είναι διαθέσιμο. Εκτελείτε το {current}.',
+  'admin.update.text': 'Το travelfyp {version} είναι διαθέσιμο. Εκτελείτε το {current}.',
   'admin.update.button': 'Προβολή στο GitHub',
   'admin.update.install': 'Εγκατάσταση Ενημέρωσης',
   'admin.update.confirmTitle': 'Εγκατάσταση Ενημέρωσης;',
   'admin.update.confirmText':
-    'Το TREK θα ενημερωθεί από {current} σε {version}. Ο server θα επανεκκινήσει αυτόματα στη συνέχεια.',
+    'Το travelfyp θα ενημερωθεί από {current} σε {version}. Ο server θα επανεκκινήσει αυτόματα στη συνέχεια.',
   'admin.update.dataInfo':
     'Όλα τα δεδομένα σας (ταξίδια, χρήστες, κλειδιά API, μεταφορτώσεις, Vacay, Atlas, προϋπολογισμοί) θα διατηρηθούν.',
   'admin.update.warning': 'Η εφαρμογή θα είναι σύντομα μη διαθέσιμη κατά την επανεκκίνηση.',
@@ -505,9 +506,9 @@ const admin: TranslationStrings = {
   'admin.update.backupLink': 'Μετάβαση στο Αντίγραφο Ασφαλείας',
   'admin.update.howTo': 'Πώς να Ενημερώσετε',
   'admin.update.dockerText':
-    'Η εγκατάστασή σας TREK εκτελείται σε Docker. Για να ενημερωθείτε στο {version}, εκτελέστε τις ακόλουθες εντολές στον server σας:',
+    'Η εγκατάστασή σας travelfyp εκτελείται σε Docker. Για να ενημερωθείτε στο {version}, εκτελέστε τις ακόλουθες εντολές στον server σας:',
   'admin.update.nonDockerText':
-    'Αυτή η εγκατάσταση TREK δεν εκτελείται σε Docker. Για να ενημερωθείτε στο {version}, εκτελέστε ξανά τη μέθοδο εγκατάστασης ή ενημέρωσης που χρησιμοποιήσατε — για παράδειγμα, στα Proxmox Community Scripts εκτελέστε την ενημέρωση από την κονσόλα LXC:',
+    'Αυτή η εγκατάσταση travelfyp δεν εκτελείται σε Docker. Για να ενημερωθείτε στο {version}, εκτελέστε ξανά τη μέθοδο εγκατάστασης ή ενημέρωσης που χρησιμοποιήσατε — για παράδειγμα, στα Proxmox Community Scripts εκτελέστε την ενημέρωση από την κονσόλα LXC:',
   'admin.update.wikiLink': 'Άνοιγμα του οδηγού ενημέρωσης',
   'admin.update.reloadHint': 'Παρακαλώ ανανεώστε τη σελίδα σε λίγα δευτερόλεπτα.',
   'admin.tabs.permissions': 'Δικαιώματα',
@@ -557,5 +558,22 @@ const admin: TranslationStrings = {
   'admin.invite.tripNone': 'Χωρίς ταξίδι',
   'admin.invite.tripHint': 'Ο νέος χρήστης προστίθεται αυτόματα σε αυτό το ταξίδι όταν εγγραφεί μέσω του συνδέσμου.',
   'admin.invite.boundTo': 'προσθήκη στο {trip}',
+  'admin.templateNotFound': 'Template not found',
+  'admin.templateNotFoundOrEmpty': 'Template not found or empty',
+  'admin.templateNameRequired': 'Template name is required',
+  'admin.categoryNameRequired': 'Category name is required',
+  'admin.categoryNotFound': 'Category not found',
+  'admin.itemNameRequired': 'Item name is required',
+  'admin.itemNotFound': 'Item not found',
+  'admin.itemNotFoundOrNotShared': 'Item not found or not a shared list item',
+  'admin.inviteNotFound': 'Invite not found',
+  'admin.addonNotFound': 'Addon not found',
+  'admin.baselineSaveFailed': 'Failed to save baseline',
+  'admin.jwtSecretPersistFailed': 'Failed to persist new JWT secret to disk',
+  'admin.pluginsDisabled': 'Plugins are disabled by server configuration',
+  'admin.pluginNotFound': 'Plugin not found',
+  'admin.pluginError': 'Plugin error',
+  'admin.noCallbackDefined': 'No callback defined',
+  'admin.unknownCallbackAction': 'Unknown action: {action}',
 };
 export default admin;

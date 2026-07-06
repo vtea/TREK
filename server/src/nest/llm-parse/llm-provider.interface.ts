@@ -13,6 +13,7 @@ export interface LlmExtractionInput {
   model: string;
   baseUrl?: string;
   apiKey?: string;
+  maxTokens?: number;
   /** Pre-extracted text (text-like files, or text-only-model mode). */
   text?: string;
   /** Native binary (PDF) for multimodal providers. */

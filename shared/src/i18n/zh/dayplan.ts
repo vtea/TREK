@@ -39,8 +39,8 @@ const dayplan: TranslationStrings = {
   'dayplan.mobile.allAssigned': '所有地点已分配',
   'dayplan.mobile.noMatch': '无匹配',
   'dayplan.mobile.createNew': '创建新地点',
-  'dayplan.expandAll': 'Expand all days', // en-fallback
-  'dayplan.collapseAll': 'Collapse all days', // en-fallback
+  'dayplan.expandAll': '展开所有天',
+  'dayplan.collapseAll': '折叠所有天',
   'dayplan.reorderDays': '调整日期顺序',
   'dayplan.reorderTitle': '调整日期顺序',
   'dayplan.reorderHint': '该天的地点、备注和预订会随之一起移动。',
@@ -50,5 +50,15 @@ const dayplan: TranslationStrings = {
   'dayplan.reorderUndo': '调整日期顺序',
   'dayplan.reorderError': '调整日期顺序失败',
   'dayplan.addDayError': '添加一天失败',
+  'dayplan.error.updateNotes': '更新备注失败',
+  'dayplan.error.updateDayTitle': '更新日期名称失败',
+  'dayplan.error.addNote': '添加备注失败',
+  'dayplan.error.updateNote': '更新备注失败',
+  'dayplan.error.deleteNote': '删除备注失败',
+  'dayplan.error.moveNote': '移动备注失败',
+  'dayplan.error.assign': '分配地点失败',
+  'dayplan.error.removeAssignment': '移除分配失败',
+  'dayplan.error.reorderAssignments': '重新排序失败',
+  'dayplan.error.moveAssignment': '移动分配失败',
 };
 export default dayplan;

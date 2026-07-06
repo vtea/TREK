@@ -125,5 +125,9 @@ const budget: TranslationStrings = {
   'costs.filter.allCategories': '所有類別',
   'costs.filter.allDays': '所有日期',
   'costs.expensesCount': '{count} 筆支出',
+  'budget.error.add': 'Failed to add expense',
+  'budget.error.update': 'Failed to update expense',
+  'budget.error.delete': 'Failed to delete expense',
+  'budget.error.reorder': 'Failed to reorder expenses',
 };
 export default budget;

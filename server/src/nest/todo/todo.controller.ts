@@ -32,14 +32,14 @@ export class TodoController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.todo.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: ReturnType<TodoService['verifyTripAccess']>, user: User): void {
     if (!this.todo.canEdit(trip!, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -59,7 +59,7 @@ export class TodoController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.name) {
-      throw new HttpException({ error: 'Item name is required' }, 400);
+      throw new HttpException({ error: 'admin.itemNameRequired' }, 400);
     }
     const { name, category, due_date, description, assigned_user_id, priority } = body;
     const item = this.todo.createItem(tripId, { name, category, due_date, description, assigned_user_id, priority });
@@ -92,7 +92,7 @@ export class TodoController {
     const { name, checked, category, due_date, description, assigned_user_id, priority } = body as Record<string, never>;
     const updated = this.todo.updateItem(tripId, id, { name, checked, category, due_date, description, assigned_user_id, priority }, Object.keys(body));
     if (!updated) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     this.todo.broadcast(tripId, 'todo:updated', { item: updated }, socketId);
     return { item: updated };
@@ -108,7 +108,7 @@ export class TodoController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.todo.deleteItem(tripId, id)) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     this.todo.broadcast(tripId, 'todo:deleted', { itemId: Number(id) }, socketId);
     return { success: true };

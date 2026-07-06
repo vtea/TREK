@@ -74,9 +74,13 @@ export function groupReactions(reactions: ReactionRow[]): GroupedReaction[] {
   return Object.entries(map).map(([emoji, users]) => ({ emoji, users, count: users.length }));
 }
 
-export function addOrRemoveReaction(messageId: number | string, tripId: number | string, userId: number, emoji: string): { found: boolean; reactions: GroupedReaction[] } {
-  const msg = db.prepare('SELECT id FROM collab_messages WHERE id = ? AND trip_id = ?').get(messageId, tripId);
-  if (!msg) return { found: false, reactions: [] };
+export function addOrRemoveReaction(messageId: number | string, tripId: number | string, userId: number, emoji: string): { found: boolean; reactions: GroupedReaction[]; error?: string } {
+  const msg = db.prepare(`
+    SELECT id, visibility, ai_requester_id, COALESCE(deleted, 0) AS deleted
+    FROM collab_messages WHERE id = ? AND trip_id = ?
+  `).get(messageId, tripId) as { id: number; visibility?: string; ai_requester_id?: number | null; deleted: number } | undefined;
+  if (!msg || msg.deleted) return { found: false, reactions: [] };
+  if (!canViewerAccessMessage(msg, userId)) return { found: false, reactions: [], error: 'common.noPermission' };
 
   const existing = db.prepare('SELECT id FROM collab_message_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?').get(messageId, userId, emoji) as { id: number } | undefined;
   if (existing) {
@@ -271,12 +275,12 @@ export function createPoll(tripId: string | number, userId: number, data: { ques
 
 export function votePoll(tripId: string | number, pollId: string | number, userId: number, optionIndex: number): { error?: string; poll?: ReturnType<typeof getPollWithVotes> } {
   const poll = db.prepare('SELECT * FROM collab_polls WHERE id = ? AND trip_id = ?').get(pollId, tripId) as CollabPoll | undefined;
-  if (!poll) return { error: 'not_found' };
-  if (poll.closed) return { error: 'closed' };
+  if (!poll) return { error: 'common.notFound' };
+  if (poll.closed) return { error: 'collab.pollClosed' };
 
   const options = JSON.parse(poll.options);
   if (optionIndex < 0 || optionIndex >= options.length) {
-    return { error: 'invalid_index' };
+    return { error: 'collab.invalidOptionIndex' };
   }
 
   const existingVote = db.prepare(
@@ -316,30 +320,109 @@ export function deletePoll(tripId: string | number, pollId: string | number): bo
 /* ------------------------------------------------------------------ */
 
 export function formatMessage(msg: CollabMessage, reactions?: GroupedReaction[]) {
-  return { ...msg, user_avatar: avatarUrl(msg), avatar_url: avatarUrl(msg), reactions: reactions || [] };
+  let ai_actions: unknown[] | undefined;
+  if (msg.ai_actions) {
+    try { ai_actions = JSON.parse(msg.ai_actions); } catch { ai_actions = undefined; }
+  }
+  return {
+    ...msg,
+    source: msg.source || 'human',
+    visibility: msg.visibility || 'team',
+    ai_actions,
+    user_avatar: avatarUrl(msg),
+    avatar_url: avatarUrl(msg),
+    reactions: reactions || [],
+  };
+}
+
+/** System bot account for AI-authored collab messages. */
+export function getTrekBotUserId(): number {
+  const row = db.prepare("SELECT id FROM users WHERE username = 'trek-bot'").get() as { id: number } | undefined;
+  if (!row) throw new Error('trek-bot user not found');
+  return row.id;
+}
+
+const MESSAGE_SELECT = `
+  SELECT m.*, u.username, u.avatar,
+    rm.text AS reply_text, ru.username AS reply_username,
+    rm.visibility AS reply_visibility, rm.ai_requester_id AS reply_ai_requester_id
+  FROM collab_messages m
+  JOIN users u ON m.user_id = u.id
+  LEFT JOIN collab_messages rm ON m.reply_to = rm.id AND COALESCE(rm.deleted, 0) = 0
+  LEFT JOIN users ru ON rm.user_id = ru.id
+`;
+
+type MessageRow = CollabMessage & {
+  reply_visibility?: string | null;
+  reply_ai_requester_id?: number | null;
+};
+
+function canViewerAccessMessage(
+  msg: { visibility?: string | null; ai_requester_id?: number | null; deleted?: number | null },
+  viewerUserId?: number,
+): boolean {
+  if (msg.deleted) return false;
+  const vis = msg.visibility || 'team';
+  if (vis === 'team') return true;
+  if (viewerUserId == null) return false;
+  return Number(msg.ai_requester_id) === Number(viewerUserId);
+}
+
+function redactReplyForViewer(msg: MessageRow, viewerUserId?: number): MessageRow {
+  if (!msg.reply_to) return msg;
+  if (msg.reply_visibility === 'private' && !canViewerAccessMessage(
+    { visibility: 'private', ai_requester_id: msg.reply_ai_requester_id },
+    viewerUserId,
+  )) {
+    return { ...msg, reply_text: null, reply_username: null };
+  }
+  return msg;
+}
+
+function visibilityClause(viewerUserId?: number, visibilityFilter?: 'team' | 'private'): string {
+  if (visibilityFilter === 'private' && viewerUserId != null) {
+    return " AND COALESCE(m.visibility, 'team') = 'private' AND m.ai_requester_id = ?";
+  }
+  if (visibilityFilter === 'team') {
+    return " AND COALESCE(m.visibility, 'team') = 'team'";
+  }
+  if (viewerUserId == null) {
+    return " AND COALESCE(m.visibility, 'team') = 'team'";
+  }
+  return ` AND (COALESCE(m.visibility, 'team') = 'team' OR m.ai_requester_id = ?)`;
+}
+
+function fetchMessageById(id: number | bigint): ReturnType<typeof formatMessage> {
+  const message = db.prepare(`${MESSAGE_SELECT} WHERE m.id = ?`).get(id) as CollabMessage;
+  return formatMessage(message, groupReactions(loadReactions(message.id)));
 }
 
 export function countMessages(tripId: string | number): number {
-  const row = db.prepare('SELECT COUNT(*) as cnt FROM collab_messages WHERE trip_id = ?').get(tripId) as { cnt: number };
+  const row = db.prepare("SELECT COUNT(*) as cnt FROM collab_messages WHERE trip_id = ? AND COALESCE(visibility, 'team') = 'team'").get(tripId) as { cnt: number };
   return row.cnt;
 }
 
-export function listMessages(tripId: string | number, before?: string | number) {
+export function listMessages(
+  tripId: string | number,
+  before?: string | number,
+  viewerUserId?: number,
+  visibilityFilter?: 'team' | 'private',
+) {
+  const vis = visibilityClause(viewerUserId, visibilityFilter);
   const query = `
-    SELECT m.*, u.username, u.avatar,
-      rm.text AS reply_text, ru.username AS reply_username
-    FROM collab_messages m
-    JOIN users u ON m.user_id = u.id
-    LEFT JOIN collab_messages rm ON m.reply_to = rm.id
-    LEFT JOIN users ru ON rm.user_id = ru.id
-    WHERE m.trip_id = ?${before ? ' AND m.id < ?' : ''}
+    ${MESSAGE_SELECT}
+    WHERE m.trip_id = ? AND COALESCE(m.deleted, 0) = 0${vis}${before ? ' AND m.id < ?' : ''}
     ORDER BY m.id DESC
     LIMIT 100
   `;
 
   const messages = before
-    ? db.prepare(query).all(tripId, before) as CollabMessage[]
-    : db.prepare(query).all(tripId) as CollabMessage[];
+    ? (viewerUserId != null
+      ? db.prepare(query).all(tripId, viewerUserId, before)
+      : db.prepare(query).all(tripId, before)) as CollabMessage[]
+    : (viewerUserId != null
+      ? db.prepare(query).all(tripId, viewerUserId)
+      : db.prepare(query).all(tripId)) as CollabMessage[];
 
   messages.reverse();
 
@@ -358,36 +441,53 @@ export function listMessages(tripId: string | number, before?: string | number) 
     }
   }
 
-  return messages.map(m => formatMessage(m, groupReactions(reactionsByMsg[m.id] || [])));
+  return messages.map(m => {
+    const redacted = redactReplyForViewer(m as MessageRow, viewerUserId);
+    return formatMessage(redacted, groupReactions(reactionsByMsg[m.id] || []));
+  });
 }
 
-export function createMessage(tripId: string | number, userId: number, text: string, replyTo?: number | null): { error?: string; message?: ReturnType<typeof formatMessage> } {
+export function createMessage(
+  tripId: string | number,
+  userId: number,
+  text: string,
+  replyTo?: number | null,
+  opts?: {
+    source?: 'human' | 'ai';
+    visibility?: 'team' | 'private';
+    ai_requester_id?: number | null;
+    ai_actions?: unknown[] | null;
+  },
+): { error?: string; message?: ReturnType<typeof formatMessage> } {
   if (replyTo) {
-    const replyMsg = db.prepare('SELECT id FROM collab_messages WHERE id = ? AND trip_id = ?').get(replyTo, tripId);
-    if (!replyMsg) return { error: 'reply_not_found' };
+    const replyMsg = db.prepare(`
+      SELECT id, visibility, ai_requester_id, COALESCE(deleted, 0) AS deleted
+      FROM collab_messages WHERE id = ? AND trip_id = ?
+    `).get(replyTo, tripId) as { id: number; visibility?: string; ai_requester_id?: number | null; deleted: number } | undefined;
+    if (!replyMsg || replyMsg.deleted) return { error: 'collab.replyTargetNotFound' };
+    if (!canViewerAccessMessage(replyMsg, userId)) return { error: 'collab.replyTargetNotFound' };
+    const visibility = opts?.visibility || 'team';
+    if ((replyMsg.visibility || 'team') === 'private' && visibility === 'team') {
+      return { error: 'collab.replyTargetNotFound' };
+    }
   }
 
+  const source = opts?.source || 'human';
+  const visibility = opts?.visibility || 'team';
+  const aiActionsJson = opts?.ai_actions?.length ? JSON.stringify(opts.ai_actions) : null;
+
   const result = db.prepare(`
-    INSERT INTO collab_messages (trip_id, user_id, text, reply_to) VALUES (?, ?, ?, ?)
-  `).run(tripId, userId, text.trim(), replyTo || null);
+    INSERT INTO collab_messages (trip_id, user_id, text, reply_to, source, visibility, ai_requester_id, ai_actions)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(tripId, userId, text.trim(), replyTo || null, source, visibility, opts?.ai_requester_id ?? null, aiActionsJson);
 
-  const message = db.prepare(`
-    SELECT m.*, u.username, u.avatar,
-      rm.text AS reply_text, ru.username AS reply_username
-    FROM collab_messages m
-    JOIN users u ON m.user_id = u.id
-    LEFT JOIN collab_messages rm ON m.reply_to = rm.id
-    LEFT JOIN users ru ON rm.user_id = ru.id
-    WHERE m.id = ?
-  `).get(result.lastInsertRowid) as CollabMessage;
-
-  return { message: formatMessage(message) };
+  return { message: fetchMessageById(result.lastInsertRowid as number) };
 }
 
 export function deleteMessage(tripId: string | number, messageId: string | number, userId: number): { error?: string; username?: string } {
   const message = db.prepare('SELECT * FROM collab_messages WHERE id = ? AND trip_id = ?').get(messageId, tripId) as CollabMessage | undefined;
-  if (!message) return { error: 'not_found' };
-  if (Number(message.user_id) !== Number(userId)) return { error: 'not_owner' };
+  if (!message) return { error: 'common.notFound' };
+  if (Number(message.user_id) !== Number(userId)) return { error: 'collab.deleteOwnMessagesOnly' };
 
   db.prepare('UPDATE collab_messages SET deleted = 1 WHERE id = ?').run(messageId);
   return { username: message.username };

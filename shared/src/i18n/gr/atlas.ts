@@ -15,6 +15,7 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': 'Προσθήκη στη λίστα επιθυμιών',
   'atlas.addPoi': 'Προσθήκη μέρους',
   'atlas.searchCountry': 'Αναζήτηση χώρας...',
+  'atlas.searchPlace': 'Αναζήτηση χώρας ή πόλης...',
   'atlas.bucketNamePlaceholder': 'Όνομα (χώρα, πόλη, μέρος...)',
   'atlas.month': 'Μήνας',
   'atlas.year': 'Έτος',
@@ -54,5 +55,6 @@ const atlas: TranslationStrings = {
   'atlas.tripPlural': 'Ταξίδια',
   'atlas.placeVisited': 'Μέρος που επισκεφθήκατε',
   'atlas.placesVisited': 'Μέρη που επισκεφθήκατε',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

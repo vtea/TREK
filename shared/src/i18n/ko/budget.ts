@@ -126,5 +126,9 @@ const budget: TranslationStrings = {
   'costs.filter.allCategories': '모든 카테고리',
   'costs.filter.allDays': '모든 날짜',
   'costs.expensesCount': '지출 {count}건',
+  'budget.error.add': 'Failed to add expense',
+  'budget.error.update': 'Failed to update expense',
+  'budget.error.delete': 'Failed to delete expense',
+  'budget.error.reorder': 'Failed to reorder expenses',
 };
 export default budget;

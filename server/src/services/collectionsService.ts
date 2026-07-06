@@ -818,16 +818,16 @@ export function sendInvite(
   collectionId: number, inviterId: number, inviterUsername: string, inviterEmail: string, targetUserId: number,
   role: 'viewer' | 'editor' | 'admin' = 'editor',
 ): { error?: string; status?: number } {
-  if (!isOwner(inviterId, collectionId)) return { error: 'Not allowed', status: 403 };
-  if (targetUserId === inviterId) return { error: 'Cannot invite yourself', status: 400 };
+  if (!isOwner(inviterId, collectionId)) return { error: 'common.notAllowed', status: 403 };
+  if (targetUserId === inviterId) return { error: 'trips.cannotInviteSelf', status: 400 };
 
   const targetUser = db.prepare('SELECT id, username FROM users WHERE id = ?').get(targetUserId);
-  if (!targetUser) return { error: 'User not found', status: 404 };
+  if (!targetUser) return { error: 'auth.userNotFound', status: 404 };
 
   const existing = db.prepare('SELECT id, status FROM collection_members WHERE collection_id = ? AND user_id = ?').get(collectionId, targetUserId) as { id: number; status: string } | undefined;
   if (existing) {
-    if (existing.status === 'accepted') return { error: 'Already a member', status: 400 };
-    if (existing.status === 'pending') return { error: 'Invite already pending', status: 400 };
+    if (existing.status === 'accepted') return { error: 'trips.alreadyMember', status: 400 };
+    if (existing.status === 'pending') return { error: 'trips.inviteAlreadyPending', status: 400 };
   }
 
   db.prepare("INSERT INTO collection_members (collection_id, user_id, status, role) VALUES (?, ?, 'pending', ?)").run(collectionId, targetUserId, role);
@@ -843,7 +843,7 @@ export function sendInvite(
 
 export function acceptInvite(userId: number, collectionId: number, socketId: string | undefined): { error?: string; status?: number } {
   const invite = db.prepare("SELECT id FROM collection_members WHERE collection_id = ? AND user_id = ? AND status = 'pending'").get(collectionId, userId) as { id: number } | undefined;
-  if (!invite) return { error: 'No pending invite', status: 404 };
+  if (!invite) return { error: 'trips.noPendingInvite', status: 404 };
   db.prepare("UPDATE collection_members SET status = 'accepted' WHERE id = ?").run(invite.id);
   notifyCollectionUsers(collectionId, socketId, 'collections:accepted');
   return {};

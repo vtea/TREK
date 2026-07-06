@@ -12,7 +12,7 @@ import { Search, Paperclip, X, AlertTriangle, Loader2 } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import CustomTimePicker from '../shared/CustomTimePicker'
 import { DEFAULT_FORM, isGoogleMapsUrl, type PlaceFormData } from './PlaceFormModal.helpers'
-import { getApiErrorMessage } from '../../utils/apiError'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import type { Place, Category, Assignment } from '../../types'
 
 // The submit payload mirrors the form, but lat/lng are parsed to numbers and
@@ -247,7 +247,7 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
       const result = await mapsApi.search(mapsSearch, language)
       setMapsResults(result.places || [])
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('places.mapsSearchError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'places.mapsSearchError'))
     } finally {
       setIsSearchingMaps(false)
     }
@@ -307,7 +307,7 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
     } catch (err) {
       console.error('Place suggestion lookup failed:', err)
       setMapsSearch(previousSearch)
-      toast.error(getApiErrorMessage(err, t('places.mapsSearchError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'places.mapsSearchError'))
     } finally {
       setIsSearchingMaps(false)
     }
@@ -406,7 +406,7 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
       })
       onClose()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('places.saveError'))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'places.saveError'))
     } finally {
       setIsSaving(false)
     }

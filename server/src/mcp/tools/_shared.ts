@@ -72,9 +72,9 @@ export function isAdminUser(userId: number): boolean {
   return userRow?.role === 'admin';
 }
 
-/** Error response for admin-only tools, reproducing the REST `{ error: 'Admin access required' }` string. */
+/** Error response for admin-only tools, reproducing the REST `{ error: 'auth.adminAccessRequired' }` string. */
 export function adminRequired() {
-  return { content: [{ type: 'text' as const, text: 'Admin access required' }], isError: true };
+  return { content: [{ type: 'text' as const, text: JSON.stringify({ error: 'auth.adminAccessRequired' }) }], isError: true };
 }
 
 export function ok(data: unknown) {

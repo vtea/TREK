@@ -15,8 +15,9 @@ import {
   getPlaceDetailsExpanded,
   getPlacePhoto,
   reverseGeocode,
-  resolveGoogleMapsUrl,
-  searchOverpassPois,
+  resolveMapsUrl,
+  searchPoisForUser,
+  calculateMapRoute,
 } from '../../services/mapsService';
 import { serveFilePath } from '../../services/placePhotoCache';
 
@@ -80,16 +81,19 @@ export class MapsService {
     return serveFilePath(placeId);
   }
 
-  reverse(lat: string, lng: string, lang?: string): Promise<MapsReverseResult> {
-    return reverseGeocode(lat, lng, lang) as Promise<MapsReverseResult>;
+  reverse(userId: number, lat: string, lng: string, lang?: string): Promise<MapsReverseResult> {
+    return reverseGeocode(userId, lat, lng, lang) as Promise<MapsReverseResult>;
   }
 
-  resolveUrl(url: string): Promise<MapsResolveUrlResult> {
-    return resolveGoogleMapsUrl(url) as Promise<MapsResolveUrlResult>;
+  resolveUrl(userId: number, url: string): Promise<MapsResolveUrlResult> {
+    return resolveMapsUrl(userId, url) as Promise<MapsResolveUrlResult>;
   }
 
-  // OSM-only POI search by category within a viewport bbox (never calls Google).
-  pois(category: string, bbox: { south: number; west: number; north: number; east: number }) {
-    return searchOverpassPois(category, bbox);
+  pois(userId: number, category: string, bbox: { south: number; west: number; north: number; east: number }) {
+    return searchPoisForUser(userId, category, bbox);
+  }
+
+  route(userId: number, waypoints: { lat: number; lng: number }[], profile?: 'driving' | 'walking' | 'cycling') {
+    return calculateMapRoute(userId, waypoints, profile);
   }
 }

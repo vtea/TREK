@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useSettingsStore } from '../../store/settingsStore'
 import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
 import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, basemapLanguage, type GlMapProvider } from '../Map/glProviders'
+import { withMapboxTelemetryOptions } from '../Map/mapboxInit'
 
 export interface JourneyMapGLHandle {
   highlightMarker: (id: string | null) => void
@@ -352,7 +353,7 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
     stableTrail.forEach(p => bounds.extend([p.lng, p.lat]))
     const hasPoints = items.length > 0 || stableTrail.length > 0
 
-    const mapOptions: Record<string, unknown> = {
+    const mapOptions: Record<string, unknown> = withMapboxTelemetryOptions({
       container: containerRef.current,
       style: glStyle,
       center: hasPoints ? bounds.getCenter() : [0, 30],
@@ -360,7 +361,7 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
       pitch: enableMapbox3d && fullScreen ? 45 : 0,
       attributionControl: true,
       antialias: mapboxQuality,
-    }
+    }, isMapLibre)
     if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
 
     const map = new gl.Map(mapOptions as any)

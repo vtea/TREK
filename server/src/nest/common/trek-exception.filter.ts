@@ -10,12 +10,12 @@ import { MulterError } from 'multer';
  *   - { error, code? } bodies  -> passed through unchanged (auth guards, ZodValidationPipe)
  *   - other HttpExceptions     -> { error: <message> } at the same status
  *   - plain errors w/ statusCode/status -> that status, { error: <message> } for 4xx
- *   - everything else          -> 500 { error: 'Internal server error' }
+ *   - everything else          -> 500 { error: 'common.internalServerError' }
  *
  * Without the multer + statusCode handling, file-upload rejections (multer's
  * LIMIT_FILE_SIZE and the fileFilter errors that carry `statusCode = 400`) would
  * collapse to Nest's `{ statusCode, message, error }` 413 body or a 500, diverging
- * from the legacy `{ error: 'File too large' }` (413) and `{ error: '<reason>' }` (400).
+ * from the legacy `{ error: 'common.fileTooLarge' }` (413) and `{ error: '<reason>' }` (400).
  */
 @Catch()
 export class TrekExceptionFilter implements ExceptionFilter {
@@ -47,12 +47,12 @@ export class TrekExceptionFilter implements ExceptionFilter {
         }
         const raw = obj.message ?? obj.error;
         const message =
-          status < 500 ? (Array.isArray(raw) ? raw.join(', ') : String(raw ?? 'Error')) : 'Internal server error';
+          status < 500 ? (Array.isArray(raw) ? raw.join(', ') : String(raw ?? 'Error')) : 'common.internalServerError';
         res.status(status).json({ error: message });
         return;
       }
 
-      const message = status < 500 ? String(body ?? 'Error') : 'Internal server error';
+      const message = status < 500 ? String(body ?? 'Error') : 'common.internalServerError';
       res.status(status).json({ error: message });
       return;
     }
@@ -63,7 +63,7 @@ export class TrekExceptionFilter implements ExceptionFilter {
     const err = exception as { statusCode?: number; status?: number; message?: unknown } | null;
     const status = (err && (err.statusCode || err.status)) || 500;
     if (status >= 500) console.error('Unhandled error:', exception);
-    const message = status < 500 ? String(err?.message ?? 'Error') : 'Internal server error';
+    const message = status < 500 ? String(err?.message ?? 'Error') : 'common.internalServerError';
     res.status(status).json({ error: message });
   }
 }

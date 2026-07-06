@@ -57,11 +57,11 @@ export async function checkSsrf(rawUrl: string, bypassInternalIpAllowed: boolean
   try {
     url = new URL(rawUrl);
   } catch {
-    return { allowed: false, isPrivate: false, error: 'Invalid URL' };
+    return { allowed: false, isPrivate: false, error: 'common.invalidUrl' };
   }
 
   if (!['http:', 'https:'].includes(url.protocol)) {
-    return { allowed: false, isPrivate: false, error: 'Only HTTP and HTTPS URLs are allowed' };
+    return { allowed: false, isPrivate: false, error: 'common.onlyHttpHttpsAllowed' };
   }
 
   const hostname = url.hostname.toLowerCase();
@@ -73,7 +73,7 @@ export async function checkSsrf(rawUrl: string, bypassInternalIpAllowed: boolean
     resolvedIp = result.address;
   } catch (error_) {
     const code = error_ instanceof Error && 'code' in error_ ? String(error_.code) : 'unknown';
-    return { allowed: false, isPrivate: false, error: `Could not resolve hostname (${code})` };
+    return { allowed: false, isPrivate: false, error: 'common.hostnameResolveFailed' };
   }
 
   if (isAlwaysBlocked(resolvedIp)) {
@@ -81,7 +81,7 @@ export async function checkSsrf(rawUrl: string, bypassInternalIpAllowed: boolean
       allowed: false,
       isPrivate: true,
       resolvedIp,
-      error: 'Requests to loopback and link-local addresses are not allowed',
+      error: 'common.loopbackNotAllowed',
     };
   }
 

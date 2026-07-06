@@ -212,7 +212,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Κοινοποιήθηκε μέσω',
   'journey.public.madeWith': 'Φτιαγμένο με',
   'journey.pdf.journeyBook': 'Βιβλίο Ταξιδιού',
-  'journey.pdf.madeWith': 'Φτιαγμένο με TREK',
+  'journey.pdf.madeWith': 'Φτιαγμένο με travelfyp',
   'journey.pdf.day': 'Ημέρα',
   'journey.pdf.theEnd': 'Τέλος',
   'journey.pdf.saveAsPdf': 'Αποθήκευση ως PDF',
@@ -229,5 +229,11 @@ const journey: TranslationStrings = {
   'journey.picker.noAlbums': 'Δεν βρέθηκαν άλμπουμ',
   'journey.picker.selectDate': 'Επιλογή ημερομηνίας',
   'journey.picker.search': 'Αναζήτηση',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': 'الإعدادات',
   'settings.subtitle': 'ضبط إعداداتك الشخصية',
   'settings.tabs.display': 'العرض',
@@ -15,7 +24,7 @@ const settings: TranslationStrings = {
   'settings.mapDefaultHint': 'اتركه فارغًا لاستخدام OpenStreetMap افتراضيًا',
   'settings.mapHint': 'قالب URL لبلاطات الخريطة',
   'settings.mapProvider': 'مزود الخريطة',
-  'settings.mapProviderHint': 'يؤثر على خرائط Trip Planner و Journey. يستخدم Atlas دائمًا Leaflet.',
+  'settings.mapProviderHint': 'يؤثر على خرائط Trip Planner و Journey و Atlas.',
   'settings.mapLeafletSubtitle': '2D كلاسيكي، أي بلاطات نقطية',
   'settings.mapMapboxSubtitle': 'بلاطات متجهية ومبانٍ ثلاثية الأبعاد وتضاريس',
   'settings.mapMapLibreSubtitle': 'بلاطات متجهية من OpenFreeMap، بدون رمز',
@@ -187,14 +196,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': 'اقتراح ميزة',
   'settings.about.featureRequestHint': 'اقترح ميزة جديدة',
   'settings.about.wikiHint': 'التوثيق والأدلة',
-  'settings.about.supporters.badge': 'الداعمون الشهريون',
-  'settings.about.supporters.title': 'رفاق رحلة TREK',
-  'settings.about.supporters.subtitle':
-    'بينما تخطّط لمسارك التالي، يساعد هؤلاء الأشخاص في التخطيط لمستقبل TREK. تذهب مساهمتهم الشهرية مباشرةً إلى التطوير والساعات الفعلية المبذولة — حتى يظلّ TREK مفتوح المصدر.',
-  'settings.about.supporters.since': 'داعم منذ {date}',
-  'settings.about.supporters.tierEmpty': 'كن الأول',
   'settings.about.description':
-    'TREK هو مخطط سفر مستضاف ذاتيًا يساعدك على تنظيم رحلاتك من أول فكرة حتى آخر ذكرى. تخطيط يومي، ميزانية، قوائم تعبئة، صور والمزيد — كل شيء في مكان واحد، على خادمك الخاص.',
+    'travelfyp هو مخطط سفر مستضاف ذاتيًا يساعدك على تنظيم رحلاتك من أول فكرة حتى آخر ذكرى. تخطيط يومي، ميزانية، قوائم تعبئة، صور والمزيد — كل شيء في مكان واحد، على خادمك الخاص.',
   'settings.about.madeWith': 'صُنع بـ',
   'settings.about.madeBy': 'بواسطة موريس ومجتمع مفتوح المصدر متنامٍ.',
   'settings.username': 'اسم المستخدم',
@@ -266,11 +269,6 @@ const settings: TranslationStrings = {
   'settings.ntfyUrl.topicPlaceholder': 'my-trek-alerts', // en-fallback
   'settings.ntfyUrl.serverPlaceholder': 'https://ntfy.sh', // en-fallback
   'settings.oauth.modal.redirectUrisPlaceholder': 'https://your-app.com/callback\nhttps://your-app.com/auth', // en-fallback
-  'settings.about.supporter.tier.noReturnTicket': 'No Return Ticket', // en-fallback
-  'settings.about.supporter.tier.lostLuggageVip': 'Lost Luggage VIP', // en-fallback
-  'settings.about.supporter.tier.businessClassDreamer': 'Business Class Dreamer', // en-fallback
-  'settings.about.supporter.tier.budgetTraveller': 'Budget Traveller', // en-fallback
-  'settings.about.supporter.tier.hostelBunkmate': 'Hostel Bunkmate', // en-fallback
   'settings.currency': 'Currency',
   'settings.currencyHint': 'All amounts in Costs are converted to and shown in this currency.',
   'settings.passkey.title': 'مفاتيح المرور',
@@ -309,7 +307,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': 'فعّل هذا فقط لنسخة موثوقة على شبكتك الخاصة.',
   'settings.airtrail.writeBack': 'كتابة التغييرات إلى AirTrail',
   'settings.airtrail.writeBackHint':
-    'مُعطّل افتراضيًا: AirTrail هو مصدر الحقيقة وTREK يقرأ منه فقط. فعّله لإرسال التعديلات التي تجريها في TREK إلى AirTrail.',
+    'مُعطّل افتراضيًا: AirTrail هو مصدر الحقيقة وtravelfyp يقرأ منه فقط. فعّله لإرسال التعديلات التي تجريها في travelfyp إلى AirTrail.',
   'settings.airtrail.connected': 'متصل',
   'settings.airtrail.notConnected': 'غير متصل',
   'settings.airtrail.toast.saved': 'تم حفظ اتصال AirTrail',
@@ -452,6 +450,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'جارٍ مزامنة {count}…',
   'settings.offline.banner.failed': 'فشلت المزامنة: {count}',
   'settings.offline.banner.conflicts': 'تعارضات: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

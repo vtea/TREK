@@ -128,17 +128,17 @@ export function authenticateDownload(req: Request): { userId: number } | { error
     // previously this bypassed the check and stolen download tokens stayed
     // valid across a password reset.
     const user = verifyJwtAndLoadUser(jwtToken);
-    if (!user) return { error: 'Invalid or expired token', status: 401 };
+    if (!user) return { error: 'common.invalidOrExpiredToken', status: 401 };
     return { userId: user.id };
   }
 
   if (queryToken) {
     const uid = consumeEphemeralToken(queryToken, 'download');
-    if (!uid) return { error: 'Invalid or expired token', status: 401 };
+    if (!uid) return { error: 'common.invalidOrExpiredToken', status: 401 };
     return { userId: uid };
   }
 
-  return { error: 'Authentication required', status: 401 };
+  return { error: 'common.authenticationRequired', status: 401 };
 }
 
 // ---------------------------------------------------------------------------

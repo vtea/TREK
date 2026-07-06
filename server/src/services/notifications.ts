@@ -343,7 +343,7 @@ export async function sendWebhook(url: string, payload: { event: string; title: 
 }
 
 export async function testSmtp(to: string): Promise<{ success: boolean; error?: string }> {
-  if (!getSmtpConfig()) return { success: false, error: 'SMTP not configured' };
+  if (!getSmtpConfig()) return { success: false, error: 'notifications.smtpNotConfigured' };
   try {
     const config = getSmtpConfig()!;
     const skipTls = process.env.SMTP_SKIP_TLS_VERIFY === 'true' || getAppSetting('smtp_skip_tls_verify') === 'true';
@@ -369,7 +369,7 @@ export async function testSmtp(to: string): Promise<{ success: boolean; error?: 
 export async function testWebhook(url: string): Promise<{ success: boolean; error?: string }> {
   try {
     const sent = await sendWebhook(url, { event: 'test', title: 'Test Notification', body: 'This is a test webhook from TREK. If you received this, your webhook configuration is working correctly.' });
-    return sent ? { success: true } : { success: false, error: 'Failed to send webhook' };
+    return sent ? { success: true } : { success: false, error: 'notifications.webhookSendFailed' };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' };
   }
@@ -493,14 +493,14 @@ export async function sendNtfy(
 export async function testNtfy(cfg: { topic: string; server?: string | null; token?: string | null }): Promise<{ success: boolean; error?: string }> {
   const adminCfg = getAdminNtfyConfig();
   const url = resolveNtfyUrl(adminCfg, { topic: cfg.topic, server: cfg.server ?? null, token: cfg.token ?? null });
-  if (!url) return { success: false, error: 'Could not resolve ntfy URL — missing topic' };
+  if (!url) return { success: false, error: 'notifications.ntfyUrlMissingTopic' };
   try {
     const sent = await sendNtfy(url, cfg.token ?? null, {
       event: 'test',
       title: 'Test Notification',
       body: 'This is a test notification from TREK. If you received this, your ntfy configuration is working correctly.',
     });
-    return sent ? { success: true } : { success: false, error: 'Failed to send ntfy notification' };
+    return sent ? { success: true } : { success: false, error: 'notifications.ntfySendFailed' };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' };
   }

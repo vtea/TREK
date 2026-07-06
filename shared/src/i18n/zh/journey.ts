@@ -204,7 +204,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': '分享自',
   'journey.public.madeWith': '由',
   'journey.pdf.journeyBook': '旅程手册',
-  'journey.pdf.madeWith': '由 TREK 制作',
+  'journey.pdf.madeWith': '由 travelfyp 制作',
   'journey.pdf.day': '第',
   'journey.pdf.theEnd': '终',
   'journey.pdf.saveAsPdf': '保存为 PDF',
@@ -221,10 +221,16 @@ const journey: TranslationStrings = {
   'journey.picker.noAlbums': '未找到相册',
   'journey.picker.selectDate': '选择日期',
   'journey.picker.search': '搜索',
-  'journey.detail.journeyTab': 'Journey', // en-fallback
-  'journey.contributors.remove': 'Remove contributor', // en-fallback
-  'journey.contributors.removeConfirm': 'Remove {username} from this journey?', // en-fallback
-  'journey.contributors.removed': 'Contributor removed', // en-fallback
-  'journey.contributors.removeFailed': 'Failed to remove contributor', // en-fallback
+  'journey.detail.journeyTab': '旅程',
+  'journey.contributors.remove': '移除贡献者',
+  'journey.contributors.removeConfirm': '将 {username} 从此旅程中移除？',
+  'journey.contributors.removed': '贡献者已移除',
+  'journey.contributors.removeFailed': '移除贡献者失败',
+  'journey.entryNotFound': '未找到条目',
+  'journey.photoNotFound': '未找到照片',
+  'journey.photoNotFoundOrNotAllowed': '未找到照片或不允许访问',
+  'journey.photoIdRequired': '需要 journey_photo_id',
+  'journey.entryDateRequired': 'entry_date 为必填项',
+  'journey.addonNotEnabled': '未启用旅程扩展',
 };
 export default journey;

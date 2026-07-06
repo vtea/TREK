@@ -15,6 +15,7 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': 'Adicionar à lista de desejos',
   'atlas.addPoi': 'Adicionar lugar',
   'atlas.searchCountry': 'Buscar um país...',
+  'atlas.searchPlace': 'Buscar um país ou cidade...',
   'atlas.bucketNamePlaceholder': 'Nome (país, cidade, lugar…)',
   'atlas.month': 'Mês',
   'atlas.year': 'Ano',
@@ -54,5 +55,6 @@ const atlas: TranslationStrings = {
   'atlas.tripPlural': 'Viagens',
   'atlas.placeVisited': 'Lugar visitado',
   'atlas.placesVisited': 'Lugares visitados',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

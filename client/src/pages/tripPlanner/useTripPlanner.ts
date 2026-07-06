@@ -7,6 +7,7 @@ import { getCached, fetchPhoto } from '../../services/photoService'
 import { useToast } from '../../components/shared/Toast'
 import { Map, Ticket, PackageCheck, Wallet, FolderOpen, Users, Train, Blocks } from 'lucide-react'
 import { useTranslation, translateApiError } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { addonsApi, accommodationsApi, authApi, tripsApi, assignmentsApi, healthApi, airtrailApi, mapsApi, placesApi } from '../../api/client'
 import { parsedItemToDraft, isTransportItem, type BookingReviewDraft } from '../../components/Planner/parsedItemToDraft'
 import type { BookingImportPreviewItem } from '@trek/shared'
@@ -71,8 +72,8 @@ export function useTripPlanner() {
     toast.info(t('undo.done', { action: label ?? '' }))
   }, [undo, lastActionLabel, toast])
 
-  const [enabledAddons, setEnabledAddons] = useState<Record<string, boolean>>({ packing: true, budget: true, documents: true, collab: false })
-  const [collabFeatures, setCollabFeatures] = useState<{ chat: boolean; notes: boolean; polls: boolean; whatsnext: boolean }>({ chat: true, notes: true, polls: true, whatsnext: true })
+  const [enabledAddons, setEnabledAddons] = useState<Record<string, boolean>>({ packing: true, budget: true, documents: true, collab: true })
+  const [collabFeatures, setCollabFeatures] = useState<{ chat: boolean; notes: boolean; polls: boolean; whatsnext: boolean; ai: boolean }>({ chat: true, notes: true, polls: true, whatsnext: true, ai: true })
   const [tripAccommodations, setTripAccommodations] = useState<Accommodation[]>([])
   const [allowedFileTypes, setAllowedFileTypes] = useState<string | null>(null)
   const [tripMembers, setTripMembers] = useState<TripMember[]>([])
@@ -187,10 +188,10 @@ export function useTripPlanner() {
       setEditingReservation(null); setBookingForAssignmentId(null); setShowReservationModal(true)
       setSearchParams(p => { p.delete('create'); return p }, { replace: true })
     } else if (intent === 'transport') {
-      setEditingTransport(null); setTransportModalDayId(null); setShowTransportModal(true)
+      setEditingTransport(null); setTransportModalDayId(selectedDayId ?? null); setShowTransportModal(true)
       setSearchParams(p => { p.delete('create'); return p }, { replace: true })
     }
-  }, [searchParams])
+  }, [searchParams, selectedDayId])
   // Review-before-save import: each parsed item pre-fills the normal edit modal so
   // the user checks/fixes it, then saves. A ref drives the queue (no stale closures).
   const [reservationPrefill, setReservationPrefill] = useState<BookingReviewDraft | null>(null)
@@ -507,7 +508,7 @@ export function useTripPlanner() {
           }
         })
       }
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }, [deletePlaceId, tripId, toast, selectedPlaceId, selectedDayId, updateRouteForDay, pushUndo])
 
   const confirmDeletePlaces = useCallback(async (ids?: number[]) => {
@@ -538,7 +539,7 @@ export function useTripPlanner() {
           }
         })
       }
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }, [deletePlaceIds, tripId, toast, selectedPlaceId, selectedDayId, updateRouteForDay, pushUndo])
 
   const confirmChangeCategory = useCallback(async (ids: number[], categoryId: number | null) => {
@@ -564,7 +565,7 @@ export function useTripPlanner() {
           }
         })
       }
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }, [tripId, toast, pushUndo])
 
   const handleAssignToDay = useCallback(async (placeId: number, dayId?: number, position?: number) => {
@@ -581,7 +582,7 @@ export function useTripPlanner() {
           await tripActions.removeAssignment(tripId, capturedTarget, capturedAssignmentId)
         })
       }
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }, [selectedDayId, tripId, toast, updateRouteForDay, pushUndo])
 
   const handleRemoveAssignment = useCallback(async (dayId: number, assignmentId: number) => {
@@ -600,7 +601,7 @@ export function useTripPlanner() {
         })
       }
     }
-    catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }, [tripId, toast, updateRouteForDay, pushUndo])
 
   const handleReorder = useCallback((dayId: number, orderedIds: number[]) => {
@@ -615,7 +616,7 @@ export function useTripPlanner() {
             await tripActions.reorderAssignments(tripId, capturedDayId, capturedPrevIds)
           })
         })
-        .catch(err => toast.error(err instanceof Error ? err.message : t('trip.toast.reorderError')))
+        .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'trip.toast.reorderError')))
       updateRouteForDay(dayId)
     }
     catch { toast.error(t('trip.toast.reorderError')) }
@@ -623,7 +624,7 @@ export function useTripPlanner() {
 
   const handleUpdateDayTitle = useCallback(async (dayId, title) => {
     try { await tripActions.updateDayTitle(tripId, dayId, title) }
-    catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }, [tripId, toast])
 
   const handleReorderDays = useCallback((orderedIds: number[]) => {
@@ -635,12 +636,12 @@ export function useTripPlanner() {
           await tripActions.reorderDays(tripId, prevIds)
         })
       })
-      .catch(err => toast.error(err instanceof Error ? err.message : t('dayplan.reorderError')))
+      .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'dayplan.reorderError')))
   }, [tripId, toast, pushUndo])
 
   const handleAddDay = useCallback((position?: number) => {
     tripActions.insertDay(tripId, position)
-      .catch(err => toast.error(err instanceof Error ? err.message : t('dayplan.addDayError')))
+      .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'dayplan.addDayError')))
   }, [tripId, toast])
 
   const handleSaveReservation = async (data: Record<string, string | number | null> & { title: string }) => {
@@ -679,7 +680,7 @@ export function useTripPlanner() {
         }
         return r
       }
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }
 
   const handleSaveTransport = async (data: Record<string, any> & { title: string }) => {
@@ -701,7 +702,7 @@ export function useTripPlanner() {
         if (data.create_budget_entry) await tripActions.loadBudgetItems?.(tripId)
         return r
       }
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }
 
   const handleDeleteReservation = async (id) => {
@@ -711,7 +712,7 @@ export function useTripPlanner() {
       // Refresh accommodations in case a hotel booking was deleted
       accommodationsApi.list(tripId).then(d => setTripAccommodations(d.accommodations || [])).catch(() => {})
     }
-    catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
+    catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.unknownError')) }
   }
 
   // ── Review-before-save booking import ───────────────────────────────────────

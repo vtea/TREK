@@ -79,7 +79,7 @@ export class SynologyMemoriesController {
       if (!synology_url) missingFields.push('URL');
       if (!synology_username) missingFields.push('Username');
       if (!synology_password) missingFields.push('Password');
-      this.handle(res, success({ connected: false, error: `${missingFields.join(', ')} ${missingFields.length > 1 ? 'are' : 'is'} required` }));
+      this.handle(res, success({ connected: false, error: 'common.fieldsRequired' }));
     } else {
       this.handle(res, await this.memories.synologyTestConnection(user.id, synology_url, synology_username, synology_password, synology_otp, synology_skip_ssl));
     }

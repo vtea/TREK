@@ -6,7 +6,7 @@ import { useJourneyStore } from '../../store/journeyStore'
 import { useTranslation } from '../../i18n'
 import { journeyApi, addonsApi } from '../../api/client'
 import { useToast } from '../shared/Toast'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import type { JourneyEntry, GalleryPhoto, JourneyTrip } from '../../store/journeyStore'
 import { photoUrl } from '../../pages/journeyDetail/JourneyDetailPage.helpers'
 import { ProviderPicker } from './JourneyDetailPageProviderPicker'
@@ -82,7 +82,7 @@ export function GalleryView({ entries, gallery, journeyId, userId, trips, onPhot
       }
       onRefresh()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('journey.photosUploadFailed')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'journey.photosUploadFailed'))
     } finally {
       setGalleryProgress(null)
     }

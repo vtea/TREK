@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Languages, Map, ChevronDown, Check } from 'lucide-react'
 import { SUPPORTED_LANGUAGES, useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useToast } from '../shared/Toast'
 import CustomSelect from '../shared/CustomSelect'
@@ -114,7 +115,7 @@ export default function DisplaySettingsTab(): React.ReactElement {
                     onClick={async () => {
                       setLangOpen(false)
                       try { await updateSetting('language', opt.value) }
-                      catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.error')) }
+                      catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.error')) }
                     }}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 8, width: '100%',

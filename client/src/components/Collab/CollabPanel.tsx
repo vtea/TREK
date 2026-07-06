@@ -30,6 +30,7 @@ interface CollabFeatures {
   notes: boolean
   polls: boolean
   whatsnext: boolean
+  ai?: boolean
 }
 
 interface CollabPanelProps {
@@ -50,7 +51,13 @@ export default function CollabPanel({ tripId, tripMembers = [], collabFeatures }
   const { t } = useTranslation()
   const isDesktop = useIsDesktop()
 
-  const features = collabFeatures || { chat: true, notes: true, polls: true, whatsnext: true }
+  const features = collabFeatures || { chat: true, notes: true, polls: true, whatsnext: true, ai: true }
+  const chatProps = {
+    tripId,
+    currentUser: user,
+    tripMembers,
+    collabAiEnabled: features.ai !== false,
+  }
 
   const tabs = useMemo(() =>
     ALL_TABS.filter(tab => features[tab.featureKey]).map(tab => ({
@@ -85,7 +92,7 @@ export default function CollabPanel({ tripId, tripMembers = [], collabFeatures }
       return (
         <div style={{ height: '100%', display: 'flex', gap: 12, padding: 12, overflow: 'hidden', minHeight: 0 }}>
           <div className={cardClass} style={{ flex: 1 }}>
-            <CollabChat tripId={tripId} currentUser={user} />
+            <CollabChat {...chatProps} />
           </div>
         </div>
       )
@@ -96,7 +103,7 @@ export default function CollabPanel({ tripId, tripMembers = [], collabFeatures }
       return (
         <div style={{ height: '100%', display: 'flex', gap: 12, padding: 12, overflow: 'hidden', minHeight: 0 }}>
           <div className={cardClass} style={{ flex: '0 0 380px' }}>
-            <CollabChat tripId={tripId} currentUser={user} />
+            <CollabChat {...chatProps} />
           </div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden', minHeight: 0 }}>
             {rightPanels.length === 1 && (
@@ -185,7 +192,7 @@ export default function CollabPanel({ tripId, tripMembers = [], collabFeatures }
       </div>
 
       <div style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
-        {mobileTab === 'chat' && features.chat && <CollabChat tripId={tripId} currentUser={user} />}
+        {mobileTab === 'chat' && features.chat && <CollabChat {...chatProps} />}
         {mobileTab === 'notes' && features.notes && <CollabNotes tripId={tripId} currentUser={user} />}
         {mobileTab === 'polls' && features.polls && <CollabPolls tripId={tripId} currentUser={user} />}
         {mobileTab === 'next' && features.whatsnext && <WhatsNextWidget tripMembers={tripMembers} />}

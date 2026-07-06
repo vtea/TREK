@@ -19,6 +19,7 @@ import type {
   MapsResolveUrlResult,
   MapsReverseResult,
   MapsSearchResult,
+  MapsRouteResult,
 } from '@trek/shared';
 import type { User } from '../../types';
 import { MapsService } from './maps.service';
@@ -26,6 +27,9 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 
 type LocationBias = { low: { lat: number; lng: number }; high: { lat: number; lng: number } };
+
+const ROUTE_PROFILES = new Set(['driving', 'walking', 'cycling']);
+const ROUTE_WAYPOINTS_MAX = 16;
 
 /** Maps a thrown service error to the same status + { error } body Express sent. */
 function toHttpException(err: unknown, fallbackMessage: string, defaultStatus: number): HttpException {
@@ -58,11 +62,11 @@ export class MapsController {
     @Body('locationBias') locationBias?: { lat: number; lng: number; radius?: number },
   ): Promise<MapsSearchResult> {
     if (!query) {
-      throw new HttpException({ error: 'Search query is required' }, 400);
+      throw new HttpException({ error: 'trips.searchQueryRequired' }, 400);
     }
     // Optional bias toward a coordinate (lat/lng[/radius]); improves foreign-region queries.
     if (locationBias && !(Number.isFinite(locationBias.lat) && Number.isFinite(locationBias.lng))) {
-      throw new HttpException({ error: 'Invalid locationBias: lat and lng must be finite numbers' }, 400);
+      throw new HttpException({ error: 'map.invalidLocationBiasLatLng' }, 400);
     }
     try {
       return await this.maps.search(user.id, query as string, lang, locationBias);
@@ -75,19 +79,20 @@ export class MapsController {
   // OSM-only POI explore: places of a category within the current map viewport.
   @Get('pois')
   async pois(
+    @CurrentUser() user: User,
     @Query('category') category?: string,
     @Query('south') south?: string,
     @Query('west') west?: string,
     @Query('north') north?: string,
     @Query('east') east?: string,
   ) {
-    if (!category) throw new HttpException({ error: 'A category is required' }, 400);
+    if (!category) throw new HttpException({ error: 'categories.categoryRequired' }, 400);
     const bbox = { south: Number(south), west: Number(west), north: Number(north), east: Number(east) };
     if (Object.values(bbox).some(v => !Number.isFinite(v))) {
-      throw new HttpException({ error: 'A valid bbox (south, west, north, east) is required' }, 400);
+      throw new HttpException({ error: 'map.bboxRequired' }, 400);
     }
     try {
-      return await this.maps.pois(category, bbox);
+      return await this.maps.pois(user.id, category, bbox);
     } catch (err: unknown) {
       throw toHttpException(err, 'POI search error', 500);
     }
@@ -105,17 +110,17 @@ export class MapsController {
       return { suggestions: [], source: 'disabled' };
     }
     if (!input || typeof input !== 'string') {
-      throw new HttpException({ error: 'Input is required' }, 400);
+      throw new HttpException({ error: 'common.inputRequired' }, 400);
     }
     if (input.length > 200) {
-      throw new HttpException({ error: 'Input too long (max 200 chars)' }, 400);
+      throw new HttpException({ error: 'common.inputTooLong' }, 400);
     }
     if (locationBias) {
       const { low, high } = locationBias;
       if (!low || !high
         || !Number.isFinite(low.lat) || !Number.isFinite(low.lng)
         || !Number.isFinite(high.lat) || !Number.isFinite(high.lng)) {
-        throw new HttpException({ error: 'Invalid locationBias: low and high must have finite lat and lng' }, 400);
+        throw new HttpException({ error: 'map.invalidLocationBiasBounds' }, 400);
       }
     }
     try {
@@ -163,6 +168,7 @@ export class MapsController {
       return await this.maps.photo(user.id, placeId, parseFloat(lat as string), parseFloat(lng as string), name);
     } catch (err: unknown) {
       const status = (err as { status?: number }).status || 500;
+      if (status === 404) return { photoUrl: null };
       if (status >= 500) console.error('Place photo error:', err);
       throw toHttpException(err, 'Error fetching photo', 500);
     }
@@ -172,7 +178,7 @@ export class MapsController {
   placePhotoBytes(@Param('placeId') placeId: string, @Res() res: Response): void {
     const fp = this.maps.photoBytesPath(placeId);
     if (!fp) {
-      res.status(404).json({ error: 'Photo not cached' });
+      res.status(404).json({ error: 'share.photoNotCached' });
       return;
     }
     // Stream the cached file directly instead of res.sendFile(): the send library
@@ -185,36 +191,68 @@ export class MapsController {
     res.type('image/jpeg');
     const stream = createReadStream(fp);
     stream.on('error', () => {
-      if (!res.headersSent) res.status(404).json({ error: 'Photo not cached' });
+      if (!res.headersSent) res.status(404).json({ error: 'share.photoNotCached' });
     });
     stream.pipe(res);
   }
 
   @Get('reverse')
   async reverse(
+    @CurrentUser() user: User,
     @Query('lat') lat?: string,
     @Query('lng') lng?: string,
     @Query('lang') lang?: string,
   ): Promise<MapsReverseResult> {
     if (!lat || !lng) {
-      throw new HttpException({ error: 'lat and lng required' }, 400);
+      throw new HttpException({ error: 'common.latLngRequired' }, 400);
     }
     try {
-      return await this.maps.reverse(lat, lng, lang);
+      return await this.maps.reverse(user.id, lat, lng, lang);
     } catch {
       // The legacy route swallows reverse-geocode failures into an empty result.
       return { name: null, address: null };
     }
   }
 
-  @Post('resolve-url')
+  @Post('route')
   @HttpCode(200)
-  async resolveUrl(@Body('url') url: unknown): Promise<MapsResolveUrlResult> {
-    if (!url || typeof url !== 'string') {
-      throw new HttpException({ error: 'URL is required' }, 400);
+  async route(
+    @CurrentUser() user: User,
+    @Body('waypoints') waypoints: unknown,
+    @Body('profile') profile?: 'driving' | 'walking' | 'cycling',
+  ): Promise<MapsRouteResult> {
+    if (!Array.isArray(waypoints) || waypoints.length < 2) {
+      throw new HttpException({ error: 'map.routeWaypointsRequired' }, 400);
+    }
+    if (waypoints.length > ROUTE_WAYPOINTS_MAX) {
+      throw new HttpException({ error: 'map.routeWaypointsMax' }, 400);
+    }
+    if (profile && !ROUTE_PROFILES.has(profile)) {
+      throw new HttpException({ error: 'map.invalidRouteProfile' }, 400);
+    }
+    for (const wp of waypoints) {
+      if (!wp || !Number.isFinite(wp.lat) || !Number.isFinite(wp.lng)) {
+        throw new HttpException({ error: 'map.invalidWaypoint' }, 400);
+      }
+      if (wp.lat < -90 || wp.lat > 90 || wp.lng < -180 || wp.lng > 180) {
+        throw new HttpException({ error: 'map.invalidWaypoint' }, 400);
+      }
     }
     try {
-      return await this.maps.resolveUrl(url);
+      return await this.maps.route(user.id, waypoints as { lat: number; lng: number }[], profile);
+    } catch (err: unknown) {
+      throw toHttpException(err, 'Route calculation error', 500);
+    }
+  }
+
+  @Post('resolve-url')
+  @HttpCode(200)
+  async resolveUrl(@CurrentUser() user: User, @Body('url') url: unknown): Promise<MapsResolveUrlResult> {
+    if (!url || typeof url !== 'string') {
+      throw new HttpException({ error: 'common.urlRequired' }, 400);
+    }
+    try {
+      return await this.maps.resolveUrl(user.id, url);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to resolve URL';
       console.error('[Maps] URL resolve error:', message);

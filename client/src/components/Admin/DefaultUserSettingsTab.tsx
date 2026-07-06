@@ -8,6 +8,7 @@ import CustomSelect from '../shared/CustomSelect'
 import { MapView } from '../Map/MapView'
 import { CURRENCIES, SYMBOLS } from '../Budget/BudgetPanel.constants'
 import type { DistanceUnit, Place } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import {
   MAPBOX_DEFAULT_STYLE,
   defaultStyleForProvider,
@@ -42,10 +43,11 @@ type Defaults = {
   mapbox_quality_mode?: boolean
 }
 
-type MapProvider = 'leaflet' | GlMapProvider
+type MapProvider = 'leaflet' | GlMapProvider | 'amap'
 
 function normalizeProvider(value: unknown): MapProvider {
-  return value === 'mapbox-gl' || value === 'maplibre-gl' ? value : 'leaflet'
+  if (value === 'mapbox-gl' || value === 'maplibre-gl' || value === 'amap') return value
+  return 'leaflet'
 }
 
 function styleForProvider(provider: MapProvider, style?: string | null): string {
@@ -127,7 +129,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
       setDefaults(updated)
       toast.success(t('admin.defaultSettings.saved'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('common.error'))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }
 
@@ -143,7 +145,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
       }
       toast.success(t('admin.defaultSettings.reset'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('common.error'))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }
 

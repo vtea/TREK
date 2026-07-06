@@ -126,6 +126,10 @@ const budget: TranslationStrings = {
   'costs.unfinishedHint': 'Total only — not settled yet',
   'costs.tapToInclude': 'Tap to include',
   'costs.amount': 'Amount',
+  'budget.error.add': 'Failed to add expense',
+  'budget.error.update': 'Failed to update expense',
+  'budget.error.delete': 'Failed to delete expense',
+  'budget.error.reorder': 'Failed to reorder expenses',
 };
 
 export default budget;

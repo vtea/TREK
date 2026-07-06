@@ -11,7 +11,7 @@ import { ADDON_IDS } from '../../addons';
 export class CollectionsAddonGuard implements CanActivate {
   canActivate(): boolean {
     if (!isAddonEnabled(ADDON_IDS.COLLECTIONS)) {
-      throw new HttpException({ error: 'Collections addon is not enabled' }, 404);
+      throw new HttpException({ error: 'collection.addonNotEnabled' }, 404);
     }
     return true;
   }

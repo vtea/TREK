@@ -28,7 +28,7 @@ export class HelpController {
       const page: WikiPage = await getWikiPage(slug);
       res.json(page);
     } catch (err) {
-      res.status(err instanceof WikiNotFound ? 404 : 502).json({ error: 'Help page unavailable' });
+      res.status(err instanceof WikiNotFound ? 404 : 502).json({ error: 'help.unavailable' });
     }
   }
 

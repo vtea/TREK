@@ -225,8 +225,12 @@ Public-transit routing in the planner is powered by [Transitous](https://transit
 | Variable          | Description                                                                                                                                                                                                                             | Default                     |
 |-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
 | `TRANSIT_API_URL` | Base URL of the transit routing API. TREK's server proxies requests to it. Point this at your own self-hosted [MOTIS](https://github.com/motis-project/motis) instance if you want zero third-party egress. A trailing slash is stripped. | `https://api.transitous.org` |
+| `AVIATION_API_URL` | Base URL of the flight lookup API (OpenSky-compatible). TREK's server proxies requests to it. A trailing slash is stripped. | `https://opensky-network.org/api` |
+| `RAIL_API_URL` | Base URL of the rail schedule API (db.transport.rest-compatible). TREK's server proxies requests to it. A trailing slash is stripped. | `https://v6.db.transport.rest` |
 
 When left at the default, using the transit feature makes the TREK **server** send outbound HTTPS requests to `api.transitous.org` (with an identifying User-Agent, as the Transitous usage policy asks). No transit request is made until a user actually searches for a journey.
+
+Flight and rail auto-search similarly proxy through the server to OpenSky and Deutsche Bahn's open API respectively — only when a user runs a search.
 
 ---
 

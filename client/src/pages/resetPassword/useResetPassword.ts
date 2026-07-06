@@ -1,7 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '../../api/client'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { useTranslation } from '../../i18n'
 
 /**
@@ -52,7 +52,7 @@ export function useResetPassword() {
         setSuccess(true)
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, t('login.resetPasswordFailed')))
+      setError(getTranslatedApiErrorMessage(t, err, 'login.resetPasswordFailed'))
     }
     setIsLoading(false)
   }

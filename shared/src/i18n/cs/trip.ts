@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count} míst smazáno',
   'trip.invite.linkTitle': 'Odkaz pro pozvání na cestu',
   'trip.invite.linkHint':
-    'Kdokoli s účtem TREK, kdo otevře tento odkaz, se připojí k cestě jako člen. Vygenerováním nového odkazu zneplatníte ten starý.',
+    'Kdokoli s účtem travelfyp, kdo otevře tento odkaz, se připojí k cestě jako člen. Vygenerováním nového odkazu zneplatníte ten starý.',
   'trip.invite.create': 'Vytvořit odkaz pro pozvání',
   'trip.invite.regenerate': 'Vygenerovat znovu',
   'trip.invite.disable': 'Deaktivovat',
@@ -81,5 +81,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': 'Přestupy',
   'transit.walkLabel': 'Chůze',
   'transit.searchHint': 'Vyhledejte reálná spojení a přidejte je rovnou do dne — data přes Transitous.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

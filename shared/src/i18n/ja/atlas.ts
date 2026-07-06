@@ -15,6 +15,7 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': '行きたいリストに追加',
   'atlas.addPoi': '場所を追加',
   'atlas.searchCountry': '国を検索...',
+  'atlas.searchPlace': '国または都市を検索...',
   'atlas.bucketNamePlaceholder': '名前（国・都市・場所など）',
   'atlas.month': '月',
   'atlas.year': '年',
@@ -54,5 +55,6 @@ const atlas: TranslationStrings = {
   'atlas.tripPlural': '旅行',
   'atlas.placeVisited': '訪問した場所',
   'atlas.placesVisited': '訪問した場所',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

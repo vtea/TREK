@@ -12,5 +12,6 @@ const share: TranslationStrings = {
   'share.permPacking': 'Bawaan',
   'share.permBudget': 'Anggaran',
   'share.permCollab': 'Chat',
+  'share.photoNotCached': 'Photo not cached',
 };
 export default share;

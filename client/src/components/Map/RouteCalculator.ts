@@ -1,6 +1,40 @@
 import { useSettingsStore } from '../../store/settingsStore'
 import type { DistanceUnit, RouteResult, RouteSegment, RouteWithLegs, Waypoint, RouteAnchors } from '../../types'
 import { formatDistance } from '../../utils/units'
+import { mapsApi } from '../../api/client'
+
+function shouldUseAmapRoute(): boolean {
+  const s = useSettingsStore.getState().settings
+  return s.geo_provider === 'amap' || s.map_provider === 'amap'
+}
+
+async function calculateRouteViaAmap(
+  waypoints: Waypoint[],
+  profile: 'driving' | 'walking' | 'cycling',
+  signal?: AbortSignal,
+): Promise<RouteResult> {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+  const data = await mapsApi.route(waypoints, profile)
+  const coordinates: [number, number][] = data.coordinates
+  const distance = data.distance
+  let duration = data.duration
+  if (profile === 'walking' && duration <= 0) {
+    duration = distance / (5000 / 3600)
+  } else if (profile === 'cycling' && duration <= 0) {
+    duration = distance / (15000 / 3600)
+  }
+  const walkingDuration = distance / (5000 / 3600)
+  const drivingDuration = profile === 'driving' ? duration : distance / (40000 / 3600)
+  return {
+    coordinates,
+    distance,
+    duration,
+    distanceText: formatRouteDistance(distance),
+    durationText: formatDuration(duration),
+    walkingText: formatDuration(walkingDuration),
+    drivingText: formatDuration(drivingDuration),
+  }
+}
 
 const OSRM_BASE = 'https://router.project-osrm.org/route/v1'
 
@@ -26,6 +60,10 @@ export async function calculateRoute(
 ): Promise<RouteResult> {
   if (!waypoints || waypoints.length < 2) {
     throw new Error('At least 2 waypoints required')
+  }
+
+  if (shouldUseAmapRoute()) {
+    return await calculateRouteViaAmap(waypoints, profile, signal)
   }
 
   const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(';')
@@ -240,11 +278,39 @@ export async function calculateRouteWithLegs(
   }
 
   const coords = waypoints.map((p) => `${p.lng},${p.lat}`).join(';')
-  // The cached result carries formatted leg distances, so the active distance unit is
-  // part of the key — otherwise switching km↔mi would return stale text (#1300).
   const cacheKey = `${profile}:${getDistanceUnit()}:${coords}`
   const cached = routeCache.get(cacheKey)
   if (cached) return cached
+
+  if (shouldUseAmapRoute()) {
+    const result = await calculateRouteViaAmap(waypoints, profile, signal)
+    const legs: RouteSegment[] = []
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      const from: [number, number] = [waypoints[i].lat, waypoints[i].lng]
+      const to: [number, number] = [waypoints[i + 1].lat, waypoints[i + 1].lng]
+      const mid: [number, number] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
+      legs.push({
+        mid, from, to,
+        distance: result.distance / (waypoints.length - 1),
+        duration: result.duration / (waypoints.length - 1),
+        walkingText: result.walkingText,
+        drivingText: result.drivingText,
+        distanceText: formatRouteDistance(result.distance / (waypoints.length - 1)),
+      })
+    }
+    const withLegs: RouteWithLegs = {
+      coordinates: result.coordinates,
+      distance: result.distance,
+      duration: result.duration,
+      legs,
+    }
+    if (routeCache.size >= ROUTE_CACHE_MAX) {
+      const first = routeCache.keys().next().value
+      if (first) routeCache.delete(first)
+    }
+    routeCache.set(cacheKey, withLegs)
+    return withLegs
+  }
 
   const url = `${OSRM_PROFILE_BASE[profile]}/${coords}?overview=full&geometries=geojson&annotations=distance,duration`
   const response = await fetch(url, { signal })

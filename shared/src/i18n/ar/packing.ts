@@ -196,5 +196,14 @@ const packing: TranslationStrings = {
   'packing.alsoBring': 'يمكنني إحضاره أيضًا',
   'packing.alsoBringingStop': 'لن أحضره',
   'packing.cloneToMine': 'نسخ إلى قائمتي',
+  'packing.error.addItem': 'Failed to add item',
+  'packing.error.updateItem': 'Failed to update item',
+  'packing.error.deleteItem': 'Failed to delete item',
+  'packing.error.reorder': 'Failed to reorder items',
+  'packing.error.sharing': 'Failed to update sharing',
+  'packing.error.copy': 'Failed to copy item',
+  'packing.error.join': 'Failed to join item',
+  'packing.error.leave': 'Failed to leave item',
+  'packing.bagNotFound': 'Bag not found',
 };
 export default packing;

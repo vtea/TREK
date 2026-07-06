@@ -3,7 +3,6 @@ import { fileRepo } from '../../repo/fileRepo'
 import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { TripFile } from '../../types'
-import { getApiErrorMessage } from '../../types'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -30,7 +29,7 @@ export const createFilesSlice = (set: SetState, get: GetState): FilesSlice => ({
       set(state => ({ files: [data.file, ...state.files] }))
       return data.file
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error uploading file'))
+      throw err
     }
   },
 
@@ -39,7 +38,7 @@ export const createFilesSlice = (set: SetState, get: GetState): FilesSlice => ({
       await filesApi.delete(tripId, id)
       set(state => ({ files: state.files.filter(f => f.id !== id) }))
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error deleting file'))
+      throw err
     }
   },
 })

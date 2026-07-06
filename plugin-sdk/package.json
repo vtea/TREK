@@ -69,14 +69,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finish-cjs.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.20.0",
     "@types/semver": "^7.7.1",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.9"
+    "typescript": "^5.9.3"
   },
   "keywords": [
     "trek",

@@ -222,10 +222,16 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Shared via', // en-fallback
   'journey.public.madeWith': 'Made with', // en-fallback
   'journey.pdf.journeyBook': 'Journey Book', // en-fallback
-  'journey.pdf.madeWith': 'Made with TREK', // en-fallback
+  'journey.pdf.madeWith': 'Made with travelfyp', // en-fallback
   'journey.pdf.day': 'Day', // en-fallback
   'journey.pdf.theEnd': 'The End', // en-fallback
   'journey.pdf.saveAsPdf': 'Save as PDF', // en-fallback
   'journey.pdf.pages': 'pages', // en-fallback
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

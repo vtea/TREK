@@ -353,10 +353,10 @@ export function getAppConfig(authenticatedUser: { id: number } | null) {
 
 export function demoLogin(): { error?: string; status?: number; token?: string; user?: Record<string, unknown> } {
   if (process.env.DEMO_MODE !== 'true') {
-    return { error: 'Not found', status: 404 };
+    return { error: 'auth.notFound', status: 404 };
   }
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(DEMO_EMAIL_PRIMARY) as User | undefined;
-  if (!user) return { error: 'Demo user not found', status: 500 };
+  if (!user) return { error: 'auth.demoUserNotFound', status: 500 };
   const token = generateToken(user);
   const safe = stripUserForClient(user) as Record<string, unknown>;
   return { token, user: { ...safe, avatar_url: avatarUrl(user) } };
@@ -364,9 +364,9 @@ export function demoLogin(): { error?: string; status?: number; token?: string; 
 
 export function validateInviteToken(token: string): { error?: string; status?: number; valid?: boolean; max_uses?: number; used_count?: number; expires_at?: string } {
   const invite = db.prepare('SELECT * FROM invite_tokens WHERE token = ?').get(token) as any;
-  if (!invite) return { error: 'Invalid invite link', status: 404 };
-  if (invite.max_uses > 0 && invite.used_count >= invite.max_uses) return { error: 'Invite link has been fully used', status: 410 };
-  if (invite.expires_at && new Date(invite.expires_at) < new Date()) return { error: 'Invite link has expired', status: 410 };
+  if (!invite) return { error: 'auth.invalidInviteLink', status: 404 };
+  if (invite.max_uses > 0 && invite.used_count >= invite.max_uses) return { error: 'auth.inviteFullyUsed', status: 410 };
+  if (invite.expires_at && new Date(invite.expires_at) < new Date()) return { error: 'auth.inviteExpired', status: 410 };
   return { valid: true, max_uses: invite.max_uses, used_count: invite.used_count, expires_at: invite.expires_at };
 }
 
@@ -385,33 +385,33 @@ export function registerUser(body: {
   let validInvite: any = null;
   if (invite_token) {
     validInvite = db.prepare('SELECT * FROM invite_tokens WHERE token = ?').get(invite_token);
-    if (!validInvite) return { error: 'Invalid invite link', status: 400 };
-    if (validInvite.max_uses > 0 && validInvite.used_count >= validInvite.max_uses) return { error: 'Invite link has been fully used', status: 410 };
-    if (validInvite.expires_at && new Date(validInvite.expires_at) < new Date()) return { error: 'Invite link has expired', status: 410 };
+    if (!validInvite) return { error: 'auth.invalidInviteLink', status: 400 };
+    if (validInvite.max_uses > 0 && validInvite.used_count >= validInvite.max_uses) return { error: 'auth.inviteFullyUsed', status: 410 };
+    if (validInvite.expires_at && new Date(validInvite.expires_at) < new Date()) return { error: 'auth.inviteExpired', status: 410 };
   }
 
   if (userCount > 0 && !validInvite) {
     const toggles = resolveAuthToggles();
     if (!toggles.password_registration) {
-      return { error: 'Password registration is disabled. Contact your administrator.', status: 403 };
+      return { error: 'auth.passwordRegistrationDisabled', status: 403 };
     }
   }
 
   if (!username || !email || !password) {
-    return { error: 'Username, email and password are required', status: 400 };
+    return { error: 'auth.registrationFieldsRequired', status: 400 };
   }
 
   const pwCheck = validatePassword(password);
   if (!pwCheck.ok) return { error: pwCheck.reason, status: 400 };
 
   if (!EMAIL_REGEX.test(email)) {
-    return { error: 'Invalid email format', status: 400 };
+    return { error: 'auth.invalidEmailFormat', status: 400 };
   }
 
   // Ignore guests (#1362): their synthetic username/email must never block a real signup.
   const existingUser = db.prepare('SELECT id FROM users WHERE (LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)) AND COALESCE(is_guest, 0) = 0').get(email, username);
   if (existingUser) {
-    return { error: 'Registration failed. Please try different credentials.', status: 409 };
+    return { error: 'auth.registrationFailed', status: 409 };
   }
 
   const password_hash = bcrypt.hashSync(password, BCRYPT_COST);
@@ -447,7 +447,7 @@ export function registerUser(body: {
       auditDetails: { username, email, role },
     };
   } catch {
-    return { error: 'Error creating user', status: 500 };
+    return { error: 'auth.errorCreatingUser', status: 500 };
   }
 }
 
@@ -468,13 +468,13 @@ export function loginUser(body: {
   auditDetails?: Record<string, unknown>;
 } {
   if (isOidcOnlyMode()) {
-    return { error: 'Password authentication is disabled. Please sign in with SSO.', status: 403 };
+    return { error: 'auth.passwordAuthDisabledSso', status: 403 };
   }
 
   const { email, password, remember_me } = body;
   const remember = remember_me === true;
   if (!email || !password) {
-    return { error: 'Email and password are required', status: 400 };
+    return { error: 'auth.emailPasswordRequired', status: 400 };
   }
 
   // Guests (#1362) carry a synthetic email but must never authenticate — treat a
@@ -488,19 +488,19 @@ export function loginUser(body: {
 
   if (!user) {
     return {
-      error: 'Invalid email or password', status: 401,
+      error: 'auth.invalidEmailOrPassword', status: 401,
       auditUserId: null, auditAction: 'user.login_failed', auditDetails: { email, reason: 'unknown_email' },
     };
   }
   if (!user.password_hash) {
     return {
-      error: 'Invalid email or password', status: 401,
+      error: 'auth.invalidEmailOrPassword', status: 401,
       auditUserId: Number(user.id), auditAction: 'user.login_failed', auditDetails: { email, reason: 'oidc_only' },
     };
   }
   if (!validPassword) {
     return {
-      error: 'Invalid email or password', status: 401,
+      error: 'auth.invalidEmailOrPassword', status: 401,
       auditUserId: Number(user.id), auditAction: 'user.login_failed', auditDetails: { email, reason: 'wrong_password' },
     };
   }
@@ -554,22 +554,22 @@ export function changePassword(
   body: { current_password?: string; new_password?: string }
 ): { error?: string; status?: number; success?: boolean; token?: string } {
   if (isOidcOnlyMode()) {
-    return { error: 'Password authentication is disabled.', status: 403 };
+    return { error: 'auth.passwordAuthDisabled', status: 403 };
   }
   if (process.env.DEMO_MODE === 'true' && isDemoEmail(userEmail)) {
-    return { error: 'Password change is disabled in demo mode.', status: 403 };
+    return { error: 'auth.passwordChangeDisabledDemo', status: 403 };
   }
 
   const { current_password, new_password } = body;
-  if (!current_password) return { error: 'Current password is required', status: 400 };
-  if (!new_password) return { error: 'New password is required', status: 400 };
+  if (!current_password) return { error: 'auth.currentPasswordRequired', status: 400 };
+  if (!new_password) return { error: 'auth.newPasswordRequired', status: 400 };
 
   const pwCheck = validatePassword(new_password);
   if (!pwCheck.ok) return { error: pwCheck.reason, status: 400 };
 
   const user = db.prepare('SELECT password_hash, password_version FROM users WHERE id = ?').get(userId) as { password_hash: string; password_version?: number } | undefined;
   if (!user || !bcrypt.compareSync(current_password, user.password_hash)) {
-    return { error: 'Current password is incorrect', status: 401 };
+    return { error: 'auth.currentPasswordIncorrect', status: 401 };
   }
 
   const hash = bcrypt.hashSync(new_password, BCRYPT_COST);
@@ -597,12 +597,12 @@ export function changePassword(
 
 export function deleteAccount(userId: number, userEmail: string, userRole: string): { error?: string; status?: number; success?: boolean } {
   if (process.env.DEMO_MODE === 'true' && isDemoEmail(userEmail)) {
-    return { error: 'Account deletion is disabled in demo mode.', status: 403 };
+    return { error: 'auth.accountDeletionDisabledDemo', status: 403 };
   }
   if (userRole === 'admin') {
     const adminCount = (db.prepare("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").get() as { count: number }).count;
     if (adminCount <= 1) {
-      return { error: 'Cannot delete the last admin account', status: 400 };
+      return { error: 'auth.cannotDeleteLastAdmin', status: 400 };
     }
   }
   deleteUserCompletely(userId);
@@ -622,61 +622,63 @@ export function updateMapsKey(userId: number, maps_api_key: string | null | unde
 
 export function updateApiKeys(
   userId: number,
-  body: { maps_api_key?: string; openweather_api_key?: string; unsplash_api_key?: string }
+  body: { maps_api_key?: string; amap_web_service_key?: string; openweather_api_key?: string; unsplash_api_key?: string }
 ) {
-  const current = db.prepare('SELECT maps_api_key, openweather_api_key, unsplash_api_key FROM users WHERE id = ?').get(userId) as Pick<User, 'maps_api_key' | 'openweather_api_key' | 'unsplash_api_key'> | undefined;
+  const current = db.prepare('SELECT maps_api_key, amap_web_service_key, openweather_api_key, unsplash_api_key FROM users WHERE id = ?').get(userId) as Pick<User, 'maps_api_key' | 'amap_web_service_key' | 'openweather_api_key' | 'unsplash_api_key'> | undefined;
 
   db.prepare(
-    'UPDATE users SET maps_api_key = ?, openweather_api_key = ?, unsplash_api_key = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    'UPDATE users SET maps_api_key = ?, amap_web_service_key = ?, openweather_api_key = ?, unsplash_api_key = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
   ).run(
     body.maps_api_key !== undefined ? maybe_encrypt_api_key(body.maps_api_key) : current!.maps_api_key,
+    body.amap_web_service_key !== undefined ? maybe_encrypt_api_key(body.amap_web_service_key) : current!.amap_web_service_key,
     body.openweather_api_key !== undefined ? maybe_encrypt_api_key(body.openweather_api_key) : current!.openweather_api_key,
     body.unsplash_api_key !== undefined ? maybe_encrypt_api_key(body.unsplash_api_key) : current!.unsplash_api_key,
     userId
   );
 
   const updated = db.prepare(
-    'SELECT id, username, email, role, maps_api_key, openweather_api_key, unsplash_api_key, avatar, mfa_enabled FROM users WHERE id = ?'
-  ).get(userId) as Pick<User, 'id' | 'username' | 'email' | 'role' | 'maps_api_key' | 'openweather_api_key' | 'unsplash_api_key' | 'avatar' | 'mfa_enabled'> | undefined;
+    'SELECT id, username, email, role, maps_api_key, amap_web_service_key, openweather_api_key, unsplash_api_key, avatar, mfa_enabled FROM users WHERE id = ?'
+  ).get(userId) as Pick<User, 'id' | 'username' | 'email' | 'role' | 'maps_api_key' | 'amap_web_service_key' | 'openweather_api_key' | 'unsplash_api_key' | 'avatar' | 'mfa_enabled'> | undefined;
 
   const u = updated ? { ...updated, mfa_enabled: !!(updated.mfa_enabled === 1 || updated.mfa_enabled === true) } : undefined;
   return {
     success: true,
-    user: { ...u, maps_api_key: mask_stored_api_key(u?.maps_api_key), openweather_api_key: mask_stored_api_key(u?.openweather_api_key), unsplash_api_key: mask_stored_api_key(u?.unsplash_api_key), avatar_url: avatarUrl(updated || {}) },
+    user: { ...u, maps_api_key: mask_stored_api_key(u?.maps_api_key), amap_web_service_key: mask_stored_api_key(u?.amap_web_service_key), openweather_api_key: mask_stored_api_key(u?.openweather_api_key), unsplash_api_key: mask_stored_api_key(u?.unsplash_api_key), avatar_url: avatarUrl(updated || {}) },
   };
 }
 
 export function updateSettings(
   userId: number,
-  body: { maps_api_key?: string; openweather_api_key?: string; unsplash_api_key?: string; username?: string; email?: string }
+  body: { maps_api_key?: string; amap_web_service_key?: string; openweather_api_key?: string; unsplash_api_key?: string; username?: string; email?: string }
 ): { error?: string; status?: number; success?: boolean; user?: Record<string, unknown> } {
-  const { maps_api_key, openweather_api_key, unsplash_api_key, username, email } = body;
+  const { maps_api_key, amap_web_service_key, openweather_api_key, unsplash_api_key, username, email } = body;
 
   if (username !== undefined) {
     const trimmed = username.trim();
     if (!trimmed || trimmed.length < 2 || trimmed.length > 50) {
-      return { error: 'Username must be between 2 and 50 characters', status: 400 };
+      return { error: 'auth.usernameLengthInvalid', status: 400 };
     }
     if (!/^[a-zA-Z0-9_.-]+$/.test(trimmed)) {
-      return { error: 'Username can only contain letters, numbers, underscores, dots and hyphens', status: 400 };
+      return { error: 'auth.usernameCharsInvalid', status: 400 };
     }
     const conflict = db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ? AND COALESCE(is_guest, 0) = 0').get(trimmed, userId);
-    if (conflict) return { error: 'Username already taken', status: 409 };
+    if (conflict) return { error: 'auth.usernameTaken', status: 409 };
   }
 
   if (email !== undefined) {
     const trimmed = email.trim();
     if (!trimmed || !EMAIL_REGEX.test(trimmed)) {
-      return { error: 'Invalid email format', status: 400 };
+      return { error: 'auth.invalidEmailFormat', status: 400 };
     }
     const conflict = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ? AND COALESCE(is_guest, 0) = 0').get(trimmed, userId);
-    if (conflict) return { error: 'Email already taken', status: 409 };
+    if (conflict) return { error: 'auth.emailTaken', status: 409 };
   }
 
   const updates: string[] = [];
   const params: (string | number | null)[] = [];
 
   if (maps_api_key !== undefined) { updates.push('maps_api_key = ?'); params.push(maybe_encrypt_api_key(maps_api_key)); }
+  if (amap_web_service_key !== undefined) { updates.push('amap_web_service_key = ?'); params.push(maybe_encrypt_api_key(amap_web_service_key)); }
   if (openweather_api_key !== undefined) { updates.push('openweather_api_key = ?'); params.push(maybe_encrypt_api_key(openweather_api_key)); }
   if (unsplash_api_key !== undefined) { updates.push('unsplash_api_key = ?'); params.push(maybe_encrypt_api_key(unsplash_api_key)); }
   if (username !== undefined) { updates.push('username = ?'); params.push(username.trim()); }
@@ -689,25 +691,26 @@ export function updateSettings(
   }
 
   const updated = db.prepare(
-    'SELECT id, username, email, role, maps_api_key, openweather_api_key, unsplash_api_key, avatar, mfa_enabled FROM users WHERE id = ?'
-  ).get(userId) as Pick<User, 'id' | 'username' | 'email' | 'role' | 'maps_api_key' | 'openweather_api_key' | 'unsplash_api_key' | 'avatar' | 'mfa_enabled'> | undefined;
+    'SELECT id, username, email, role, maps_api_key, amap_web_service_key, openweather_api_key, unsplash_api_key, avatar, mfa_enabled FROM users WHERE id = ?'
+  ).get(userId) as Pick<User, 'id' | 'username' | 'email' | 'role' | 'maps_api_key' | 'amap_web_service_key' | 'openweather_api_key' | 'unsplash_api_key' | 'avatar' | 'mfa_enabled'> | undefined;
 
   const u = updated ? { ...updated, mfa_enabled: !!(updated.mfa_enabled === 1 || updated.mfa_enabled === true) } : undefined;
   return {
     success: true,
-    user: { ...u, maps_api_key: mask_stored_api_key(u?.maps_api_key), openweather_api_key: mask_stored_api_key(u?.openweather_api_key), unsplash_api_key: mask_stored_api_key(u?.unsplash_api_key), avatar_url: avatarUrl(updated || {}) },
+    user: { ...u, maps_api_key: mask_stored_api_key(u?.maps_api_key), amap_web_service_key: mask_stored_api_key(u?.amap_web_service_key), openweather_api_key: mask_stored_api_key(u?.openweather_api_key), unsplash_api_key: mask_stored_api_key(u?.unsplash_api_key), avatar_url: avatarUrl(updated || {}) },
   };
 }
 
 export function getSettings(userId: number): { error?: string; status?: number; settings?: Record<string, unknown> } {
   const user = db.prepare(
-    'SELECT role, maps_api_key, openweather_api_key, unsplash_api_key FROM users WHERE id = ?'
-  ).get(userId) as Pick<User, 'role' | 'maps_api_key' | 'openweather_api_key' | 'unsplash_api_key'> | undefined;
-  if (user?.role !== 'admin') return { error: 'Admin access required', status: 403 };
+    'SELECT role, maps_api_key, amap_web_service_key, openweather_api_key, unsplash_api_key FROM users WHERE id = ?'
+  ).get(userId) as Pick<User, 'role' | 'maps_api_key' | 'amap_web_service_key' | 'openweather_api_key' | 'unsplash_api_key'> | undefined;
+  if (user?.role !== 'admin') return { error: 'auth.adminAccessRequired', status: 403 };
 
   return {
     settings: {
       maps_api_key: decrypt_api_key(user.maps_api_key),
+      amap_web_service_key: decrypt_api_key(user.amap_web_service_key),
       openweather_api_key: decrypt_api_key(user.openweather_api_key),
       unsplash_api_key: decrypt_api_key(user.unsplash_api_key),
     },
@@ -765,7 +768,7 @@ export function listUsers(excludeUserId: number) {
 
 export async function validateKeys(userId: number): Promise<{ error?: string; status?: number; maps: boolean; weather: boolean; maps_details: null | { ok: boolean; status: number | null; status_text: string | null; error_message: string | null; error_status: string | null; error_raw: string | null } }> {
   const user = db.prepare('SELECT role, maps_api_key, openweather_api_key FROM users WHERE id = ?').get(userId) as Pick<User, 'role' | 'maps_api_key' | 'openweather_api_key'> | undefined;
-  if (user?.role !== 'admin') return { error: 'Admin access required', status: 403, maps: false, weather: false, maps_details: null };
+  if (user?.role !== 'admin') return { error: 'auth.adminAccessRequired', status: 403, maps: false, weather: false, maps_details: null };
 
   const result: {
     maps: boolean;
@@ -846,7 +849,7 @@ export async function validateKeys(userId: number): Promise<{ error?: string; st
 
 export function getAppSettings(userId: number): { error?: string; status?: number; data?: Record<string, string> } {
   const user = db.prepare('SELECT role FROM users WHERE id = ?').get(userId) as { role: string } | undefined;
-  if (user?.role !== 'admin') return { error: 'Admin access required', status: 403 };
+  if (user?.role !== 'admin') return { error: 'auth.adminAccessRequired', status: 403 };
 
   const result: Record<string, string> = {};
   for (const key of ADMIN_SETTINGS_KEYS) {
@@ -868,7 +871,7 @@ export function updateAppSettings(
   shouldRestartScheduler?: boolean;
 } {
   const user = db.prepare('SELECT role FROM users WHERE id = ?').get(userId) as { role: string } | undefined;
-  if (user?.role !== 'admin') return { error: 'Admin access required', status: 403 };
+  if (user?.role !== 'admin') return { error: 'auth.adminAccessRequired', status: 403 };
 
   const { require_mfa } = body;
   if (require_mfa === true || require_mfa === 'true') {
@@ -878,7 +881,7 @@ export function updateAppSettings(
     const adminHasPasskey = !!db.prepare('SELECT 1 FROM webauthn_credentials WHERE user_id = ? LIMIT 1').get(userId);
     if (!(adminMfa?.mfa_enabled === 1) && !adminHasPasskey) {
       return {
-        error: 'Secure your own account with two-factor authentication or a passkey before requiring it for all users.',
+        error: 'auth.secureOwnAccountBeforeMfaRequired',
         status: 400,
       };
     }
@@ -894,7 +897,7 @@ export function updateAppSettings(
     const nextPasswordLogin = body.password_login !== undefined ? (String(body.password_login) === 'true') : current.password_login;
     const nextOidcLogin = body.oidc_login !== undefined ? (String(body.oidc_login) === 'true') : current.oidc_login;
     if (!nextPasswordLogin && (!nextOidcLogin || !oidcConfigured)) {
-      return { error: 'Cannot disable all login methods. At least one must remain enabled.', status: 400 };
+      return { error: 'auth.cannotDisableAllLoginMethods', status: 400 };
     }
   }
 
@@ -1029,11 +1032,11 @@ export function getTravelStats(userId: number) {
 
 export function setupMfa(userId: number, userEmail: string): { error?: string; status?: number; secret?: string; otpauth_url?: string; qrPromise?: Promise<string> } {
   if (process.env.DEMO_MODE === 'true' && isDemoEmail(userEmail)) {
-    return { error: 'MFA is not available in demo mode.', status: 403 };
+    return { error: 'auth.mfaNotAvailableDemo', status: 403 };
   }
   const row = db.prepare('SELECT mfa_enabled FROM users WHERE id = ?').get(userId) as { mfa_enabled: number } | undefined;
   if (row?.mfa_enabled) {
-    return { error: 'MFA is already enabled', status: 400 };
+    return { error: 'auth.mfaAlreadyEnabled', status: 400 };
   }
   let secret: string, otpauth_url: string;
   try {
@@ -1042,23 +1045,23 @@ export function setupMfa(userId: number, userEmail: string): { error?: string; s
     otpauth_url = authenticator.keyuri(userEmail, 'TREK', secret);
   } catch (err) {
     console.error('[MFA] Setup error:', err);
-    return { error: 'MFA setup failed', status: 500 };
+    return { error: 'auth.mfaSetupFailed', status: 500 };
   }
   return { secret, otpauth_url, qrPromise: QRCode.toString(otpauth_url, { type: 'svg', width: 250 }) };
 }
 
 export function enableMfa(userId: number, code?: string): { error?: string; status?: number; success?: boolean; mfa_enabled?: boolean; backup_codes?: string[] } {
   if (!code) {
-    return { error: 'Verification code is required', status: 400 };
+    return { error: 'auth.verificationCodeRequired', status: 400 };
   }
   const pending = getPendingMfaSecret(userId);
   if (!pending) {
-    return { error: 'No MFA setup in progress. Start the setup again.', status: 400 };
+    return { error: 'auth.noMfaSetupInProgress', status: 400 };
   }
   const tokenStr = String(code).replace(/\s/g, '');
   const ok = authenticator.verify({ token: tokenStr, secret: pending });
   if (!ok) {
-    return { error: 'Invalid verification code', status: 401 };
+    return { error: 'auth.invalidVerificationCode', status: 401 };
   }
   const backupCodes = generateBackupCodes();
   const backupHashes = backupCodes.map(hashBackupCodeBcrypt);
@@ -1078,28 +1081,28 @@ export function disableMfa(
   body: { password?: string; code?: string }
 ): { error?: string; status?: number; success?: boolean; mfa_enabled?: boolean } {
   if (process.env.DEMO_MODE === 'true' && isDemoEmail(userEmail)) {
-    return { error: 'MFA cannot be changed in demo mode.', status: 403 };
+    return { error: 'auth.mfaCannotChangeDemo', status: 403 };
   }
   const policy = db.prepare("SELECT value FROM app_settings WHERE key = 'require_mfa'").get() as { value: string } | undefined;
   if (policy?.value === 'true') {
-    return { error: 'Two-factor authentication cannot be disabled while it is required for all users.', status: 403 };
+    return { error: 'auth.mfaCannotDisableRequired', status: 403 };
   }
   const { password, code } = body;
   if (!password || !code) {
-    return { error: 'Password and authenticator code are required', status: 400 };
+    return { error: 'auth.passwordAndCodeRequired', status: 400 };
   }
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as User | undefined;
   if (!user?.mfa_enabled || !user.mfa_secret) {
-    return { error: 'MFA is not enabled', status: 400 };
+    return { error: 'auth.mfaNotEnabled', status: 400 };
   }
   if (!user.password_hash || !bcrypt.compareSync(password, user.password_hash)) {
-    return { error: 'Incorrect password', status: 401 };
+    return { error: 'auth.incorrectPassword', status: 401 };
   }
   const secret = decryptMfaSecret(user.mfa_secret);
   const tokenStr = String(code).replace(/\s/g, '');
   const ok = authenticator.verify({ token: tokenStr, secret });
   if (!ok) {
-    return { error: 'Invalid verification code', status: 401 };
+    return { error: 'auth.invalidVerificationCode', status: 401 };
   }
   db.prepare('UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_backup_codes = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(
     userId
@@ -1123,16 +1126,16 @@ export function verifyMfaLogin(body: {
   const { mfa_token, code, remember_me } = body;
   const remember = remember_me === true;
   if (!mfa_token || !code) {
-    return { error: 'Verification token and code are required', status: 400 };
+    return { error: 'auth.verificationTokenAndCodeRequired', status: 400 };
   }
   try {
     const decoded = jwt.verify(mfa_token, JWT_SECRET, { algorithms: ['HS256'] }) as { id: number; purpose?: string };
     if (decoded.purpose !== 'mfa_login') {
-      return { error: 'Invalid verification token', status: 401 };
+      return { error: 'auth.invalidVerificationToken', status: 401 };
     }
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(decoded.id) as User | undefined;
     if (!user || !(user.mfa_enabled === 1 || user.mfa_enabled === true) || !user.mfa_secret) {
-      return { error: 'Invalid session', status: 401 };
+      return { error: 'auth.invalidSession', status: 401 };
     }
     const secret = decryptMfaSecret(user.mfa_secret);
     const tokenStr = String(code).trim();
@@ -1143,7 +1146,7 @@ export function verifyMfaLogin(body: {
       // any store older than the bcrypt migration keeps working.
       const idx = hashes.findIndex((h) => matchBackupCode(tokenStr, h));
       if (idx === -1) {
-        return { error: 'Invalid verification code', status: 401 };
+        return { error: 'auth.invalidVerificationCode', status: 401 };
       }
       hashes.splice(idx, 1);
       db.prepare('UPDATE users SET mfa_backup_codes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(
@@ -1161,7 +1164,7 @@ export function verifyMfaLogin(body: {
       auditUserId: Number(user.id),
     };
   } catch {
-    return { error: 'Invalid or expired verification token', status: 401 };
+    return { error: 'auth.invalidOrExpiredVerificationToken', status: 401 };
   }
 }
 
@@ -1293,10 +1296,10 @@ export function resetPassword(body: {
 }): ResetPasswordOutcome {
   const { token, new_password, mfa_code } = body;
   if (!token || typeof token !== 'string') {
-    return { error: 'Reset token is required', status: 400 };
+    return { error: 'auth.resetTokenRequired', status: 400 };
   }
   if (!new_password || typeof new_password !== 'string') {
-    return { error: 'New password is required', status: 400 };
+    return { error: 'auth.newPasswordRequired', status: 400 };
   }
   // Check the policy BEFORE touching the token so an invalid password
   // does not burn the user's one-time link.
@@ -1310,10 +1313,10 @@ export function resetPassword(body: {
     | { id: number; user_id: number; expires_at: string; consumed_at: string | null }
     | undefined;
 
-  if (!row) return { error: 'Invalid or expired reset link', status: 400 };
-  if (row.consumed_at) return { error: 'This reset link has already been used', status: 400 };
+  if (!row) return { error: 'auth.invalidOrExpiredResetLink', status: 400 };
+  if (row.consumed_at) return { error: 'auth.resetLinkAlreadyUsed', status: 400 };
   if (new Date(row.expires_at).getTime() < Date.now()) {
-    return { error: 'Reset link has expired. Please request a new one.', status: 400 };
+    return { error: 'auth.resetLinkExpired', status: 400 };
   }
 
   const user = db.prepare(
@@ -1322,7 +1325,7 @@ export function resetPassword(body: {
     | { id: number; email: string; mfa_enabled: number | boolean; mfa_secret: string | null; mfa_backup_codes: string | null; password_version: number }
     | undefined;
 
-  if (!user) return { error: 'Invalid or expired reset link', status: 400 };
+  if (!user) return { error: 'auth.invalidOrExpiredResetLink', status: 400 };
 
   // MFA gate. If enabled, require a valid TOTP or backup code.
   const mfaOn = user.mfa_enabled === 1 || user.mfa_enabled === true;
@@ -1330,7 +1333,7 @@ export function resetPassword(body: {
   if (mfaOn) {
     if (!user.mfa_secret) {
       // Data inconsistency — fail closed.
-      return { error: 'MFA is enabled but not configured. Contact your administrator.', status: 500 };
+      return { error: 'auth.mfaEnabledNotConfigured', status: 500 };
     }
     const supplied = typeof mfa_code === 'string' ? mfa_code.trim() : '';
     if (!supplied) return { mfa_required: true, status: 200 };
@@ -1340,7 +1343,7 @@ export function resetPassword(body: {
     if (!okTotp) {
       const hashes = parseBackupCodeHashes(user.mfa_backup_codes);
       const idx = hashes.findIndex((h) => matchBackupCode(supplied, h));
-      if (idx === -1) return { error: 'Invalid MFA code', status: 401 };
+      if (idx === -1) return { error: 'auth.invalidMfaCode', status: 401 };
       backupCodeConsumedIndex = idx;
     }
   }
@@ -1394,11 +1397,11 @@ export function listMcpTokens(userId: number) {
 }
 
 export function createMcpToken(userId: number, name?: string): { error?: string; status?: number; token?: Record<string, unknown> } {
-  if (!name?.trim()) return { error: 'Token name is required', status: 400 };
-  if (name.trim().length > 100) return { error: 'Token name must be 100 characters or less', status: 400 };
+  if (!name?.trim()) return { error: 'auth.tokenNameRequired', status: 400 };
+  if (name.trim().length > 100) return { error: 'auth.tokenNameTooLong', status: 400 };
 
   const tokenCount = (db.prepare('SELECT COUNT(*) as count FROM mcp_tokens WHERE user_id = ?').get(userId) as { count: number }).count;
-  if (tokenCount >= 10) return { error: 'Maximum of 10 tokens per user reached', status: 400 };
+  if (tokenCount >= 10) return { error: 'auth.maxTokensReached', status: 400 };
 
   const rawToken = 'trek_' + randomBytes(24).toString('hex');
   const tokenHash = createHash('sha256').update(rawToken).digest('hex');
@@ -1417,7 +1420,7 @@ export function createMcpToken(userId: number, name?: string): { error?: string;
 
 export function deleteMcpToken(userId: number, tokenId: string): { error?: string; status?: number; success?: boolean } {
   const token = db.prepare('SELECT id FROM mcp_tokens WHERE id = ? AND user_id = ?').get(tokenId, userId);
-  if (!token) return { error: 'Token not found', status: 404 };
+  if (!token) return { error: 'auth.tokenNotFound', status: 404 };
   db.prepare('DELETE FROM mcp_tokens WHERE id = ?').run(tokenId);
   revokeUserSessions(userId);
   return { success: true };
@@ -1432,16 +1435,16 @@ export function createWsToken(userId: number): { error?: string; status?: number
   // before a password reset is rejected on connect (defence-in-depth session gate).
   const pv = (db.prepare('SELECT password_version FROM users WHERE id = ?').get(userId) as { password_version?: number } | undefined)?.password_version ?? 0;
   const token = createEphemeralToken(userId, 'ws', { pv });
-  if (!token) return { error: 'Service unavailable', status: 503 };
+  if (!token) return { error: 'auth.serviceUnavailable', status: 503 };
   return { token };
 }
 
 export function createResourceToken(userId: number, purpose?: string): { error?: string; status?: number; token?: string } {
   if (purpose !== 'download') {
-    return { error: 'Invalid purpose', status: 400 };
+    return { error: 'auth.invalidPurpose', status: 400 };
   }
   const token = createEphemeralToken(userId, purpose);
-  if (!token) return { error: 'Service unavailable', status: 503 };
+  if (!token) return { error: 'auth.serviceUnavailable', status: 503 };
   return { token };
 }
 

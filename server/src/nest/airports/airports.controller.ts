@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
  * Behaviour is byte-identical to the legacy Express route (server/src/routes/
  * airports.ts): both endpoints require auth, an absent/non-string query answers
  * with `[]` (not a 400), and an unknown IATA code 404s with the exact
- * `{ error: 'Airport not found' }` body.
+ * `{ error: 'airport.notFound' }` body.
  *
  * The `search` route is declared before `:iata` so the static segment wins over
  * the param, matching the legacy router's registration order.
@@ -31,7 +31,7 @@ export class AirportsController {
   findByIata(@Param('iata') iata: string): Airport {
     const airport = this.airports.findByIata(iata);
     if (!airport) {
-      throw new HttpException({ error: 'Airport not found' }, 404);
+      throw new HttpException({ error: 'airport.notFound' }, 404);
     }
     return airport;
   }

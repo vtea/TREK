@@ -206,7 +206,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': '공유 경로',
   'journey.public.madeWith': '으로 만들어짐',
   'journey.pdf.journeyBook': 'Journey 책',
-  'journey.pdf.madeWith': 'TREK으로 만들어짐',
+  'journey.pdf.madeWith': 'travelfyp으로 만들어짐',
   'journey.pdf.day': '일차',
   'journey.pdf.theEnd': '끝',
   'journey.pdf.saveAsPdf': 'PDF로 저장',
@@ -228,5 +228,11 @@ const journey: TranslationStrings = {
   'journey.editor.uploadPartialFailed':
     '{total}개 중 {failed}개의 사진을 업로드하지 못했습니다 — 다시 저장하여 재시도하세요',
   'journey.photosUploadFailed': '일부 사진을 업로드하지 못했습니다',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

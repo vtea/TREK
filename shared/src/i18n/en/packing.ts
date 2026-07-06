@@ -75,6 +75,14 @@ const packing: TranslationStrings = {
   'packing.toast.deleteError': 'Failed to delete',
   'packing.toast.renameError': 'Failed to rename',
   'packing.toast.addError': 'Failed to add',
+  'packing.error.addItem': 'Failed to add item',
+  'packing.error.updateItem': 'Failed to update item',
+  'packing.error.deleteItem': 'Failed to delete item',
+  'packing.error.reorder': 'Failed to reorder items',
+  'packing.error.sharing': 'Failed to update sharing',
+  'packing.error.copy': 'Failed to copy item',
+  'packing.error.join': 'Failed to join item',
+  'packing.error.leave': 'Failed to leave item',
   'packing.suggestions.items': [
     {
       name: 'Passport',
@@ -197,5 +205,6 @@ const packing: TranslationStrings = {
       category: 'Health',
     },
   ],
+  'packing.bagNotFound': 'Bag not found',
 };
 export default packing;

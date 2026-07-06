@@ -15,6 +15,7 @@ export interface Airport {
 
 let cache: Airport[] | null = null;
 let byIata: Map<string, Airport> | null = null;
+let byIcao: Map<string, Airport> | null = null;
 
 function load(): Airport[] {
   if (cache) return cache;
@@ -23,17 +24,28 @@ function load(): Airport[] {
     console.warn('[airports] airports.json missing — run `node scripts/build-airports.mjs`');
     cache = [];
     byIata = new Map();
+    byIcao = new Map();
     return cache;
   }
   const raw = fs.readFileSync(file, 'utf8');
   cache = JSON.parse(raw) as Airport[];
-  byIata = new Map(cache.map(a => [a.iata, a]));
+  byIata = new Map();
+  byIcao = new Map();
+  for (const a of cache) {
+    byIata.set(a.iata, a);
+    if (a.icao) byIcao.set(a.icao.toUpperCase(), a);
+  }
   return cache;
 }
 
 export function findByIata(code: string): Airport | null {
   load();
   return byIata!.get(code.toUpperCase()) ?? null;
+}
+
+export function findByIcao(code: string): Airport | null {
+  load();
+  return byIcao!.get(code.toUpperCase()) ?? null;
 }
 
 export function searchAirports(query: string, limit = 12): Airport[] {

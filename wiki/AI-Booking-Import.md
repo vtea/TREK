@@ -22,8 +22,8 @@ The addon supports three providers:
 
 | Provider | Runs where | Notes |
 |----------|-----------|-------|
-| **Local (Ollama)** | Your own hardware | No booking data leaves your network. Recommended for privacy; works on CPU. |
-| **OpenAI** | OpenAI's API, or any **OpenAI-compatible** endpoint via a custom base URL | Needs an API key. |
+| **Local (Ollama)** | Your own hardware | No booking data leaves your network. Recommended for privacy; works on CPU. Uses Ollama's native `/api/chat` API — **not** for OpenAI-compatible proxies. |
+| **OpenAI** | OpenAI's API, or any **OpenAI-compatible** endpoint via a custom base URL | Needs an API key. Use this for proxies like `cn.aiis.cc`. Enter the exact base URL prefix your provider documents — TREK appends `/chat/completions` to it (e.g. `https://host/v1` → `https://host/v1/chat/completions`). |
 | **Anthropic** | Anthropic's API | Needs an API key. **Reads PDFs — including scans — natively.** |
 
 > **Scanned PDFs:** Local and OpenAI-compatible models receive the document's *extracted text*. A scanned or image-only PDF has no text layer, so those providers return nothing for it. Only **Anthropic** ingests the raw PDF and can read scans.
@@ -34,10 +34,11 @@ When you enable the addon, a configuration panel appears directly under it in [A
 
 > *Set instance-wide config (applies to all users). Leave blank to let each user configure their own provider.*
 
-- **Provider** — Local · OpenAI-compatible, OpenAI, or Anthropic.
-- **Base URL** — shown for every provider except Anthropic. Defaults to `http://localhost:11434/v1` for a local Ollama server, or `https://api.openai.com/v1` for OpenAI. Point it at any OpenAI-compatible endpoint here.
+- **Provider** — Local · Ollama, OpenAI, or Anthropic. **Do not** pick Local for OpenAI-compatible cloud proxies — use OpenAI instead.
+- **Base URL** — shown for every provider except Anthropic. Defaults to `http://localhost:11434/v1` for a local Ollama server, or `https://api.openai.com/v1` for OpenAI. For proxies, enter the full prefix as documented by your provider (TREK does not add `/v1` for you).
 - **API key** — optional for a local server (`(often not required)`), required for the cloud providers. Stored **encrypted**; it is shown masked (`••••••••`) once saved, and leaving it unchanged keeps the stored key.
 - **Model** — the model id (e.g. `qwen3:8b`, `gpt-4o`, `claude-opus-4-8`).
+- **Max output tokens** *(optional)* — override the default output limit. For **NewAPI** with **gpt-5** reasoning models, set **8192** or higher. Defaults when blank: test connection 64, Collab AI 2048 (8192 for gpt-5/o-series), booking import 4096. gpt-5/o-series requests use `max_completion_tokens` automatically.
 
 If you set a provider and model here, it applies to **all users** and overrides their personal settings. Leave the panel blank to let each user bring their own model (see below).
 
@@ -87,6 +88,24 @@ The model is asked to capture the full booking — including **every leg of a mu
 - **Parse jobs are kept for about 10 minutes** after they finish. Start the review within that window.
 - **Privacy** — with the Local provider nothing leaves your network. With OpenAI or Anthropic, the document's text (or, for Anthropic, the PDF itself) is sent to that provider for extraction.
 - **API keys are never returned in plaintext** — they are encrypted at rest and only ever shown masked.
+
+## Collab AI
+
+Trip chat can invoke an AI assistant (`@ai` in team chat, or the **Private AI** tab). It reuses the same LLM configuration as booking import, but requires **all** of:
+
+1. **Collab** addon enabled
+2. **AI Parsing** addon enabled with a valid provider + model (instance-wide or per-user)
+3. Admin → Collab → **AI** sub-feature enabled
+4. An **OpenAI-compatible** provider (OpenAI or Local Ollama) — Anthropic works for booking import but not Collab AI
+
+Use **Test connection** in the AI Parsing admin panel to verify your proxy/API key before trying `@ai` in chat.
+
+### gpt-5 / NewAPI notes
+
+- Set **Max output tokens** to **8192 or higher** for gpt-5 and o-series reasoning models. TREK sends `max_completion_tokens` automatically for those models; if the limit is too low, the model may exhaust its budget during internal reasoning and return empty visible text.
+- TREK requests `reasoning_effort: minimal` for reasoning models in Collab chat to reduce token use on simple messages.
+- If the output limit is still hit, Collab shows an explicit error (`AI output limit reached…`) instead of saving a placeholder `…` message.
+- Run `npm run llm:smoke` in the `server` directory to test non-stream and stream responses against your Admin-configured API (reads `travel.db`).
 
 ## Related pages
 

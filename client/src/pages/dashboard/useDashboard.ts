@@ -5,7 +5,7 @@ import { tripRepo } from '../../repo/tripRepo'
 import { useAuthStore } from '../../store/authStore'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../../components/shared/Toast'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import type { TripCreateRequest } from '@trek/shared'
 import {
   type DashboardTrip,
@@ -117,7 +117,7 @@ export function useDashboard() {
       toast.success(t('dashboard.toast.created'))
       return data
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, t('dashboard.toast.createError')))
+      throw new Error(getTranslatedApiErrorMessage(t, err, 'dashboard.toast.createError'))
     }
   }
 
@@ -128,7 +128,7 @@ export function useDashboard() {
       setTrips(prev => sortTrips(prev.map(t => t.id === editingTrip.id ? data.trip : t)))
       toast.success(t('dashboard.toast.updated'))
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, t('dashboard.toast.updateError')))
+      throw new Error(getTranslatedApiErrorMessage(t, err, 'dashboard.toast.updateError'))
     }
   }
 

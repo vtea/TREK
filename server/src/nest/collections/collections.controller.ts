@@ -111,7 +111,7 @@ export class CollectionsController {
   @HttpCode(200)
   reorder(@CurrentUser() user: User, @Body('orderedIds') orderedIds: unknown) {
     if (!Array.isArray(orderedIds) || !orderedIds.every((v) => Number.isFinite(Number(v)))) {
-      throw new HttpException({ error: 'orderedIds must be an array of numbers' }, 400);
+      throw new HttpException({ error: 'common.orderedIdsMustBeArrayOfNumbers' }, 400);
     }
     this.collections.reorderCollections(user.id, orderedIds.map(Number));
     return { success: true };
@@ -140,7 +140,7 @@ export class CollectionsController {
   @HttpCode(200)
   deleteMany(@CurrentUser() user: User, @Body('ids') ids: unknown, @Headers('x-socket-id') socketId?: string) {
     if (!Array.isArray(ids) || !ids.every((v) => Number.isFinite(Number(v)))) {
-      throw new HttpException({ error: 'ids must be an array of numbers' }, 400);
+      throw new HttpException({ error: 'common.idsMustBeArrayOfNumbers' }, 400);
     }
     return { deleted: this.collections.deletePlacesMany(user.id, ids.map(Number), socketId) };
   }
@@ -251,7 +251,7 @@ export class CollectionsController {
   invite(@CurrentUser() user: User, @Body(new ZodValidationPipe(collectionInviteRequestSchema)) body: CollectionInviteRequest) {
     this.collections.assertAccess(user.id, body.collection_id); // 404 if not visible (no enumeration)
     if (!this.collections.isOwner(user.id, body.collection_id)) {
-      throw new HttpException({ error: 'Only the owner can invite' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerInvite' }, 403);
     }
     const result = this.collections.sendInvite(body.collection_id, user.id, user.username, user.email, body.user_id, body.role);
     if (result.error) {
@@ -282,7 +282,7 @@ export class CollectionsController {
   cancelInvite(@CurrentUser() user: User, @Body(new ZodValidationPipe(collectionInviteCancelRequestSchema)) body: CollectionInviteCancelRequest) {
     this.collections.assertAccess(user.id, body.collection_id); // 404 if not visible
     if (!this.collections.isOwner(user.id, body.collection_id)) {
-      throw new HttpException({ error: 'Only the owner can cancel invites' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerCancelInvites' }, 403);
     }
     this.collections.cancelInvite(body.collection_id, user.id, body.user_id);
     return { success: true };
@@ -300,7 +300,7 @@ export class CollectionsController {
   removeMember(@CurrentUser() user: User, @Body(new ZodValidationPipe(collectionRemoveMemberRequestSchema)) body: CollectionRemoveMemberRequest) {
     this.collections.assertAccess(user.id, body.collection_id); // 404 if not visible
     if (!this.collections.isOwner(user.id, body.collection_id)) {
-      throw new HttpException({ error: 'Only the owner can remove members' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerRemoveMembers' }, 403);
     }
     this.collections.removeMember(user.id, body.collection_id, body.user_id);
     return { success: true };
@@ -311,7 +311,7 @@ export class CollectionsController {
   setMemberRole(@CurrentUser() user: User, @Body(new ZodValidationPipe(collectionSetMemberRoleRequestSchema)) body: CollectionSetMemberRoleRequest) {
     this.collections.assertAccess(user.id, body.collection_id); // 404 if not visible
     if (!this.collections.isOwner(user.id, body.collection_id)) {
-      throw new HttpException({ error: 'Only the owner can change member roles' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerChangeRoles' }, 403);
     }
     this.collections.setMemberRole(user.id, body.collection_id, body.user_id, body.role);
     return { success: true };
@@ -322,7 +322,7 @@ export class CollectionsController {
   availableUsers(@CurrentUser() user: User, @Param('id') id: string) {
     this.collections.assertAccess(user.id, Number(id)); // 404 if not visible (no enumeration)
     if (!this.collections.isOwner(user.id, Number(id))) {
-      throw new HttpException({ error: 'Only the owner can manage members' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerManageMembers' }, 403);
     }
     return { users: this.collections.availableUsers(user.id, Number(id)) };
   }
@@ -331,9 +331,9 @@ export class CollectionsController {
   @UseInterceptors(FileInterceptor('cover', COVER_UPLOAD))
   uploadCover(@CurrentUser() user: User, @Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined, @Headers('x-socket-id') socketId?: string) {
     if (process.env.DEMO_MODE?.toLowerCase() === 'true' && isDemoEmail(user.email)) {
-      throw new HttpException({ error: 'Uploads are disabled in demo mode. Self-host TREK for full functionality.' }, 403);
+      throw new HttpException({ error: 'common.demoUploadsDisabled' }, 403);
     }
-    if (!file) throw new HttpException({ error: 'No image uploaded' }, 400);
+    if (!file) throw new HttpException({ error: 'common.noImageUploaded' }, 400);
     const coverUrl = `/uploads/covers/${file.filename}`;
     return this.collections.setCollectionCover(user.id, Number(id), coverUrl, socketId);
   }

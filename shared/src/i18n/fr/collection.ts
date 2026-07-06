@@ -157,5 +157,4 @@ const collection: TranslationStrings = {
   'collections.labels.empty': 'Aucun libellé pour le moment',
   'collections.labels.emptyHint': 'Créez d’abord un libellé pour regrouper les lieux de cette liste.',
 };
-
 export default collection;

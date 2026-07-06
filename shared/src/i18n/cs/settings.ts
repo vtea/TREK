@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': 'Nastavení',
   'settings.subtitle': 'Upravte své osobní nastavení',
   'settings.tabs.display': 'Zobrazení',
@@ -17,7 +26,7 @@ const settings: TranslationStrings = {
   'settings.mapTemplatePlaceholder': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   'settings.mapHint': 'URL šablony pro mapové dlaždice',
   'settings.mapProvider': 'Poskytovatel mapy',
-  'settings.mapProviderHint': 'Ovlivňuje mapy v Trip Planneru a Journey. Atlas vždy používá Leaflet.',
+  'settings.mapProviderHint': 'Ovlivňuje mapy v Trip Planneru, Journey a Atlasu.',
   'settings.mapLeafletSubtitle': 'Klasické 2D, libovolné rastrové dlaždice',
   'settings.mapMapboxSubtitle': 'Vektorové dlaždice, 3D budovy a terén',
   'settings.mapMapLibreSubtitle': 'Vektorové dlaždice OpenFreeMap, bez tokenu',
@@ -173,19 +182,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': 'Navrhnout funkci',
   'settings.about.featureRequestHint': 'Navrhněte novou funkci',
   'settings.about.wikiHint': 'Dokumentace a návody',
-  'settings.about.supporters.badge': 'Měsíční podporovatelé',
-  'settings.about.supporters.title': 'Společníci na cestě s TREK',
-  'settings.about.supporters.subtitle':
-    'Zatímco plánuješ další trasu, tihle lidé plánují společně se mnou budoucnost TREK. Jejich měsíční příspěvek jde přímo na vývoj a reálně strávené hodiny — aby TREK zůstal Open Source.',
-  'settings.about.supporters.since': 'podporovatel od {date}',
-  'settings.about.supporters.tierEmpty': 'Buď první',
-  'settings.about.supporter.tier.noReturnTicket': 'No Return Ticket',
-  'settings.about.supporter.tier.lostLuggageVip': 'Lost Luggage VIP',
-  'settings.about.supporter.tier.businessClassDreamer': 'Business Class Dreamer',
-  'settings.about.supporter.tier.budgetTraveller': 'Budget Traveller',
-  'settings.about.supporter.tier.hostelBunkmate': 'Hostel Bunkmate',
   'settings.about.description':
-    'TREK je samohostovaný plánovač cest, který vám pomůže organizovat výlety od prvního nápadu po poslední vzpomínku. Denní plánování, rozpočet, balicí seznamy, fotky a mnoho dalšího — vše na jednom místě, na vašem vlastním serveru.',
+    'travelfyp je samohostovaný plánovač cest, který vám pomůže organizovat výlety od prvního nápadu po poslední vzpomínku. Denní plánování, rozpočet, balicí seznamy, fotky a mnoho dalšího — vše na jednom místě, na vašem vlastním serveru.',
   'settings.about.madeWith': 'Vytvořeno s',
   'settings.about.madeBy': 'Mauricem a rostoucí open-source komunitou.',
   'settings.username': 'Uživatelské jméno',
@@ -316,7 +314,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': 'Povolte pouze pro důvěryhodnou instanci ve vlastní síti.',
   'settings.airtrail.writeBack': 'Zapisovat změny zpět do AirTrail',
   'settings.airtrail.writeBackHint':
-    'Ve výchozím stavu vypnuto: AirTrail je zdrojem pravdy a TREK z něj pouze čte. Zapněte, chcete-li odesílat úpravy provedené v TREK zpět do AirTrail.',
+    'Ve výchozím stavu vypnuto: AirTrail je zdrojem pravdy a travelfyp z něj pouze čte. Zapněte, chcete-li odesílat úpravy provedené v travelfyp zpět do AirTrail.',
   'settings.airtrail.connected': 'Připojeno',
   'settings.airtrail.notConnected': 'Nepřipojeno',
   'settings.airtrail.toast.saved': 'Připojení k AirTrail uloženo',
@@ -460,6 +458,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'Synchronizace {count}…',
   'settings.offline.banner.failed': 'Synchronizace selhala: {count}',
   'settings.offline.banner.conflicts': 'Konflikty: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

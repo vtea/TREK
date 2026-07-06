@@ -56,5 +56,14 @@ const files: TranslationStrings = {
   'files.confirm.emptyTrash': '永久刪除回收站中的所有檔案？此操作無法撤銷。',
   'files.noteLabel': '備註',
   'files.notePlaceholder': '新增備註...',
+  'files.error.upload': 'Failed to upload file',
+  'files.error.delete': 'Failed to delete file',
+  'files.notFound': 'File not found',
+  'files.notFoundInTrash': 'File not found in trash',
+  'files.noPermissionUpload': 'No permission to upload files',
+  'files.noPermissionEdit': 'No permission to edit files',
+  'files.noPermissionDelete': 'No permission to delete files',
+  'files.linkedItemWrongTrip': 'Linked item does not belong to this trip',
+  'files.unsupportedFileType': 'Unsupported file type: {filename}. Accepted: EML, PDF, PKPass, HTML, TXT',
 };
 export default files;

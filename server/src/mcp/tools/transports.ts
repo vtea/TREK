@@ -61,9 +61,9 @@ function resolveEndpointCoords(endpoints: Endpoint[] | undefined): { endpoints: 
         out.push({ ...base, lat: airport.lat, lng: airport.lng, timezone: e.timezone ?? airport.tz });
         continue;
       }
-      return { error: `Could not resolve airport code "${e.code}". Use search_airports to find a valid IATA code, or supply lat/lng directly.` };
+      return { error: `Airport code could not be resolved: ${e.code}` };
     }
-    return { error: `Endpoint "${e.name}" is missing coordinates. For flights set "code" to the IATA airport code; for other transport types supply lat/lng.` };
+    return { error: `Endpoint "${e.name}" is missing coordinates` };
   }
   return { endpoints: out };
 }

@@ -8,7 +8,7 @@ import { useToast } from '../shared/Toast'
 import { useCollectionStore } from '../../store/collectionStore'
 import { useAuthStore } from '../../store/authStore'
 import { collectionsApi } from '../../api/collections'
-import { getApiErrorMessage } from '../../utils/apiError'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import type { TranslationFn } from '../../types'
 
 interface ShareCollectionModalProps {
@@ -107,7 +107,7 @@ export default function ShareCollectionModal({
       toast.success(t('collections.invite.sent'))
       setSelectedUserId('')
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('collections.invite.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'collections.invite.error'))
     } finally {
       setInviting(false)
     }
@@ -118,7 +118,7 @@ export default function ShareCollectionModal({
     try {
       await setMemberRole(collectionId, userId, role)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setSettingRoleId(null)
     }
@@ -130,7 +130,7 @@ export default function ShareCollectionModal({
     try {
       await cancelInvite(collectionId, userId)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setCancellingId(null)
     }
@@ -142,7 +142,7 @@ export default function ShareCollectionModal({
     try {
       await removeMember(collectionId, userId)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setRemovingId(null)
     }
@@ -155,7 +155,7 @@ export default function ShareCollectionModal({
       toast.success(t('collections.share.left'))
       onAfterLeave()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setLeaving(false)
     }

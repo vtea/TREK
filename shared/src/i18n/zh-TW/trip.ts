@@ -28,7 +28,7 @@ const trip: TranslationStrings = {
   'trip.confirm.deletePlaces': '刪除 {count} 個地點？',
   'trip.toast.placesDeleted': '已刪除 {count} 個地點',
   'trip.invite.linkTitle': '行程邀請連結',
-  'trip.invite.linkHint': '任何擁有 TREK 帳號的人開啟此連結，都會以成員身分加入行程。重新產生可使舊連結失效。',
+  'trip.invite.linkHint': '任何擁有 travelfyp 帳號的人開啟此連結，都會以成員身分加入行程。重新產生可使舊連結失效。',
   'trip.invite.create': '建立邀請連結',
   'trip.invite.regenerate': '重新產生',
   'trip.invite.disable': '停用',
@@ -80,5 +80,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': '轉乘次數',
   'transit.walkLabel': '步行',
   'transit.searchHint': '搜尋實際交通連線，並直接加入當天行程 — 資料由 Transitous 提供。',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

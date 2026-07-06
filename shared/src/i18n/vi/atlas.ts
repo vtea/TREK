@@ -15,6 +15,7 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': 'Thêm vào danh sách nhóm',
   'atlas.addPoi': 'Thêm địa điểm',
   'atlas.searchCountry': 'Tìm kiếm một quốc gia...',
+  'atlas.searchPlace': 'Tìm kiếm quốc gia hoặc thành phố...',
   'atlas.bucketNamePlaceholder': 'Tên (quốc gia, thành phố, địa điểm...)',
   'atlas.month': 'Tháng',
   'atlas.year': 'Năm',
@@ -54,5 +55,6 @@ const atlas: TranslationStrings = {
   'atlas.tripPlural': 'Chuyến đi',
   'atlas.placeVisited': 'Nơi đã ghé thăm',
   'atlas.placesVisited': 'Địa điểm đã ghé thăm',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

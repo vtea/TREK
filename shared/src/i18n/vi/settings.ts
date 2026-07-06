@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': 'Cài đặt',
   'settings.subtitle': 'Định cấu hình cài đặt cá nhân của bạn',
   'settings.tabs.display': 'Hiển thị',
@@ -18,7 +27,7 @@ const settings: TranslationStrings = {
   'settings.mapHint': 'Mẫu URL cho ô bản đồ',
   'settings.mapProvider': 'Nhà cung cấp bản đồ',
   'settings.mapProviderHint':
-    'Ảnh hưởng tới Công cụ lập kế hoạch chuyến đi và bản đồ hành trình. Atlas luôn sử dụng Leaflet.',
+    'Ảnh hưởng tới bản đồ Trip Planner, Journey và Atlas.',
   'settings.mapLeafletSubtitle': '2D cổ điển, bất kỳ ô raster nào',
   'settings.mapMapboxSubtitle': 'Gạch vector, tòa nhà 3D và địa hình',
   'settings.mapMapLibreSubtitle': 'OpenFreeMap gạch vector, không có mã thông báo',
@@ -209,19 +218,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': 'Yêu cầu tính năng',
   'settings.about.featureRequestHint': 'Đề xuất tính năng mới',
   'settings.about.wikiHint': 'Tài liệu & hướng dẫn',
-  'settings.about.supporters.badge': 'Người ủng hộ hàng tháng',
-  'settings.about.supporters.title': 'Bạn đồng hành cho TREK',
-  'settings.about.supporters.subtitle':
-    'Trong khi bạn đang lên kế hoạch cho lộ trình tiếp theo của mình, những người này đang giúp lập kế hoạch cho tương lai của TREK. Đóng góp hàng tháng của họ được đổ thẳng vào hoạt động phát triển và số giờ thực tế được sử dụng — vì vậy TREK vẫn là Nguồn mở.',
-  'settings.about.supporters.since': 'ủng hộ kể từ {date}',
-  'settings.about.supporters.tierEmpty': 'Hãy là người đầu tiên',
-  'settings.about.supporter.tier.noReturnTicket': 'Không có vé khứ hồi',
-  'settings.about.supporter.tier.lostLuggageVip': 'Hành Lý Thất Lạc VIP',
-  'settings.about.supporter.tier.businessClassDreamer': 'Người mơ mộng hạng thương gia',
-  'settings.about.supporter.tier.budgetTraveller': 'Khách du lịch tiết kiệm',
-  'settings.about.supporter.tier.hostelBunkmate': 'Nhà nghỉ bạn cùng phòng',
   'settings.about.description':
-    'TREK là công cụ lập kế hoạch du lịch tự lưu trữ giúp bạn tổ chức các chuyến đi của mình từ ý tưởng đầu tiên đến kỷ niệm cuối cùng. Lập kế hoạch trong ngày, ngân sách, danh sách đóng gói, ảnh và nhiều nội dung khác — tất cả đều ở cùng một nơi, trên máy chủ của riêng bạn.',
+    'travelfyp là công cụ lập kế hoạch du lịch tự lưu trữ giúp bạn tổ chức các chuyến đi của mình từ ý tưởng đầu tiên đến kỷ niệm cuối cùng. Lập kế hoạch trong ngày, ngân sách, danh sách đóng gói, ảnh và nhiều nội dung khác — tất cả đều ở cùng một nơi, trên máy chủ của riêng bạn.',
   'settings.about.madeWith': 'Được làm bằng',
   'settings.about.madeBy': 'của Maurice và cộng đồng nguồn mở đang phát triển.',
   'settings.username': 'Tên người dùng',
@@ -324,7 +322,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': 'Chỉ kích hoạt cho một phiên bản đáng tin cậy trên mạng của riêng bạn.',
   'settings.airtrail.writeBack': 'Viết các thay đổi trở lại AirTrail',
   'settings.airtrail.writeBackHint':
-    'Tắt theo mặc định: AirTrail là nguồn sự thật và TREK chỉ đọc từ đó. Bật để đẩy các chỉnh sửa được thực hiện trong TREK trở lại AirTrail.',
+    'Tắt theo mặc định: AirTrail là nguồn sự thật và travelfyp chỉ đọc từ đó. Bật để đẩy các chỉnh sửa được thực hiện trong travelfyp trở lại AirTrail.',
   'settings.airtrail.connected': 'Đã kết nối',
   'settings.airtrail.notConnected': 'Không được kết nối',
   'settings.airtrail.toast.saved': 'AirTrail đã lưu kết nối',
@@ -469,6 +467,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': 'Đang đồng bộ hóa {count}…',
   'settings.offline.banner.failed': 'Đồng bộ hóa không thành công: {count}',
   'settings.offline.banner.conflicts': 'Xung đột: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

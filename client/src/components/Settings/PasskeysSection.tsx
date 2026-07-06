@@ -4,7 +4,7 @@ import { startRegistration } from '@simplewebauthn/browser'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
 import { authApi, type PasskeyCredential } from '../../api/client'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 
 /** Parse a SQLite UTC timestamp ("YYYY-MM-DD HH:MM:SS") into a local date string. */
 function fmtDate(ts: string | null): string | null {
@@ -75,7 +75,7 @@ export default function PasskeysSection({ demoMode }: { demoMode?: boolean }): R
       refresh()
     } catch (err: unknown) {
       if (isWebauthnAbort(err)) toast.error(t('settings.passkey.cancelled'))
-      else toast.error(getApiErrorMessage(err, t('settings.passkey.addError')))
+      else toast.error(getTranslatedApiErrorMessage(t, err, 'settings.passkey.addError'))
     } finally {
       setBusy(false)
     }
@@ -89,7 +89,7 @@ export default function PasskeysSection({ demoMode }: { demoMode?: boolean }): R
       setRenamingId(null)
       refresh()
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }
 
@@ -102,7 +102,7 @@ export default function PasskeysSection({ demoMode }: { demoMode?: boolean }): R
       setDeletingId(null); setDeletePwd('')
       refresh()
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setBusy(false)
     }

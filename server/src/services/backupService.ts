@@ -239,7 +239,7 @@ export async function restoreFromZip(zipPath: string): Promise<RestoreResult> {
     const directory = await unzipper.Open.file(zipPath);
     const claimedSize = directory.files.reduce((sum, f) => sum + (f.uncompressedSize || 0), 0);
     if (claimedSize > MAX_BACKUP_DECOMPRESSED_SIZE) {
-      return { success: false, error: 'Backup exceeds the maximum decompressed size.', status: 400 };
+      return { success: false, error: 'backup.exceedsMaxSize', status: 400 };
     }
 
     await fs.createReadStream(zipPath)
@@ -249,7 +249,7 @@ export async function restoreFromZip(zipPath: string): Promise<RestoreResult> {
     const extractedDb = path.join(extractDir, 'travel.db');
     if (!fs.existsSync(extractedDb)) {
       fs.rmSync(extractDir, { recursive: true, force: true });
-      return { success: false, error: 'Invalid backup: travel.db not found', status: 400 };
+      return { success: false, error: 'backup.invalidNoDb', status: 400 };
     }
 
     let uploadedDb: InstanceType<typeof Database> | null = null;
@@ -259,7 +259,7 @@ export async function restoreFromZip(zipPath: string): Promise<RestoreResult> {
       const integrityResult = uploadedDb.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
       if (integrityResult.integrity_check !== 'ok') {
         fs.rmSync(extractDir, { recursive: true, force: true });
-        return { success: false, error: `Uploaded database failed integrity check: ${integrityResult.integrity_check}`, status: 400 };
+        return { success: false, error: 'backup.integrityCheckFailed', status: 400 };
       }
 
       const requiredTables = ['users', 'trips', 'trip_members', 'places', 'days'];
@@ -270,12 +270,12 @@ export async function restoreFromZip(zipPath: string): Promise<RestoreResult> {
       for (const table of requiredTables) {
         if (!tableNames.has(table)) {
           fs.rmSync(extractDir, { recursive: true, force: true });
-          return { success: false, error: `Uploaded database is missing required table: ${table}. This does not appear to be a TREK backup.`, status: 400 };
+          return { success: false, error: 'backup.missingRequiredTable', status: 400 };
         }
       }
     } catch (err) {
       fs.rmSync(extractDir, { recursive: true, force: true });
-      return { success: false, error: 'Uploaded file is not a valid SQLite database', status: 400 };
+      return { success: false, error: 'backup.invalidNotSqlite', status: 400 };
     } finally {
       uploadedDb?.close();
     }
@@ -338,7 +338,7 @@ export async function restoreFromZip(zipPath: string): Promise<RestoreResult> {
     fs.rmSync(extractDir, { recursive: true, force: true });
     if (reinitFailed) {
       console.error('Restore: database reopen failed after file swap:', reinitFailed);
-      return { success: false, error: 'Backup files were restored but the database connection could not be reopened. Restart the server to finish the restore.', status: 500 };
+      return { success: false, error: 'backup.reopenDbFailed', status: 500 };
     }
     return { success: true };
   } catch (err: unknown) {

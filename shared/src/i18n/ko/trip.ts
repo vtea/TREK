@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count}개 장소가 삭제되었습니다',
   'trip.invite.linkTitle': '여행 초대 링크',
   'trip.invite.linkHint':
-    'TREK 계정이 있는 사람이 이 링크를 열면 여행에 멤버로 참여합니다. 기존 링크를 무효화하려면 다시 생성하세요.',
+    'travelfyp 계정이 있는 사람이 이 링크를 열면 여행에 멤버로 참여합니다. 기존 링크를 무효화하려면 다시 생성하세요.',
   'trip.invite.create': '초대 링크 만들기',
   'trip.invite.regenerate': '다시 생성',
   'trip.invite.disable': '비활성화',
@@ -81,5 +81,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': '환승',
   'transit.walkLabel': '도보',
   'transit.searchHint': '실제 연결편을 검색하고 바로 일정에 추가하세요 — 데이터 제공: Transitous.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

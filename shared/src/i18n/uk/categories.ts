@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': 'Помилка збереження',
   'categories.toast.deleted': 'Категорію видалено',
   'categories.toast.deleteError': 'Помилка видалення',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

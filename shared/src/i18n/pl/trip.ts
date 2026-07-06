@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.loadingPhotos': 'Ładowanie zdjęć...',
   'trip.invite.linkTitle': 'Link zaproszenia do podróży',
   'trip.invite.linkHint':
-    'Każda osoba z kontem TREK, która otworzy ten link, dołączy do podróży jako członek. Wygeneruj ponownie, aby unieważnić stary link.',
+    'Każda osoba z kontem travelfyp, która otworzy ten link, dołączy do podróży jako członek. Wygeneruj ponownie, aby unieważnić stary link.',
   'trip.invite.create': 'Utwórz link zaproszenia',
   'trip.invite.regenerate': 'Wygeneruj ponownie',
   'trip.invite.disable': 'Wyłącz',
@@ -81,5 +81,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': 'Przesiadki',
   'transit.walkLabel': 'Pieszo',
   'transit.searchHint': 'Wyszukaj prawdziwe połączenia i dodaj je od razu do dnia — dane z Transitous.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

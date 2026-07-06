@@ -86,22 +86,22 @@ export function createUser(data: { username: string; email: string; password: st
   const password = data.password?.trim();
 
   if (!username || !email || !password) {
-    return { error: 'Username, email and password are required', status: 400 };
+    return { error: 'auth.registrationFieldsRequired', status: 400 };
   }
 
   const pwCheck = validatePassword(password);
   if (!pwCheck.ok) return { error: pwCheck.reason, status: 400 };
 
   if (data.role && !['user', 'admin'].includes(data.role)) {
-    return { error: 'Invalid role', status: 400 };
+    return { error: 'auth.invalidRole', status: 400 };
   }
 
   // Guests (#1362) live in a reserved synthetic namespace; never let one block a real account.
   const existingUsername = db.prepare('SELECT id FROM users WHERE username = ? AND COALESCE(is_guest, 0) = 0').get(username);
-  if (existingUsername) return { error: 'Username already taken', status: 409 };
+  if (existingUsername) return { error: 'auth.usernameTaken', status: 409 };
 
   const existingEmail = db.prepare('SELECT id FROM users WHERE email = ? AND COALESCE(is_guest, 0) = 0').get(email);
-  if (existingEmail) return { error: 'Email already taken', status: 409 };
+  if (existingEmail) return { error: 'auth.emailTaken', status: 409 };
 
   const passwordHash = bcrypt.hashSync(password, BCRYPT_COST);
 
@@ -126,19 +126,19 @@ export function updateUser(id: string, data: { username?: string; email?: string
   const { role, password } = data;
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as User | undefined;
 
-  if (!user) return { error: 'User not found', status: 404 };
+  if (!user) return { error: 'auth.userNotFound', status: 404 };
 
   if (role && !['user', 'admin'].includes(role)) {
-    return { error: 'Invalid role', status: 400 };
+    return { error: 'auth.invalidRole', status: 400 };
   }
 
   if (username && username !== user.username) {
     const conflict = db.prepare('SELECT id FROM users WHERE username = ? AND id != ? AND COALESCE(is_guest, 0) = 0').get(username, id);
-    if (conflict) return { error: 'Username already taken', status: 409 };
+    if (conflict) return { error: 'auth.usernameTaken', status: 409 };
   }
   if (email && email !== user.email) {
     const conflict = db.prepare('SELECT id FROM users WHERE email = ? AND id != ? AND COALESCE(is_guest, 0) = 0').get(email, id);
-    if (conflict) return { error: 'Email already taken', status: 409 };
+    if (conflict) return { error: 'auth.emailTaken', status: 409 };
   }
 
   if (password) {
@@ -153,7 +153,7 @@ export function updateUser(id: string, data: { username?: string; email?: string
     const current = db.prepare('SELECT role FROM users WHERE id = ?').get(id) as { role?: string } | undefined;
     if (current?.role === 'admin') {
       const adminCount = (db.prepare("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").get() as { count: number }).count;
-      if (adminCount <= 1) return { error: 'Cannot remove the last admin', status: 400 };
+      if (adminCount <= 1) return { error: 'auth.cannotRemoveLastAdmin', status: 400 };
     }
   }
 
@@ -186,11 +186,11 @@ export function updateUser(id: string, data: { username?: string; email?: string
 
 export function deleteUser(id: string, currentUserId: number) {
   if (parseInt(id) === currentUserId) {
-    return { error: 'Cannot delete own account', status: 400 };
+    return { error: 'auth.cannotDeleteOwnAccount', status: 400 };
   }
 
   const userToDel = db.prepare('SELECT id, email FROM users WHERE id = ?').get(id) as { id: number; email: string } | undefined;
-  if (!userToDel) return { error: 'User not found', status: 404 };
+  if (!userToDel) return { error: 'auth.userNotFound', status: 404 };
 
   deleteUserCompletely(userToDel.id);
   return { email: userToDel.email };
@@ -294,7 +294,7 @@ export function updateOidcSettings(data: {
 }): { error?: string; status?: number; success?: boolean } {
   // Lockout prevention: can't remove OIDC config when password login is disabled
   if ((data.issuer === '' || data.client_id === '') && !resolveAuthToggles().password_login) {
-    return { error: 'Cannot remove SSO configuration while password login is disabled. Enable password login first.', status: 400 };
+    return { error: 'auth.ssoRemoveRequiresPassword', status: 400 };
   }
 
   const set = (key: string, val: string) => db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)").run(key, val || '');
@@ -310,7 +310,7 @@ export function updateOidcSettings(data: {
 
 export function saveDemoBaseline(): { error?: string; status?: number; message?: string } {
   if (process.env.DEMO_MODE?.toLowerCase() !== 'true') {
-    return { error: 'Not found', status: 404 };
+    return { error: 'auth.notFound', status: 404 };
   }
   try {
     const { saveBaseline } = require('../demo/demo-reset');
@@ -318,7 +318,7 @@ export function saveDemoBaseline(): { error?: string; status?: number; message?:
     return { message: 'Demo baseline saved. Hourly resets will restore to this state.' };
   } catch (err: unknown) {
     console.error(err);
-    return { error: 'Failed to save baseline', status: 500 };
+    return { error: 'admin.baselineSaveFailed', status: 500 };
   }
 }
 
@@ -481,7 +481,7 @@ export function createInvite(createdBy: number, data: { max_uses?: string | numb
 
 export function deleteInvite(id: string) {
   const invite = db.prepare('SELECT id FROM invite_tokens WHERE id = ?').get(id);
-  if (!invite) return { error: 'Invite not found', status: 404 };
+  if (!invite) return { error: 'admin.inviteNotFound', status: 404 };
   db.prepare('DELETE FROM invite_tokens WHERE id = ?').run(id);
   return {};
 }
@@ -536,10 +536,10 @@ export function updatePlacesDetails(enabled: boolean) {
 
 // ── Collab Features ───────────────────────────────────────────────────────
 
-const COLLAB_FEATURE_KEYS = ['collab_chat_enabled', 'collab_notes_enabled', 'collab_polls_enabled', 'collab_whatsnext_enabled'] as const;
+const COLLAB_FEATURE_KEYS = ['collab_chat_enabled', 'collab_notes_enabled', 'collab_polls_enabled', 'collab_whatsnext_enabled', 'collab_ai_enabled'] as const;
 
 export function getCollabFeatures() {
-  const rows = db.prepare("SELECT key, value FROM app_settings WHERE key IN ('collab_chat_enabled', 'collab_notes_enabled', 'collab_polls_enabled', 'collab_whatsnext_enabled')").all() as { key: string; value: string }[];
+  const rows = db.prepare("SELECT key, value FROM app_settings WHERE key IN ('collab_chat_enabled', 'collab_notes_enabled', 'collab_polls_enabled', 'collab_whatsnext_enabled', 'collab_ai_enabled')").all() as { key: string; value: string }[];
   const map: Record<string, string> = {};
   for (const r of rows) map[r.key] = r.value;
   return {
@@ -547,11 +547,24 @@ export function getCollabFeatures() {
     notes: map['collab_notes_enabled'] !== 'false',
     polls: map['collab_polls_enabled'] !== 'false',
     whatsnext: map['collab_whatsnext_enabled'] !== 'false',
+    ai: map['collab_ai_enabled'] !== 'false',
   };
 }
 
-export function updateCollabFeatures(features: { chat?: boolean; notes?: boolean; polls?: boolean; whatsnext?: boolean }) {
-  const mapping: Record<string, string> = { chat: 'collab_chat_enabled', notes: 'collab_notes_enabled', polls: 'collab_polls_enabled', whatsnext: 'collab_whatsnext_enabled' };
+export function isCollabAiEnabled(): boolean {
+  return isAddonEnabled(ADDON_IDS.COLLAB)
+    && isAddonEnabled(ADDON_IDS.LLM_PARSING)
+    && getCollabFeatures().ai;
+}
+
+export function updateCollabFeatures(features: { chat?: boolean; notes?: boolean; polls?: boolean; whatsnext?: boolean; ai?: boolean }) {
+  const mapping: Record<string, string> = {
+    chat: 'collab_chat_enabled',
+    notes: 'collab_notes_enabled',
+    polls: 'collab_polls_enabled',
+    whatsnext: 'collab_whatsnext_enabled',
+    ai: 'collab_ai_enabled',
+  };
   const before = getCollabFeatures();
   const stmt = db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)");
   for (const [feat, key] of Object.entries(mapping)) {
@@ -580,7 +593,7 @@ export function listPackingTemplates() {
 
 export function getPackingTemplate(id: string) {
   const template = db.prepare('SELECT * FROM packing_templates WHERE id = ?').get(id);
-  if (!template) return { error: 'Template not found', status: 404 };
+  if (!template) return { error: 'admin.templateNotFound', status: 404 };
   const categories = db.prepare('SELECT * FROM packing_template_categories WHERE template_id = ? ORDER BY sort_order, id').all(id) as any[];
   const items = db.prepare(`
     SELECT ti.* FROM packing_template_items ti
@@ -591,7 +604,7 @@ export function getPackingTemplate(id: string) {
 }
 
 export function createPackingTemplate(name: string, createdBy: number) {
-  if (!name?.trim()) return { error: 'Name is required', status: 400 };
+  if (!name?.trim()) return { error: 'common.nameRequired', status: 400 };
   const result = db.prepare('INSERT INTO packing_templates (name, created_by) VALUES (?, ?)').run(name.trim(), createdBy);
   const template = db.prepare('SELECT * FROM packing_templates WHERE id = ?').get(result.lastInsertRowid);
   return { template };
@@ -599,14 +612,14 @@ export function createPackingTemplate(name: string, createdBy: number) {
 
 export function updatePackingTemplate(id: string, data: { name?: string }) {
   const template = db.prepare('SELECT * FROM packing_templates WHERE id = ?').get(id);
-  if (!template) return { error: 'Template not found', status: 404 };
+  if (!template) return { error: 'admin.templateNotFound', status: 404 };
   if (data.name?.trim()) db.prepare('UPDATE packing_templates SET name = ? WHERE id = ?').run(data.name.trim(), id);
   return { template: db.prepare('SELECT * FROM packing_templates WHERE id = ?').get(id) };
 }
 
 export function deletePackingTemplate(id: string) {
   const template = db.prepare('SELECT * FROM packing_templates WHERE id = ?').get(id) as { name?: string } | undefined;
-  if (!template) return { error: 'Template not found', status: 404 };
+  if (!template) return { error: 'admin.templateNotFound', status: 404 };
   db.prepare('DELETE FROM packing_templates WHERE id = ?').run(id);
   return { name: template.name };
 }
@@ -614,9 +627,9 @@ export function deletePackingTemplate(id: string) {
 // Template categories
 
 export function createTemplateCategory(templateId: string, name: string) {
-  if (!name?.trim()) return { error: 'Category name is required', status: 400 };
+  if (!name?.trim()) return { error: 'admin.categoryNameRequired', status: 400 };
   const template = db.prepare('SELECT * FROM packing_templates WHERE id = ?').get(templateId);
-  if (!template) return { error: 'Template not found', status: 404 };
+  if (!template) return { error: 'admin.templateNotFound', status: 404 };
   const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM packing_template_categories WHERE template_id = ?').get(templateId) as { max: number | null };
   const result = db.prepare('INSERT INTO packing_template_categories (template_id, name, sort_order) VALUES (?, ?, ?)').run(templateId, name.trim(), (maxOrder.max ?? -1) + 1);
   return { category: db.prepare('SELECT * FROM packing_template_categories WHERE id = ?').get(result.lastInsertRowid) };
@@ -624,14 +637,14 @@ export function createTemplateCategory(templateId: string, name: string) {
 
 export function updateTemplateCategory(templateId: string, catId: string, data: { name?: string }) {
   const cat = db.prepare('SELECT * FROM packing_template_categories WHERE id = ? AND template_id = ?').get(catId, templateId);
-  if (!cat) return { error: 'Category not found', status: 404 };
+  if (!cat) return { error: 'admin.categoryNotFound', status: 404 };
   if (data.name?.trim()) db.prepare('UPDATE packing_template_categories SET name = ? WHERE id = ?').run(data.name.trim(), catId);
   return { category: db.prepare('SELECT * FROM packing_template_categories WHERE id = ?').get(catId) };
 }
 
 export function deleteTemplateCategory(templateId: string, catId: string) {
   const cat = db.prepare('SELECT * FROM packing_template_categories WHERE id = ? AND template_id = ?').get(catId, templateId);
-  if (!cat) return { error: 'Category not found', status: 404 };
+  if (!cat) return { error: 'admin.categoryNotFound', status: 404 };
   db.prepare('DELETE FROM packing_template_categories WHERE id = ?').run(catId);
   return {};
 }
@@ -639,9 +652,9 @@ export function deleteTemplateCategory(templateId: string, catId: string) {
 // Template items
 
 export function createTemplateItem(templateId: string, catId: string, name: string) {
-  if (!name?.trim()) return { error: 'Item name is required', status: 400 };
+  if (!name?.trim()) return { error: 'admin.itemNameRequired', status: 400 };
   const cat = db.prepare('SELECT * FROM packing_template_categories WHERE id = ? AND template_id = ?').get(catId, templateId);
-  if (!cat) return { error: 'Category not found', status: 404 };
+  if (!cat) return { error: 'admin.categoryNotFound', status: 404 };
   const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM packing_template_items WHERE category_id = ?').get(catId) as { max: number | null };
   const result = db.prepare('INSERT INTO packing_template_items (category_id, name, sort_order) VALUES (?, ?, ?)').run(catId, name.trim(), (maxOrder.max ?? -1) + 1);
   return { item: db.prepare('SELECT * FROM packing_template_items WHERE id = ?').get(result.lastInsertRowid) };
@@ -649,14 +662,14 @@ export function createTemplateItem(templateId: string, catId: string, name: stri
 
 export function updateTemplateItem(itemId: string, data: { name?: string }) {
   const item = db.prepare('SELECT * FROM packing_template_items WHERE id = ?').get(itemId);
-  if (!item) return { error: 'Item not found', status: 404 };
+  if (!item) return { error: 'admin.itemNotFound', status: 404 };
   if (data.name?.trim()) db.prepare('UPDATE packing_template_items SET name = ? WHERE id = ?').run(data.name.trim(), itemId);
   return { item: db.prepare('SELECT * FROM packing_template_items WHERE id = ?').get(itemId) };
 }
 
 export function deleteTemplateItem(itemId: string) {
   const item = db.prepare('SELECT * FROM packing_template_items WHERE id = ?').get(itemId);
-  if (!item) return { error: 'Item not found', status: 404 };
+  if (!item) return { error: 'admin.itemNotFound', status: 404 };
   db.prepare('DELETE FROM packing_template_items WHERE id = ?').run(itemId);
   return {};
 }
@@ -733,7 +746,7 @@ export function listAddons() {
 export function updateAddon(id: string, data: { enabled?: boolean; config?: Record<string, unknown> }) {
   const addon = db.prepare('SELECT * FROM addons WHERE id = ?').get(id) as Addon | undefined;
   const provider = db.prepare('SELECT * FROM photo_providers WHERE id = ?').get(id) as { id: string; name: string; description?: string | null; icon: string; enabled: number; sort_order: number } | undefined;
-  if (!addon && !provider) return { error: 'Addon not found', status: 404 };
+  if (!addon && !provider) return { error: 'admin.addonNotFound', status: 404 };
 
   if (addon) {
     if (data.enabled !== undefined) db.prepare('UPDATE addons SET enabled = ? WHERE id = ?').run(data.enabled ? 1 : 0, id);
@@ -802,7 +815,7 @@ export function listMcpTokens() {
 
 export function deleteMcpToken(id: string) {
   const token = db.prepare('SELECT id, user_id FROM mcp_tokens WHERE id = ?').get(id) as { id: number; user_id: number } | undefined;
-  if (!token) return { error: 'Token not found', status: 404 };
+  if (!token) return { error: 'auth.tokenNotFound', status: 404 };
   db.prepare('DELETE FROM mcp_tokens WHERE id = ?').run(id);
   revokeUserSessions(token.user_id);
   return {};
@@ -826,7 +839,7 @@ export function listOAuthSessions() {
 
 export function revokeOAuthSession(id: string) {
   const row = db.prepare('SELECT id, user_id, client_id FROM oauth_tokens WHERE id = ?').get(id) as { id: number; user_id: number; client_id: string } | undefined;
-  if (!row) return { error: 'Session not found', status: 404 };
+  if (!row) return { error: 'auth.sessionNotFound', status: 404 };
   db.prepare('UPDATE oauth_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
   revokeUserSessionsForClient(row.user_id, row.client_id);
   return {};
@@ -842,7 +855,7 @@ export function rotateJwtSecret(): { error?: string; status?: number } {
     if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(secretFile, newSecret, { mode: 0o600 });
   } catch (err: unknown) {
-    return { error: 'Failed to persist new JWT secret to disk', status: 500 };
+    return { error: 'admin.jwtSecretPersistFailed', status: 500 };
   }
   updateJwtSecret(newSecret);
   return {};

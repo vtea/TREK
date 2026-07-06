@@ -115,9 +115,9 @@ export function createAuthCode(token: string): string {
 
 export function consumeAuthCode(code: string): { token: string } | { error: string } {
   const entry = authCodes.get(code);
-  if (!entry) return { error: 'Invalid or expired code' };
+  if (!entry) return { error: 'common.invalidOrExpiredCode' };
   authCodes.delete(code);
-  if (Date.now() - entry.created > AUTH_CODE_TTL) return { error: 'Code expired' };
+  if (Date.now() - entry.created > AUTH_CODE_TTL) return { error: 'auth.codeExpired' };
   return { token: entry.token };
 }
 
@@ -341,14 +341,14 @@ export async function verifyIdToken(
     claims = typeof verified === 'string' ? {} : (verified as Record<string, unknown>);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'verify_failed';
-    return { ok: false, error: `signature_or_claim_mismatch: ${msg}` };
+    return { ok: false, error: 'oauth.signatureMismatchDetail' };
   }
 
   // Normalize trailing slash before issuer comparison — some IdPs (e.g. Authentik)
   // include a trailing slash in the id_token iss claim.
   const tokenIssuer = typeof claims['iss'] === 'string' ? claims['iss'].replace(/\/+$/, '') : '';
   if (tokenIssuer !== expectedIssuer) {
-    return { ok: false, error: `signature_or_claim_mismatch: jwt issuer invalid. expected: ${expectedIssuer}` };
+    return { ok: false, error: 'oauth.jwtIssuerInvalid' };
   }
 
   return { ok: true, claims };
@@ -393,7 +393,7 @@ export function findOrCreateUser(
     if (!user.oidc_sub) {
       const emailVerified = userInfo.email_verified === true || userInfo.email_verified === 'true';
       if (!emailVerified) {
-        return { error: 'email_not_verified' };
+        return { error: 'auth.emailNotVerified' };
       }
       db.prepare('UPDATE users SET oidc_sub = ?, oidc_issuer = ? WHERE id = ?').run(sub, config.issuer, user.id);
     }
@@ -444,7 +444,7 @@ export function findOrCreateUser(
   if (!isFirstUser && !validInvite) {
     const { oidc_registration } = resolveAuthToggles();
     if (!oidc_registration) {
-      return { error: 'registration_disabled' };
+      return { error: 'auth.registrationDisabled' };
     }
   }
 
@@ -490,7 +490,7 @@ export function findOrCreateUser(
   } catch (err) {
     if (err === inviteRaceError) {
       console.warn(`[OIDC] Invite token ${inviteToken?.slice(0, 8)}... exhausted — concurrent callback won the last slot`);
-      return { error: 'registration_disabled' };
+      return { error: 'auth.registrationDisabled' };
     }
     throw err;
   }

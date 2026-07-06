@@ -169,3 +169,18 @@ export function useGeolocation(): UseGeolocationReturn {
 
   return { position, mode, error, cycleMode, setMode }
 }
+
+/** One-shot geolocation for country-level initial map fit (Atlas). */
+export function getCurrentPositionOnce(): Promise<{ lat: number; lng: number } | null> {
+  return new Promise(resolve => {
+    if (!('geolocation' in navigator)) {
+      resolve(null)
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600_000 },
+    )
+  })
+}

@@ -4,8 +4,6 @@ import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { BudgetItem, BudgetItemMember } from '../../types'
 import type { BudgetCreateItemRequest, BudgetUpdateItemRequest } from '@trek/shared'
-import { getApiErrorMessage } from '../../types'
-import { notify } from '../notify'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -37,7 +35,7 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
       set(state => ({ budgetItems: [...state.budgetItems, result.item] }))
       return result.item
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error adding budget item'))
+      throw err
     }
   },
 
@@ -52,7 +50,7 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
       }
       return result.item
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating budget item'))
+      throw err
     }
   },
 
@@ -63,7 +61,7 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
       await budgetApi.delete(tripId, id)
     } catch (err: unknown) {
       set({ budgetItems: prev })
-      throw new Error(getApiErrorMessage(err, 'Error deleting budget item'))
+      throw err
     }
   },
 
@@ -82,9 +80,6 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
     set(state => ({
       budgetItems: state.budgetItems.map(item =>
         item.id === itemId
-          // The server persists `paid` as 0/1; the optimistic update stores the
-          // boolean toggle value (truthy-compatible) — narrow it to the member's
-          // numeric type without changing the stored runtime value.
           ? { ...item, members: (item.members || []).map(m => m.user_id === userId ? { ...m, paid: paid as unknown as number } : m) }
           : item
       )
@@ -92,30 +87,25 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
   },
 
   reorderBudgetItems: async (tripId, orderedIds) => {
-    // Optimistic: reorder locally
     set(state => {
       const byId = new Map(state.budgetItems.map(i => [i.id, i]))
       const reordered = orderedIds.map((id, idx): BudgetItem | null => {
         const item = byId.get(id)
         return item ? { ...item, sort_order: idx } : null
       }).filter((i): i is BudgetItem => i !== null)
-      // Keep items not in orderedIds at the end
       const remaining = state.budgetItems.filter(i => !orderedIds.includes(i.id))
       return { budgetItems: [...reordered, ...remaining] }
     })
     try {
       await budgetApi.reorderItems(tripId, orderedIds)
     } catch (err: unknown) {
-      // Reload on failure to restore the server's ordering, and tell the user
-      // their reorder didn't stick (the caller fires this without awaiting).
       const data = await budgetApi.list(tripId)
       set({ budgetItems: data.items })
-      notify(getApiErrorMessage(err, 'Error reordering budget items'), 'error')
+      throw err
     }
   },
 
   reorderBudgetCategories: async (tripId, orderedCategories) => {
-    // Optimistic: reorder items by new category order (Map preserves insertion order for numeric keys)
     set(state => {
       const grouped = new Map<string, BudgetItem[]>()
       for (const item of state.budgetItems) {
@@ -136,11 +126,9 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
     try {
       await budgetApi.reorderCategories(tripId, orderedCategories)
     } catch (err: unknown) {
-      // Reload on failure to restore the server's ordering, and tell the user
-      // their reorder didn't stick (the caller fires this without awaiting).
       const data = await budgetApi.list(tripId)
       set({ budgetItems: data.items })
-      notify(getApiErrorMessage(err, 'Error reordering budget items'), 'error')
+      throw err
     }
   },
 })

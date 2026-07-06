@@ -26,7 +26,7 @@ const MASKED = '••••••••';
  *
  * Byte-identical to the legacy Express route (server/src/routes/notifications.ts):
  * same auth, the same inline admin gate on /test-smtp (note: it returns
- * { error: 'Admin only' }, NOT the AdminGuard's wording), the same webhook/ntfy
+ * { error: 'auth.adminAccessRequired' }, NOT the AdminGuard's wording), the same webhook/ntfy
  * fallback resolution, the same id parsing + 400/404 bodies, and the same status
  * codes. POSTs that answer with res.json stay 200 (Nest would default to 201).
  * The static /in-app/read-all and /in-app/all routes are declared before the
@@ -52,7 +52,7 @@ export class NotificationsController {
   @HttpCode(200)
   async testSmtp(@CurrentUser() user: User, @Body('email') email?: string): Promise<ChannelTestResult> {
     if (user.role !== 'admin') {
-      throw new HttpException({ error: 'Admin only' }, 403);
+      throw new HttpException({ error: 'auth.adminAccessRequired' }, 403);
     }
     return this.notifications.testSmtp(email || user.email);
   }
@@ -65,16 +65,16 @@ export class NotificationsController {
       url = this.notifications.userWebhookUrl(user.id);
       if (!url && user.role === 'admin') url = this.notifications.adminWebhookUrl();
       if (!url) {
-        throw new HttpException({ error: 'No webhook URL configured' }, 400);
+        throw new HttpException({ error: 'notifications.noWebhookConfigured' }, 400);
       }
     }
     if (typeof url !== 'string') {
-      throw new HttpException({ error: 'url must be a string' }, 400);
+      throw new HttpException({ error: 'common.urlMustBeString' }, 400);
     }
     try {
       new URL(url);
     } catch {
-      throw new HttpException({ error: 'Invalid URL' }, 400);
+      throw new HttpException({ error: 'common.invalidUrl' }, 400);
     }
     return this.notifications.testWebhook(url);
   }
@@ -98,7 +98,7 @@ export class NotificationsController {
       : (userCfg?.token ?? adminCfg.token ?? null);
 
     if (!resolvedTopic) {
-      throw new HttpException({ error: 'No ntfy topic configured' }, 400);
+      throw new HttpException({ error: 'notifications.noNtfyTopicConfigured' }, 400);
     }
     return this.notifications.testNtfy({ topic: resolvedTopic, server: resolvedServer ?? null, token: resolvedToken });
   }
@@ -136,7 +136,7 @@ export class NotificationsController {
   markRead(@CurrentUser() user: User, @Param('id') idParam: string): { success: boolean } {
     const id = this.parseId(idParam);
     if (!this.notifications.markRead(id, user.id)) {
-      throw new HttpException({ error: 'Not found' }, 404);
+      throw new HttpException({ error: 'common.notFound' }, 404);
     }
     return { success: true };
   }
@@ -145,7 +145,7 @@ export class NotificationsController {
   markUnread(@CurrentUser() user: User, @Param('id') idParam: string): { success: boolean } {
     const id = this.parseId(idParam);
     if (!this.notifications.markUnread(id, user.id)) {
-      throw new HttpException({ error: 'Not found' }, 404);
+      throw new HttpException({ error: 'common.notFound' }, 404);
     }
     return { success: true };
   }
@@ -154,7 +154,7 @@ export class NotificationsController {
   deleteOne(@CurrentUser() user: User, @Param('id') idParam: string): { success: boolean } {
     const id = this.parseId(idParam);
     if (!this.notifications.deleteOne(id, user.id)) {
-      throw new HttpException({ error: 'Not found' }, 404);
+      throw new HttpException({ error: 'common.notFound' }, 404);
     }
     return { success: true };
   }
@@ -168,7 +168,7 @@ export class NotificationsController {
   ): Promise<{ success: boolean; notification: unknown }> {
     const id = this.parseId(idParam);
     if (response !== 'positive' && response !== 'negative') {
-      throw new HttpException({ error: 'response must be "positive" or "negative"' }, 400);
+      throw new HttpException({ error: 'notifications.responseMustBePositiveOrNegative' }, 400);
     }
     const result = await this.notifications.respond(id, user.id, response);
     if (!result.success) {
@@ -181,7 +181,7 @@ export class NotificationsController {
   private parseId(idParam: string): number {
     const id = parseInt(idParam);
     if (isNaN(id)) {
-      throw new HttpException({ error: 'Invalid id' }, 400);
+      throw new HttpException({ error: 'common.invalidId' }, 400);
     }
     return id;
   }

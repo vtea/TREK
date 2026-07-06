@@ -158,5 +158,4 @@ const collection: TranslationStrings = {
   'collections.labels.empty': 'Ancora nessuna etichetta',
   'collections.labels.emptyHint': "Crea prima un'etichetta per raggruppare i luoghi in questa lista.",
 };
-
 export default collection;

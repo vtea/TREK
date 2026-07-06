@@ -51,8 +51,10 @@ const atlas: TranslationStrings = {
   'atlas.addToBucket': '添加到心愿单',
   'atlas.addPoi': '添加地点',
   'atlas.searchCountry': '搜索国家...',
+  'atlas.searchPlace': '搜索国家或城市...',
   'atlas.month': '月份',
   'atlas.addToBucketHint': '保存为想去的地方',
   'atlas.bucketWhen': '你计划什么时候去？',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

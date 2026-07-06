@@ -42,7 +42,7 @@ export function PackingList(S: PackingState) {
               onCreateBag={handleCreateBagByName}
               canEdit={canEdit}
               allItems={items}
-              onReorder={(orderedIds) => reorderPackingItems(tripId, orderedIds)}
+              onReorder={(orderedIds) => reorderPackingItems(orderedIds)}
               currentUserId={currentUserId}
               onSetSharing={handleSetSharing}
               onClone={handleCloneItem}

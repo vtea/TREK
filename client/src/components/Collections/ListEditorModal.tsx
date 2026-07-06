@@ -4,7 +4,7 @@ import Modal from '../shared/Modal'
 import { useCollectionStore } from '../../store/collectionStore'
 import { useToast } from '../shared/Toast'
 import { tripsApi } from '../../api/client'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { normalizeLinkUrl } from '../../pages/collections/collectionsModel'
 import type { TranslationFn } from '../../types'
 import type { Collection, CollectionLink } from '@trek/shared'
@@ -144,7 +144,7 @@ export default function ListEditorModal({ target, onClose, onCreated, onRequestD
       if (!editing && id != null) onCreated(id)
       onClose()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setSaving(false)
     }

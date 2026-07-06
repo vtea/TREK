@@ -95,7 +95,7 @@ export class AtlasController {
     @Body('country_code') countryCode?: string,
   ): { success: boolean } {
     if (!name || !countryCode) {
-      throw new HttpException({ error: 'name and country_code are required' }, 400);
+      throw new HttpException({ error: 'atlas.fieldsRequired' }, 400);
     }
     this.atlas.markRegion(user.id, code.toUpperCase(), name, countryCode.toUpperCase());
     return { success: true };
@@ -118,7 +118,7 @@ export class AtlasController {
     @Body() body: { name?: string; lat?: number | null; lng?: number | null; country_code?: string | null; notes?: string | null; target_date?: string | null },
   ): { item: unknown } {
     if (!body.name?.trim()) {
-      throw new HttpException({ error: 'Name is required' }, 400);
+      throw new HttpException({ error: 'common.nameRequired' }, 400);
     }
     const { name, lat, lng, country_code, notes, target_date } = body;
     return { item: this.atlas.createBucketItem(user.id, { name, lat, lng, country_code, notes, target_date }) };
@@ -133,7 +133,7 @@ export class AtlasController {
     const { name, notes, lat, lng, country_code, target_date } = body;
     const item = this.atlas.updateBucketItem(user.id, id, { name, notes, lat, lng, country_code, target_date });
     if (!item) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     return { item };
   }
@@ -141,7 +141,7 @@ export class AtlasController {
   @Delete('bucket-list/:id')
   deleteBucketItem(@CurrentUser() user: User, @Param('id') id: string): { success: boolean } {
     if (!this.atlas.deleteBucketItem(user.id, id)) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     return { success: true };
   }

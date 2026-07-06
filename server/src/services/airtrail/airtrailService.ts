@@ -114,7 +114,7 @@ async function probe(creds: AirtrailCreds): Promise<{ connected: boolean; flight
     const flights = await listFlights(creds);
     return { connected: true, flightCount: flights.length };
   } catch (err: unknown) {
-    if (err instanceof AirtrailAuthError) return { connected: false, error: 'Invalid API key' };
+    if (err instanceof AirtrailAuthError) return { connected: false, error: 'memories.invalidApiKey' };
     return { connected: false, error: err instanceof Error ? err.message : 'Connection failed' };
   }
 }
@@ -124,7 +124,7 @@ export async function getConnectionStatus(
   userId: number,
 ): Promise<{ connected: boolean; flightCount?: number; error?: string }> {
   const creds = getAirtrailCredentials(userId);
-  if (!creds) return { connected: false, error: 'Not configured' };
+  if (!creds) return { connected: false, error: 'common.notConfigured' };
   return probe(creds);
 }
 
@@ -146,7 +146,7 @@ export async function testConnection(
   const effectiveKey = provided && provided !== KEY_MASK ? provided : stored?.apiKey;
 
   if (!effectiveUrl || !effectiveKey) {
-    return { connected: false, error: 'URL and API key required' };
+    return { connected: false, error: 'memories.urlAndApiKeyRequired' };
   }
 
   const ssrf = await checkSsrf(effectiveUrl);

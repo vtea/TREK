@@ -17,7 +17,7 @@ const notifications: TranslationStrings = {
   'notifications.synologySessionCleared.text':
     'サーバーまたはアカウントが変更されました。設定で接続を再テストしてください。',
   'notifications.versionAvailable.title': '更新があります',
-  'notifications.versionAvailable.text': 'TREK {version} が利用可能です。',
+  'notifications.versionAvailable.text': 'travelfyp {version} が利用可能です。',
   'notifications.versionAvailable.button': '詳細を見る',
   'notifications.test.title': '{actor} からのテスト通知',
   'notifications.test.text': 'これはテスト通知です。',
@@ -32,5 +32,14 @@ const notifications: TranslationStrings = {
   'notifications.test.adminText': '{actor} が管理者全員に通知を送りました。',
   'notifications.test.tripTitle': '{actor} が旅行に投稿しました',
   'notifications.test.tripText': '旅行「{trip}」のテスト通知です。',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

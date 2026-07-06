@@ -32,14 +32,14 @@ export class DaysController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.days.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: NonNullable<ReturnType<DaysService['verifyTripAccess']>>, user: User): void {
     if (!this.days.canEdit(trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -80,7 +80,7 @@ export class DaysController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!Array.isArray(body.orderedIds)) {
-      throw new HttpException({ error: 'orderedIds must be an array' }, 400);
+      throw new HttpException({ error: 'common.orderedIdsMustBeArray' }, 400);
     }
     try {
       this.days.reorder(tripId, body.orderedIds);
@@ -106,7 +106,7 @@ export class DaysController {
     this.requireEdit(trip, user);
     const current = this.days.getDay(id, tripId);
     if (!current) {
-      throw new HttpException({ error: 'Day not found' }, 404);
+      throw new HttpException({ error: 'common.dayNotFound' }, 404);
     }
     const day = this.days.update(id, current as never, { notes: body.notes, title: body.title });
     this.days.broadcast(tripId, 'day:updated', { day }, socketId);
@@ -123,7 +123,7 @@ export class DaysController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.days.getDay(id, tripId)) {
-      throw new HttpException({ error: 'Day not found' }, 404);
+      throw new HttpException({ error: 'common.dayNotFound' }, 404);
     }
     this.days.remove(id);
     this.days.broadcast(tripId, 'day:deleted', { dayId: Number(id) }, socketId);

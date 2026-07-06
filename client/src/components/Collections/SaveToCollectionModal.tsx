@@ -6,7 +6,7 @@ import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
 import { collectionsApi } from '../../api/collections'
 import { useSaveToCollectionStore } from '../../store/saveToCollectionStore'
-import { getApiErrorMessage } from '../../utils/apiError'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import type { Collection, CollectionMembership } from '@trek/shared'
 
 /**
@@ -108,7 +108,7 @@ export default function SaveToCollectionModal(): React.ReactElement | null {
       await refreshMembership()
       bumpVersion()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setBusyId(null)
     }

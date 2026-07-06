@@ -341,19 +341,19 @@ export function setUserColor(userId: number, planId: number, color: string | und
 // ---------------------------------------------------------------------------
 
 export function sendInvite(planId: number, inviterId: number, inviterUsername: string, inviterEmail: string, targetUserId: number): { error?: string; status?: number } {
-  if (targetUserId === inviterId) return { error: 'Cannot invite yourself', status: 400 };
+  if (targetUserId === inviterId) return { error: 'trips.cannotInviteSelf', status: 400 };
 
   const targetUser = db.prepare('SELECT id, username FROM users WHERE id = ?').get(targetUserId);
-  if (!targetUser) return { error: 'User not found', status: 404 };
+  if (!targetUser) return { error: 'auth.userNotFound', status: 404 };
 
   const existing = db.prepare('SELECT id, status FROM vacay_plan_members WHERE plan_id = ? AND user_id = ?').get(planId, targetUserId) as { id: number; status: string } | undefined;
   if (existing) {
-    if (existing.status === 'accepted') return { error: 'Already fused', status: 400 };
-    if (existing.status === 'pending') return { error: 'Invite already pending', status: 400 };
+    if (existing.status === 'accepted') return { error: 'vacay.alreadyFused', status: 400 };
+    if (existing.status === 'pending') return { error: 'trips.inviteAlreadyPending', status: 400 };
   }
 
   const targetFusion = db.prepare("SELECT id FROM vacay_plan_members WHERE user_id = ? AND status = 'accepted'").get(targetUserId);
-  if (targetFusion) return { error: 'User is already fused with another plan', status: 400 };
+  if (targetFusion) return { error: 'vacay.userAlreadyFused', status: 400 };
 
   db.prepare('INSERT INTO vacay_plan_members (plan_id, user_id, status) VALUES (?, ?, ?)').run(planId, targetUserId, 'pending');
 
@@ -376,7 +376,7 @@ export function sendInvite(planId: number, inviterId: number, inviterUsername: s
 
 export function acceptInvite(userId: number, planId: number, socketId: string | undefined): { error?: string; status?: number } {
   const invite = db.prepare("SELECT * FROM vacay_plan_members WHERE plan_id = ? AND user_id = ? AND status = 'pending'").get(planId, userId) as VacayPlanMember | undefined;
-  if (!invite) return { error: 'No pending invite', status: 404 };
+  if (!invite) return { error: 'trips.noPendingInvite', status: 404 };
 
   db.prepare("UPDATE vacay_plan_members SET status = 'accepted' WHERE id = ?").run(invite.id);
 
@@ -695,7 +695,7 @@ export async function getCountries(): Promise<{ data?: unknown; error?: string }
     holidayCache.set(cacheKey, { data, time: Date.now() });
     return { data };
   } catch {
-    return { error: 'Failed to fetch countries' };
+    return { error: 'vacay.fetchCountriesFailed' };
   }
 }
 
@@ -709,6 +709,6 @@ export async function getHolidays(year: string, country: string): Promise<{ data
     holidayCache.set(cacheKey, { data, time: Date.now() });
     return { data };
   } catch {
-    return { error: 'Failed to fetch holidays' };
+    return { error: 'vacay.fetchHolidaysFailed' };
   }
 }

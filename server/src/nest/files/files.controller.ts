@@ -71,7 +71,7 @@ export class FilesController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.files.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
@@ -81,7 +81,7 @@ export class FilesController {
   // otherwise leak the foreign reservation's title back to the caller.
   private assertLinkTargets(tripId: string, body: { reservation_id?: string | null; assignment_id?: string | null; place_id?: string | null }) {
     if (this.files.findForeignLinkTarget(tripId, body)) {
-      throw new HttpException({ error: 'Linked item does not belong to this trip' }, 400);
+      throw new HttpException({ error: 'files.linkedItemWrongTrip' }, 400);
     }
   }
 
@@ -107,17 +107,17 @@ export class FilesController {
     try {
       const trip = this.requireTrip(tripId, user);
       if (process.env.DEMO_MODE?.toLowerCase() === 'true' && isDemoEmail(user.email)) {
-        throw new HttpException({ error: 'Uploads are disabled in demo mode. Self-host TREK for full functionality.' }, 403);
+        throw new HttpException({ error: 'common.demoUploadsDisabled' }, 403);
       }
       if (!this.files.can('file_upload', trip, user)) {
-        throw new HttpException({ error: 'No permission to upload files' }, 403);
+        throw new HttpException({ error: 'files.noPermissionUpload' }, 403);
       }
     } catch (err) {
       cleanup();
       throw err;
     }
     if (!file) {
-      throw new HttpException({ error: 'No file uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     }
     // The per-type cap is keyed on the EXTENSION, matching how the fileFilter
     // decides acceptance — so a real video labelled application/octet-stream isn't
@@ -125,7 +125,7 @@ export class FilesController {
     const isVideoUpload = isVideoExtension(path.extname(file.originalname || ''));
     if (!isVideoUpload && file.size > MAX_FILE_SIZE) {
       cleanup();
-      throw new HttpException({ error: 'File is too large' }, 400);
+      throw new HttpException({ error: 'common.fileTooLarge' }, 400);
     }
     try {
       this.assertLinkTargets(tripId, { reservation_id: body.reservation_id, place_id: body.place_id });
@@ -146,11 +146,11 @@ export class FilesController {
   update(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Body() body: { description?: string; place_id?: string | null; reservation_id?: string | null }, @Headers('x-socket-id') socketId?: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_edit', trip, user)) {
-      throw new HttpException({ error: 'No permission to edit files' }, 403);
+      throw new HttpException({ error: 'files.noPermissionEdit' }, 403);
     }
     const file = this.files.getFileById(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
     this.assertLinkTargets(tripId, { reservation_id: body.reservation_id, place_id: body.place_id });
     const updated = this.files.updateFile(id, file, { description: body.description, place_id: body.place_id, reservation_id: body.reservation_id });
@@ -162,11 +162,11 @@ export class FilesController {
   star(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Headers('x-socket-id') socketId?: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_edit', trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
     const file = this.files.getFileById(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
     const updated = this.files.toggleStarred(id, file.starred);
     this.files.broadcast(tripId, 'file:updated', { file: updated }, socketId);
@@ -177,7 +177,7 @@ export class FilesController {
   async emptyTrash(@CurrentUser() user: User, @Param('tripId') tripId: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_delete', trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
     const deleted = await this.files.emptyTrash(tripId);
     return { success: true, deleted };
@@ -187,11 +187,11 @@ export class FilesController {
   async permanent(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Headers('x-socket-id') socketId?: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_delete', trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
     const file = this.files.getDeletedFile(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found in trash' }, 404);
+      throw new HttpException({ error: 'files.notFoundInTrash' }, 404);
     }
     await this.files.permanentDeleteFile(file);
     this.files.broadcast(tripId, 'file:deleted', { fileId: Number(id) }, socketId);
@@ -202,11 +202,11 @@ export class FilesController {
   remove(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Headers('x-socket-id') socketId?: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_delete', trip, user)) {
-      throw new HttpException({ error: 'No permission to delete files' }, 403);
+      throw new HttpException({ error: 'files.noPermissionDelete' }, 403);
     }
     const file = this.files.getFileById(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
     this.files.softDeleteFile(id);
     this.files.broadcast(tripId, 'file:deleted', { fileId: Number(id) }, socketId);
@@ -218,11 +218,11 @@ export class FilesController {
   restore(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Headers('x-socket-id') socketId?: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_delete', trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
     const file = this.files.getDeletedFile(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found in trash' }, 404);
+      throw new HttpException({ error: 'files.notFoundInTrash' }, 404);
     }
     const restored = this.files.restoreFile(id);
     this.files.broadcast(tripId, 'file:created', { file: restored }, socketId);
@@ -234,11 +234,11 @@ export class FilesController {
   link(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Body() body: { reservation_id?: string | null; assignment_id?: string | null; place_id?: string | null }) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_edit', trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
     const file = this.files.getFileById(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
     this.assertLinkTargets(tripId, { reservation_id: body.reservation_id, assignment_id: body.assignment_id, place_id: body.place_id });
     const links = this.files.createFileLink(id, { reservation_id: body.reservation_id, assignment_id: body.assignment_id, place_id: body.place_id });
@@ -249,7 +249,7 @@ export class FilesController {
   unlink(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @Param('linkId') linkId: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.files.can('file_edit', trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
     this.files.deleteFileLink(linkId, id);
     return { success: true };

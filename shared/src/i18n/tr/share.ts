@@ -12,5 +12,6 @@ const share: TranslationStrings = {
   'share.permPacking': 'Ambalaj',
   'share.permBudget': 'Bütçe',
   'share.permCollab': 'Sohbet',
+  'share.photoNotCached': 'Photo not cached',
 };
 export default share;

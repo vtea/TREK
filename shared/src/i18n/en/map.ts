@@ -13,5 +13,14 @@ const map: TranslationStrings = {
   'poi.cat.museums': 'Museums & culture',
   'poi.cat.nature': 'Nature & parks',
   'poi.cat.activities': 'Activities',
+  'map.bboxRequired': 'A valid bbox (south, west, north, east) is required',
+  'map.invalidLocationBiasLatLng': 'Invalid locationBias: lat and lng must be finite numbers',
+  'map.invalidLocationBiasBounds': 'Invalid locationBias: low and high must have finite lat and lng',
+  'map.routeWaypointsRequired': 'At least 2 waypoints are required',
+  'map.routeWaypointsMax': 'Too many waypoints (maximum 16)',
+  'map.invalidRouteProfile': 'Invalid route profile',
+  'map.invalidWaypoint': 'Each waypoint must have finite lat and lng',
+  'map.weatherFetchError': 'Error fetching weather data',
+  'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
 };
 export default map;

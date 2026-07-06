@@ -7,7 +7,7 @@ import { useCanDo } from '../../store/permissionsStore'
 import { useTripStore } from '../../store/tripStore'
 import { Crown, UserMinus, UserPlus, Users, LogOut, Link2, Trash2, Copy, Check, UserRound, Pencil, Plus } from 'lucide-react'
 import { useTranslation } from '../../i18n'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import CustomSelect from '../shared/CustomSelect'
 
 interface AvatarProps {
@@ -326,7 +326,7 @@ export default function TripMembersModal({ isOpen, onClose, tripId, tripTitle }:
       await loadMembers()
       toast.success(`${target.username} ${t('members.added')}`)
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('members.addError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'members.addError'))
     } finally {
       setAdding(false)
     }
@@ -342,7 +342,7 @@ export default function TripMembersModal({ isOpen, onClose, tripId, tripTitle }:
       onClose()
       window.location.reload()
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('members.transferError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'members.transferError'))
       setTransferringId(null)
     }
   }
@@ -357,7 +357,7 @@ export default function TripMembersModal({ isOpen, onClose, tripId, tripTitle }:
       await loadMembers()
       toast.success(t('members.guestAdded'))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('members.guestAddError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'members.guestAddError'))
     } finally {
       setAddingGuest(false)
     }
@@ -371,7 +371,7 @@ export default function TripMembersModal({ isOpen, onClose, tripId, tripTitle }:
       setRenamingGuestId(null)
       await loadMembers()
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('members.guestRenameError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'members.guestRenameError'))
     }
   }
 

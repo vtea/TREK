@@ -5,7 +5,7 @@ import { UserPlus, Unlink, Check, Loader2, Clock, X } from 'lucide-react'
 import { useVacayStore } from '../../store/vacayStore'
 import { useAuthStore } from '../../store/authStore'
 import { useTranslation } from '../../i18n'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { useToast } from '../shared/Toast'
 import CustomSelect from '../shared/CustomSelect'
 import apiClient from '../../api/client'
@@ -49,7 +49,7 @@ export default function VacayPersons() {
       setShowInvite(false)
       setSelectedInviteUser(null)
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('vacay.inviteError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'vacay.inviteError'))
     } finally {
       setInviting(false)
     }

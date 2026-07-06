@@ -47,7 +47,7 @@ export function getUnsplashKey(userId: number): string | null {
 export async function searchUnsplashPhotos(query: string, perPage = 9, accessKey?: string | null) {
   const trimmed = query.trim();
   if (!trimmed) {
-    return { error: 'Search query is required', status: 400 };
+    return { error: 'trips.searchQueryRequired', status: 400 };
   }
 
   const params = new URLSearchParams({
@@ -80,7 +80,7 @@ export async function searchUnsplashPhotos(query: string, perPage = 9, accessKey
   try {
     data = await response.json() as UnsplashSearchResponse;
   } catch {
-    return { error: 'Unsplash search unavailable', status: response.ok ? 502 : response.status };
+    return { error: 'trips.unsplashSearchUnavailable', status: response.ok ? 502 : response.status };
   }
 
   if (!response.ok) {

@@ -34,7 +34,7 @@ export class CategoriesController {
     @Body('icon') icon?: string,
   ): { category: Category } {
     if (!name) {
-      throw new HttpException({ error: 'Category name is required' }, 400);
+      throw new HttpException({ error: 'admin.categoryNameRequired' }, 400);
     }
     return { category: this.categories.create(user.id, name, color, icon) };
   }
@@ -48,7 +48,7 @@ export class CategoriesController {
     @Body('icon') icon?: string,
   ): { category: Category } {
     if (!this.categories.getById(id)) {
-      throw new HttpException({ error: 'Category not found' }, 404);
+      throw new HttpException({ error: 'admin.categoryNotFound' }, 404);
     }
     return { category: this.categories.update(id, name, color, icon) };
   }
@@ -57,7 +57,7 @@ export class CategoriesController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   remove(@Param('id') id: string): { success: boolean } {
     if (!this.categories.getById(id)) {
-      throw new HttpException({ error: 'Category not found' }, 404);
+      throw new HttpException({ error: 'admin.categoryNotFound' }, 404);
     }
     this.categories.remove(id);
     return { success: true };

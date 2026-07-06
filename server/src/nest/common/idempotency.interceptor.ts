@@ -51,7 +51,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (userId == null) return next.handle();
 
     if (key.length > MAX_KEY_LENGTH) {
-      throw new HttpException({ error: 'X-Idempotency-Key exceeds maximum length of 128 characters' }, 400);
+      throw new HttpException({ error: 'common.idempotencyKeyTooLong' }, 400);
     }
 
     // Scope the lookup by method + path as well as user, so the same key replayed

@@ -12,7 +12,7 @@ import { ADDON_IDS } from '../../addons';
 export class AirtrailAddonGuard implements CanActivate {
   canActivate(): boolean {
     if (!isAddonEnabled(ADDON_IDS.AIRTRAIL)) {
-      throw new HttpException({ error: 'AirTrail addon is not enabled' }, 404);
+      throw new HttpException({ error: 'collection.airtrailAddonNotEnabled' }, 404);
     }
     return true;
   }

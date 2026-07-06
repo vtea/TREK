@@ -6,7 +6,7 @@ import { useElementRect } from '../../hooks/useElementRect'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../../components/shared/Toast'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { addListener, removeListener } from '../../api/websocket'
 import { useCollectionStore, ALL_SAVED } from '../../store/collectionStore'
 import type { ActiveCollectionId } from '../../store/collectionStore'
@@ -201,7 +201,7 @@ export function useCollections() {
       await deleteCollection(id)
       if (activeId === id) navigate('/collections')
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [confirmDeleteList, deleteCollection, activeId, navigate, toast, t])
 
@@ -209,7 +209,7 @@ export function useCollections() {
     try {
       await setStatus(placeId, status)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [setStatus, toast, t])
 
@@ -217,7 +217,7 @@ export function useCollections() {
     try {
       await deletePlace(placeId)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [deletePlace, toast, t])
 
@@ -226,7 +226,7 @@ export function useCollections() {
     try {
       await deleteMany(selectedIds)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [selectedIds, deleteMany, toast, t])
 
@@ -245,7 +245,7 @@ export function useCollections() {
       toast.success(t('collections.movedCount', { count: selectedIds.length }))
       setListPickerMode(null)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [selectedIds, moveToList, toast, t])
   const handleDuplicateToList = useCallback(async (targetId: number) => {
@@ -255,7 +255,7 @@ export function useCollections() {
       toast.success(t('collections.duplicatedCount', { count: selectedIds.length }))
       setListPickerMode(null)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [selectedIds, duplicateToList, toast, t])
 
@@ -265,17 +265,17 @@ export function useCollections() {
 
   const handleCreateLabel = useCallback(async (name: string, color?: string) => {
     try { await createLabel(name, color) }
-    catch (err) { toast.error(getApiErrorMessage(err, t('common.error'))) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.error')) }
   }, [createLabel, toast, t])
 
   const handleUpdateLabel = useCallback(async (labelId: number, body: CollectionLabelUpdateRequest) => {
     try { await updateLabel(labelId, body) }
-    catch (err) { toast.error(getApiErrorMessage(err, t('common.error'))) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.error')) }
   }, [updateLabel, toast, t])
 
   const handleDeleteLabel = useCallback(async (labelId: number) => {
     try { await deleteLabel(labelId) }
-    catch (err) { toast.error(getApiErrorMessage(err, t('common.error'))) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.error')) }
   }, [deleteLabel, toast, t])
 
   // Bulk-assign one or more labels to the current selection.
@@ -286,14 +286,14 @@ export function useCollections() {
       toast.success(t('collections.labels.assignedCount', { count: selectedIds.length }))
       setLabelPickerOpen(false)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [assignLabels, selectedIds, toast, t])
 
   // Replace a single place's labels (from the detail sheet chips).
   const handleAssignPlaceLabels = useCallback(async (placeId: number, labelIds: number[]) => {
     try { await updatePlace(placeId, { label_ids: labelIds }) }
-    catch (err) { toast.error(getApiErrorMessage(err, t('common.error'))) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'common.error')) }
   }, [updatePlace, toast, t])
 
   const handleAcceptInvite = useCallback(async (collectionId: number) => {
@@ -301,7 +301,7 @@ export function useCollections() {
       await acceptInvite(collectionId)
       navigate(`/collections/${collectionId}`)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [acceptInvite, navigate, toast, t])
 
@@ -309,7 +309,7 @@ export function useCollections() {
     try {
       await declineInvite(collectionId)
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }, [declineInvite, toast, t])
 

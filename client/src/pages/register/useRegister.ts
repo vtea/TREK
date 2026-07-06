@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../types'
 
 /**
  * Register data hook — owns the form state, the client-side validation and the
@@ -40,7 +41,7 @@ export function useRegister() {
       await register(username, email, password)
       navigate('/dashboard')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('register.failed'))
+      setError(getTranslatedApiErrorMessage(t, err, 'register.failed'))
     } finally {
       setIsLoading(false)
     }

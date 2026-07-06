@@ -2,6 +2,9 @@ import { db } from '../db/database';
 import { decrypt_api_key } from './apiKeyCrypto';
 import { safeFetchFollow, SsrfBlockedError } from '../utils/ssrfGuard';
 import { getAppUrl } from './notifications';
+import { getUserSettings } from './settingsService';
+import { isInChinaBbox, type GeoProvider } from '@trek/shared';
+import * as amapService from './amapService';
 
 // ── Google API call counter ───────────────────────────────────────────────────
 
@@ -150,6 +153,52 @@ export function getMapsKey(userId: number): string | null {
   if (user_key) return user_key;
   const admin = db.prepare("SELECT maps_api_key FROM users WHERE role = 'admin' AND maps_api_key IS NOT NULL AND maps_api_key != '' LIMIT 1").get() as { maps_api_key: string } | undefined;
   return decrypt_api_key(admin?.maps_api_key) || null;
+}
+
+export function getAmapServiceKey(userId: number): string | null {
+  const user = db.prepare('SELECT amap_web_service_key FROM users WHERE id = ?').get(userId) as { amap_web_service_key: string | null } | undefined;
+  const user_key = decrypt_api_key(user?.amap_web_service_key);
+  if (user_key) return user_key;
+  const admin = db.prepare("SELECT amap_web_service_key FROM users WHERE role = 'admin' AND amap_web_service_key IS NOT NULL AND amap_web_service_key != '' LIMIT 1").get() as { amap_web_service_key: string } | undefined;
+  return decrypt_api_key(admin?.amap_web_service_key) || null;
+}
+
+/** Resolve which geo provider to use for a given user request. */
+export function resolveGeoProvider(userId: number, lang?: string): 'google' | 'osm' | 'amap' {
+  return resolveGeoContext(userId, lang).provider;
+}
+
+function resolveGeoContext(userId: number, lang?: string): {
+  provider: 'google' | 'osm' | 'amap';
+  googleKey: string | null;
+  amapKey: string | null;
+} {
+  const settings = getUserSettings(userId);
+  const pref = (settings.geo_provider as GeoProvider | undefined) || 'auto';
+  const amapKey = getAmapServiceKey(userId);
+  const googleKey = getMapsKey(userId);
+
+  if (pref === 'amap') {
+    return { provider: amapKey ? 'amap' : (googleKey ? 'google' : 'osm'), googleKey, amapKey };
+  }
+  if (pref === 'google') {
+    return { provider: googleKey ? 'google' : 'osm', googleKey, amapKey };
+  }
+  if (pref === 'osm') {
+    return { provider: 'osm', googleKey, amapKey };
+  }
+
+  const userLang = String(settings.language || lang || '');
+  const defaultLat = Number(settings.default_lat);
+  const defaultLng = Number(settings.default_lng);
+  const inChina = Number.isFinite(defaultLat) && Number.isFinite(defaultLng) && isInChinaBbox(defaultLat, defaultLng);
+  if (amapKey && (userLang.startsWith('zh') || inChina)) {
+    return { provider: 'amap', googleKey, amapKey };
+  }
+  if (googleKey) {
+    return { provider: 'google', googleKey, amapKey };
+  }
+  return { provider: 'osm', googleKey, amapKey };
 }
 
 // ── Nominatim search ─────────────────────────────────────────────────────────
@@ -608,7 +657,16 @@ export async function fetchWikimediaPhoto(lat: number, lng: number, name?: strin
 // ── Search places (Google or Nominatim fallback) ─────────────────────────────
 
 export async function searchPlaces(userId: number, query: string, lang?: string, locationBias?: { lat: number; lng: number; radius?: number }): Promise<{ places: Record<string, unknown>[]; source: string }> {
-  const apiKey = getMapsKey(userId);
+  const { provider, googleKey, amapKey } = resolveGeoContext(userId, lang);
+  if (provider === 'amap' && amapKey) {
+    return amapService.amapSearchPlaces(amapKey, query, locationBias);
+  }
+  if (provider === 'osm') {
+    const places = await searchNominatim(query, lang);
+    return { places, source: 'openstreetmap' };
+  }
+
+  const apiKey = googleKey ?? getMapsKey(userId);
 
   if (!apiKey) {
     const places = await searchNominatim(query, lang);
@@ -670,7 +728,15 @@ export async function autocompletePlaces(
   lang?: string,
   locationBias?: { low: { lat: number; lng: number }; high: { lat: number; lng: number } },
 ): Promise<{ suggestions: { placeId: string; mainText: string; secondaryText: string }[]; source: string }> {
-  const apiKey = getMapsKey(userId);
+  const { provider, googleKey, amapKey } = resolveGeoContext(userId, lang);
+  if (provider === 'amap' && amapKey) {
+    return amapService.amapAutocomplete(amapKey, input, locationBias);
+  }
+  if (provider === 'osm') {
+    return autocompleteNominatim(input, lang);
+  }
+
+  const apiKey = googleKey ?? getMapsKey(userId);
 
   if (!apiKey) {
     return autocompleteNominatim(input, lang);
@@ -745,6 +811,15 @@ async function autocompleteNominatim(
 // ── Place details (Google or OSM) ────────────────────────────────────────────
 
 export async function getPlaceDetails(userId: number, placeId: string, lang?: string): Promise<{ place: Record<string, unknown> }> {
+  // Amap details: placeId is "amap:B0FFxxxx"
+  if (placeId.startsWith('amap:')) {
+    const apiKey = getAmapServiceKey(userId);
+    if (!apiKey) {
+      throw Object.assign(new Error('Amap Web Service key not configured'), { status: 400 });
+    }
+    return amapService.amapPlaceDetails(apiKey, placeId);
+  }
+
   // OSM details: placeId is "node:123456" or "way:123456" etc.
   if (placeId.includes(':')) {
     const [osmType, osmId] = placeId.split(':');
@@ -1028,7 +1103,13 @@ export async function getPlacePhoto(
 
 // ── Reverse geocoding ────────────────────────────────────────────────────────
 
-export async function reverseGeocode(lat: string, lng: string, lang?: string): Promise<{ name: string | null; address: string | null }> {
+export async function reverseGeocode(userId: number, lat: string, lng: string, lang?: string): Promise<{ name: string | null; address: string | null }> {
+  const provider = resolveGeoProvider(userId, lang);
+  if (provider === 'amap') {
+    const apiKey = getAmapServiceKey(userId)!;
+    return amapService.amapReverseGeocode(apiKey, lat, lng);
+  }
+
   const params = new URLSearchParams({
     lat, lon: lng, format: 'json', addressdetails: '1', zoom: '18',
     'accept-language': toApiLang(lang),
@@ -1041,6 +1122,25 @@ export async function reverseGeocode(lat: string, lng: string, lang?: string): P
   const addr = data.address || {};
   const name = data.name || addr.tourism || addr.amenity || addr.shop || addr.building || addr.road || null;
   return { name, address: data.display_name || null };
+}
+
+// ── Resolve map share URL (Google or Amap) ───────────────────────────────────
+
+export async function resolveMapsUrl(userId: number, url: string): Promise<{ lat: number; lng: number; name: string | null; address: string | null; google_ftid: string | null }> {
+  const parsed = new URL(url);
+  const AMAP_HOSTS = ['amap.com', 'www.amap.com', 'uri.amap.com', 'ditu.amap.com'];
+  const isAmap = AMAP_HOSTS.some(h => parsed.hostname === h || parsed.hostname.endsWith('.amap.com'));
+
+  if (isAmap) {
+    const apiKey = getAmapServiceKey(userId);
+    if (!apiKey) {
+      throw Object.assign(new Error('Amap Web Service key not configured'), { status: 400 });
+    }
+    const result = await amapService.amapResolveUrl(apiKey, url);
+    return { ...result, google_ftid: null };
+  }
+
+  return resolveGoogleMapsUrl(url);
 }
 
 // ── Resolve Google Maps URL ──────────────────────────────────────────────────
@@ -1127,4 +1227,39 @@ export async function resolveGoogleMapsUrl(url: string): Promise<{ lat: number; 
   const address = nominatim.display_name || null;
 
   return { lat, lng, name, address, google_ftid: googleFtidFromMapsUrl(resolvedUrl) };
+}
+
+/** POI explore — Amap nearby search or Overpass depending on geo provider. */
+export async function searchPoisForUser(
+  userId: number,
+  category: string,
+  bbox: { south: number; west: number; north: number; east: number },
+) {
+  const provider = resolveGeoProvider(userId);
+  if (provider === 'amap') {
+    const apiKey = getAmapServiceKey(userId)!;
+    return amapService.amapSearchPois(apiKey, category, bbox);
+  }
+  return searchOverpassPois(category, bbox);
+}
+
+/** Route planning — Amap direction API (server-side proxy). */
+export async function calculateMapRoute(
+  userId: number,
+  waypoints: { lat: number; lng: number }[],
+  profile: 'driving' | 'walking' | 'cycling' = 'driving',
+) {
+  const provider = resolveGeoProvider(userId);
+  const settings = getUserSettings(userId);
+  const mapProvider = settings.map_provider as string | undefined;
+  const useAmap = provider === 'amap' || mapProvider === 'amap';
+
+  if (useAmap) {
+    const apiKey = getAmapServiceKey(userId);
+    if (apiKey) {
+      return amapService.amapCalculateRoute(apiKey, waypoints, profile);
+    }
+  }
+
+  throw Object.assign(new Error('Route via server requires Amap Web Service key'), { status: 400 });
 }

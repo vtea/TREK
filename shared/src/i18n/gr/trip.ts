@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count} μέρη διαγράφηκαν',
   'trip.invite.linkTitle': 'Σύνδεσμος πρόσκλησης ταξιδιού',
   'trip.invite.linkHint':
-    'Όποιος έχει λογαριασμό TREK και ανοίξει αυτόν τον σύνδεσμο, εντάσσεται στο ταξίδι ως μέλος. Δημιουργήστε ξανά τον σύνδεσμο για να ακυρώσετε τον παλιό.',
+    'Όποιος έχει λογαριασμό travelfyp και ανοίξει αυτόν τον σύνδεσμο, εντάσσεται στο ταξίδι ως μέλος. Δημιουργήστε ξανά τον σύνδεσμο για να ακυρώσετε τον παλιό.',
   'trip.invite.create': 'Δημιουργία συνδέσμου πρόσκλησης',
   'trip.invite.regenerate': 'Δημιουργία ξανά',
   'trip.invite.disable': 'Απενεργοποίηση',
@@ -83,5 +83,8 @@ const trip: TranslationStrings = {
   'transit.walkLabel': 'Περπάτημα',
   'transit.searchHint':
     'Αναζητήστε πραγματικές συνδέσεις και προσθέστε τις απευθείας στην ημέρα — δεδομένα μέσω Transitous.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

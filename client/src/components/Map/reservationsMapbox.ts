@@ -17,6 +17,7 @@ import type { Reservation, ReservationEndpoint } from '../../types'
 
 export const RESERVATION_SOURCE_ID = 'trek-reservations'
 export const RESERVATION_LINE_LAYER_ID = 'trek-reservations-lines'
+export const RESERVATION_TRANSIT_CASING_LAYER_ID = `${RESERVATION_LINE_LAYER_ID}-transit-casing`
 
 type TransportType = 'flight' | 'train' | 'cruise' | 'car' | 'bus' | 'taxi' | 'bicycle' | 'ferry' | 'transit' | 'transport_other'
 const TRANSPORT_TYPES: TransportType[] = ['flight', 'train', 'cruise', 'car', 'bus', 'taxi', 'bicycle', 'ferry', 'transit', 'transport_other']
@@ -90,7 +91,7 @@ function computeDuration(from: ReservationEndpoint, to: ReservationEndpoint, fal
 const cleanName = (name: string) => name.replace(/\s*\([^)]*\)/g, '').trim()
 
 // ── item building ─────────────────────────────────────────────────────────
-interface TransportItem {
+export interface TransportItem {
   res: Reservation
   from: ReservationEndpoint
   to: ReservationEndpoint
@@ -102,7 +103,7 @@ interface TransportItem {
   subLabel: string | null
 }
 
-function buildItems(reservations: Reservation[]): TransportItem[] {
+export function buildItems(reservations: Reservation[]): TransportItem[] {
   const out: TransportItem[] = []
   for (const r of reservations) {
     if (!TRANSPORT_TYPES.includes(r.type as TransportType)) continue
@@ -146,7 +147,7 @@ function buildItems(reservations: Reservation[]): TransportItem[] {
 }
 
 // ── DOM helpers for HTML markers ──────────────────────────────────────────
-function endpointMarkerHtml(type: TransportType, label: string | null): string {
+export function endpointMarkerHtml(type: TransportType, label: string | null): string {
   const { icon: IconCmp } = TYPE_META[type]
   const svg = renderToStaticMarkup(createElement(IconCmp, { size: 13, color: 'white', strokeWidth: 2.5 }))
   const labelHtml = label ? `<span style="display:inline-flex;align-items:center;line-height:1">${escapeHtml(label)}</span>` : ''
@@ -239,6 +240,7 @@ export class ReservationMapboxOverlay {
     this.statsMarkers.forEach(s => s.marker.remove())
     this.statsMarkers = []
     try {
+      if (this.map.getLayer(RESERVATION_TRANSIT_CASING_LAYER_ID)) this.map.removeLayer(RESERVATION_TRANSIT_CASING_LAYER_ID)
       if (this.map.getLayer(RESERVATION_LINE_LAYER_ID)) this.map.removeLayer(RESERVATION_LINE_LAYER_ID)
       if (this.map.getSource(RESERVATION_SOURCE_ID)) this.map.removeSource(RESERVATION_SOURCE_ID)
     } catch { /* map already gone */ }
@@ -250,7 +252,7 @@ export class ReservationMapboxOverlay {
     map.addSource(RESERVATION_SOURCE_ID, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     // White casing under real transit paths so the colored lines read cleanly.
     map.addLayer({
-      id: RESERVATION_LINE_LAYER_ID + '-transit-casing',
+      id: RESERVATION_TRANSIT_CASING_LAYER_ID,
       type: 'line',
       source: RESERVATION_SOURCE_ID,
       filter: ['all', ['==', ['get', 'transitPath'], true], ['!=', ['get', 'walk'], true]] as any,

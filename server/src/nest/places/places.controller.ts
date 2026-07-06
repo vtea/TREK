@@ -29,7 +29,7 @@ function validateLengths(body: Record<string, unknown>): void {
   for (const [field, max] of Object.entries(STRING_LIMITS)) {
     const value = body[field];
     if (value && typeof value === 'string' && value.length > max) {
-      throw new HttpException({ error: `${field} must be ${max} characters or less` }, 400);
+      throw new HttpException({ error: 'common.fieldMaxLength' }, 400);
     }
   }
 }
@@ -56,14 +56,14 @@ export class PlacesController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.places.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: NonNullable<ReturnType<PlacesService['verifyTripAccess']>>, user: User): void {
     if (!this.places.canEdit(trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -90,7 +90,7 @@ export class PlacesController {
     validateLengths(body);
     this.requireEdit(trip, user);
     if (!body.name) {
-      throw new HttpException({ error: 'Place name is required' }, 400);
+      throw new HttpException({ error: 'places.nameRequiredServer' }, 400);
     }
     const place = this.places.create(tripId, body as never);
     this.places.broadcast(tripId, 'place:created', { place }, socketId);
@@ -110,17 +110,17 @@ export class PlacesController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!file) {
-      throw new HttpException({ error: 'No file uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     }
     const importWaypoints = parseBool(body.importWaypoints, true);
     const importRoutes = parseBool(body.importRoutes, true);
     const importTracks = parseBool(body.importTracks, true);
     if (!importWaypoints && !importRoutes && !importTracks) {
-      throw new HttpException({ error: 'No import types selected' }, 400);
+      throw new HttpException({ error: 'places.noImportTypesSelected' }, 400);
     }
     const result = this.places.importGpx(tripId, file.buffer, { importWaypoints, importRoutes, importTracks, defaultName: file.originalname });
     if (!result) {
-      throw new HttpException({ error: 'No matching places found in GPX file' }, 400);
+      throw new HttpException({ error: 'places.noMatchingGpxPlaces' }, 400);
     }
     for (const place of result.places) {
       this.places.broadcast(tripId, 'place:created', { place }, socketId);
@@ -140,17 +140,17 @@ export class PlacesController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!file) {
-      throw new HttpException({ error: 'No file uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     }
     const importPoints = parseBool(body.importPoints, true);
     const importPaths = parseBool(body.importPaths, true);
     if (!importPoints && !importPaths) {
-      throw new HttpException({ error: 'No import types selected' }, 400);
+      throw new HttpException({ error: 'places.noImportTypesSelected' }, 400);
     }
     try {
       const result = await this.places.importMapFile(tripId, file.buffer, file.originalname, { importPoints, importPaths });
       if (result.summary?.totalPlacemarks === 0) {
-        throw new HttpException({ error: 'No valid Placemarks found in map file', summary: result.summary }, 400);
+        throw new HttpException({ error: 'places.noValidPlacemarks', summary: result.summary }, 400);
       }
       for (const place of result.places) {
         this.places.broadcast(tripId, 'place:created', { place }, socketId);
@@ -178,7 +178,7 @@ export class PlacesController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!url || typeof url !== 'string') {
-      throw new HttpException({ error: 'URL is required' }, 400);
+      throw new HttpException({ error: 'common.urlRequired' }, 400);
     }
     // Opt-in: re-resolve each imported place via the Places API to fill in
     // photo / address / website / phone and persist a google_place_id (#886).
@@ -198,7 +198,7 @@ export class PlacesController {
     } catch (err: unknown) {
       if (err instanceof HttpException) throw err;
       console.error(`[Places] ${label} list import error:`, err instanceof Error ? err.message : err);
-      throw new HttpException({ error: `Failed to import ${label} Maps list. Make sure the list is shared publicly.` }, 400);
+      throw new HttpException({ error: 'places.importListFailed' }, 400);
     }
   }
 
@@ -213,7 +213,7 @@ export class PlacesController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!Array.isArray(ids) || ids.some((v) => typeof v !== 'number')) {
-      throw new HttpException({ error: 'ids must be an array of numbers' }, 400);
+      throw new HttpException({ error: 'common.idsMustBeArrayOfNumbers' }, 400);
     }
     if (ids.length === 0) {
       return { deleted: [], count: 0 };
@@ -238,7 +238,7 @@ export class PlacesController {
     this.requireEdit(trip, user);
     const { ids } = body;
     if (!Array.isArray(ids) || ids.some((v) => typeof v !== 'number')) {
-      throw new HttpException({ error: 'ids must be an array of numbers' }, 400);
+      throw new HttpException({ error: 'common.idsMustBeArrayOfNumbers' }, 400);
     }
     if (ids.length === 0) {
       return { updated: [], count: 0 };
@@ -246,7 +246,7 @@ export class PlacesController {
     // `category_id` may be a number or null (null clears it), so key presence —
     // not truthiness — is what signals there's something to change.
     if (!('category_id' in body)) {
-      throw new HttpException({ error: 'Provide at least one field to update' }, 400);
+      throw new HttpException({ error: 'common.provideOneFieldToUpdate' }, 400);
     }
     const updated = this.places.updateMany(tripId, ids, { category_id: body.category_id as number | null });
     for (const place of updated) {
@@ -261,7 +261,7 @@ export class PlacesController {
     this.requireTrip(tripId, user);
     const place = this.places.get(tripId, id);
     if (!place) {
-      throw new HttpException({ error: 'Place not found' }, 404);
+      throw new HttpException({ error: 'common.placeNotFound' }, 404);
     }
     return { place };
   }
@@ -278,7 +278,7 @@ export class PlacesController {
     } catch (err: unknown) {
       if (err instanceof HttpException) throw err;
       console.error('Unsplash error:', err);
-      throw new HttpException({ error: 'Error searching for image' }, 500);
+      throw new HttpException({ error: 'trips.imageSearchError' }, 500);
     }
   }
 
@@ -296,7 +296,7 @@ export class PlacesController {
     this.requireEdit(trip, user);
     const result = this.places.update(tripId, id, body as never, ifMatch);
     if (!result) {
-      throw new HttpException({ error: 'Place not found' }, 404);
+      throw new HttpException({ error: 'common.placeNotFound' }, 404);
     }
     // The offline edit was based on a now-stale version — let the client resolve
     // it (#1135) instead of silently overwriting the newer server state.
@@ -315,7 +315,7 @@ export class PlacesController {
     this.requireEdit(trip, user);
     this.places.onDeleted(Number(id)); // sync before actual delete
     if (!this.places.remove(tripId, id)) {
-      throw new HttpException({ error: 'Place not found' }, 404);
+      throw new HttpException({ error: 'common.placeNotFound' }, 404);
     }
     this.places.broadcast(tripId, 'place:deleted', { placeId: Number(id) }, socketId);
     return { success: true };

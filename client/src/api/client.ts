@@ -36,6 +36,7 @@ import {
   type TodoCategoryAssigneesRequest,
   type CollabNoteCreateRequest, type CollabNoteUpdateRequest, type CollabPollCreateRequest,
   type CollabPollVoteRequest, type CollabMessageCreateRequest, type CollabReactionRequest,
+  type CollabAiChatRequest,
   type FileUpdateRequest, type FileLinkRequest,
   type CreateTagRequest, type UpdateTagRequest,
   type CreateCategoryRequest, type UpdateCategoryRequest,
@@ -476,6 +477,8 @@ export const adminApi = {
   // Local LLM (Ollama) management for the AI-parsing addon.
   llmLocalModels: (baseUrl: string): Promise<{ models: { name: string; size: number }[] }> =>
     apiClient.get('/admin/llm/local/models', { params: { baseUrl } }).then(r => r.data),
+  llmTest: (data: { provider: string; model: string; baseUrl?: string; apiKey?: string; maxTokens?: number }): Promise<{ ok: boolean; latencyMs: number; error?: string; detail?: string }> =>
+    apiClient.post('/admin/llm/test', data).then(r => r.data),
   /** Pull a model, streaming Ollama's NDJSON progress to `onProgress`. */
   llmLocalPull: async (
     baseUrl: string,
@@ -673,13 +676,16 @@ export const journeyApi = {
 }
 
 export const mapsApi = {
-  search: (query: string, lang?: string) => apiClient.post(`/maps/search?lang=${lang || 'en'}`, { query }).then(r => checkInDev(mapsSearchResultSchema, r.data, 'maps.search')),
+  search: (query: string, lang?: string, signal?: AbortSignal) =>
+    apiClient.post(`/maps/search?lang=${lang || 'en'}`, { query }, { signal }).then(r => checkInDev(mapsSearchResultSchema, r.data, 'maps.search')),
   autocomplete: (input: string, lang?: string, locationBias?: { low: { lat: number; lng: number }; high: { lat: number; lng: number } }, signal?: AbortSignal) =>
       apiClient.post('/maps/autocomplete', { input, lang, locationBias }, { signal }).then(r => checkInDev(mapsAutocompleteResultSchema, r.data, 'maps.autocomplete')),
   details: (placeId: string, lang?: string) => apiClient.get(`/maps/details/${encodeURIComponent(placeId)}`, { params: { lang } }).then(r => checkInDev(mapsPlaceDetailsResultSchema, r.data, 'maps.details')),
   placePhoto: (placeId: string, lat?: number, lng?: number, name?: string) => apiClient.get(`/maps/place-photo/${encodeURIComponent(placeId)}`, { params: { lat, lng, name } }).then(r => checkInDev(mapsPlacePhotoResultSchema, r.data, 'maps.placePhoto')),
   reverse: (lat: number, lng: number, lang?: string) => apiClient.get('/maps/reverse', { params: { lat, lng, lang } }).then(r => checkInDev(mapsReverseResultSchema, r.data, 'maps.reverse')),
   resolveUrl: (url: string) => apiClient.post('/maps/resolve-url', { url }).then(r => checkInDev(mapsResolveUrlResultSchema, r.data, 'maps.resolveUrl')),
+  route: (waypoints: { lat: number; lng: number }[], profile?: 'driving' | 'walking' | 'cycling') =>
+    apiClient.post('/maps/route', { waypoints, profile }).then(r => r.data as { coordinates: [number, number][]; distance: number; duration: number; source: string }),
   // OSM-only POI explore: places of a category within the current map viewport bbox.
   // Overpass can be slow on a fresh (uncached) area, so this call gets a longer
   // timeout than the global default instead of aborting at 8s and showing nothing.
@@ -756,7 +762,9 @@ export const reservationsApi = {
 }
 
 export const healthApi = {
-  features: (): Promise<{ bookingImport: boolean; aiParsing: boolean }> => apiClient.get('/health/features').then(r => r.data),
+  features: (): Promise<{ bookingImport: boolean; aiParsing: boolean; collabAi: boolean }> => apiClient.get('/health/features').then(r => r.data),
+  featuresMe: (): Promise<{ collabAi: boolean; collabAiConfigured: boolean; aiParsingConfigured: boolean }> =>
+    apiClient.get('/health/features/me').then(r => r.data),
 }
 
 export const weatherApi = {
@@ -818,11 +826,74 @@ export const collabApi = {
   votePoll: (tripId: number | string, id: number, optionIndex: number) => apiClient.post(`/trips/${tripId}/collab/polls/${id}/vote`, { option_index: optionIndex } satisfies CollabPollVoteRequest).then(r => r.data),
   closePoll: (tripId: number | string, id: number) => apiClient.put(`/trips/${tripId}/collab/polls/${id}/close`).then(r => r.data),
   deletePoll: (tripId: number | string, id: number) => apiClient.delete(`/trips/${tripId}/collab/polls/${id}`).then(r => r.data),
-  getMessages: (tripId: number | string, before?: string) => apiClient.get(`/trips/${tripId}/collab/messages${before ? `?before=${before}` : ''}`).then(r => r.data),
+  getMessages: (tripId: number | string, before?: string, visibility?: 'team' | 'private') => {
+    const params = new URLSearchParams()
+    if (before) params.set('before', before)
+    if (visibility) params.set('visibility', visibility)
+    const qs = params.toString()
+    return apiClient.get(`/trips/${tripId}/collab/messages${qs ? `?${qs}` : ''}`).then(r => r.data)
+  },
   sendMessage: (tripId: number | string, data: CollabMessageCreateRequest) => apiClient.post(`/trips/${tripId}/collab/messages`, data).then(r => r.data),
   deleteMessage: (tripId: number | string, id: number) => apiClient.delete(`/trips/${tripId}/collab/messages/${id}`).then(r => r.data),
   reactMessage: (tripId: number | string, id: number, emoji: string) => apiClient.post(`/trips/${tripId}/collab/messages/${id}/react`, { emoji } satisfies CollabReactionRequest).then(r => r.data),
   linkPreview: (tripId: number | string, url: string) => apiClient.get(`/trips/${tripId}/collab/link-preview?url=${encodeURIComponent(url)}`).then(r => r.data),
+  aiChat: async function* (
+    tripId: number | string,
+    data: CollabAiChatRequest,
+    signal?: AbortSignal,
+  ): AsyncGenerator<Record<string, unknown>> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    const sid = getSocketId()
+    if (sid) headers['X-Socket-Id'] = sid
+    const res = await fetch(`/api/trips/${tripId}/collab/ai/chat`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(data),
+      signal,
+    })
+    if (!res.ok) {
+      let err = 'common.error'
+      try {
+        const j = await res.json()
+        err = j.error || err
+      } catch { /* ignore */ }
+      throw new Error(err)
+    }
+    if (!res.body) throw new Error('common.error')
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    const flushBuffer = (buf: string) => {
+      const events: Record<string, unknown>[] = []
+      const parts = buf.split('\n\n')
+      const remainder = parts.pop() || ''
+      for (const part of parts) {
+        const line = part.split('\n').find(l => l.startsWith('data:'))
+        if (!line) continue
+        try {
+          events.push(JSON.parse(line.slice(5).trim()))
+        } catch { /* ignore */ }
+      }
+      return { events, remainder }
+    }
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const { events, remainder } = flushBuffer(buffer)
+        buffer = remainder
+        for (const ev of events) yield ev
+      }
+      if (buffer.trim()) {
+        const { events } = flushBuffer(buffer + '\n\n')
+        for (const ev of events) yield ev
+      }
+    } finally {
+      reader.releaseLock()
+    }
+  },
 }
 
 export const backupApi = {
@@ -861,10 +932,30 @@ export const shareApi = {
 
 // Public transit routing (#1065) — Transitous/MOTIS proxied through the server.
 export const transitApi = {
-  geocode: (q: string, opts?: { lang?: string; near?: string }) =>
-    apiClient.get('/transit/geocode', { params: { q, lang: opts?.lang, near: opts?.near } }).then(r => r.data),
-  plan: (params: { from: string; to: string; time?: string; arriveBy?: boolean; modes?: string; maxTransfers?: number }) =>
-    apiClient.get('/transit/plan', { params }).then(r => r.data),
+  geocode: (q: string, opts?: { lang?: string; near?: string; signal?: AbortSignal }) =>
+    apiClient.get('/transit/geocode', { params: { q, lang: opts?.lang, near: opts?.near }, signal: opts?.signal }).then(r => r.data),
+  plan: (params: { from: string; to: string; time?: string; arriveBy?: boolean; modes?: string; maxTransfers?: number; signal?: AbortSignal }) => {
+    const { signal, ...rest } = params
+    return apiClient.get('/transit/plan', { params: rest, signal }).then(r => r.data)
+  },
+}
+
+// Flight schedule lookup/search — OpenSky proxied through the server.
+export const aviationApi = {
+  lookup: (callsign: string, date: string, signal?: AbortSignal) =>
+    apiClient.get('/aviation/lookup', { params: { callsign, date }, signal }).then(r => r.data),
+  search: (params: { from: string; to: string; date: string; time?: string }, signal?: AbortSignal) =>
+    apiClient.get('/aviation/search', { params, signal }).then(r => r.data),
+}
+
+// European rail schedule search — db.transport.rest proxied through the server.
+export const railApi = {
+  searchStations: (q: string, signal?: AbortSignal) =>
+    apiClient.get('/rail/stations/search', { params: { q }, signal }).then(r => r.data),
+  journeys: (params: { from: string; to: string; date: string; time?: string }, signal?: AbortSignal) =>
+    apiClient.get('/rail/journeys', { params, signal }).then(r => r.data),
+  lookup: (trainNumber: string, station: string, date: string, time?: string, signal?: AbortSignal) =>
+    apiClient.get('/rail/lookup', { params: { trainNumber, station, date, time }, signal }).then(r => r.data),
 }
 
 // Trip invite links (#1143) — join a trip as an existing, logged-in user.

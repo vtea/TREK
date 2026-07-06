@@ -36,5 +36,10 @@ const todo: TranslationStrings = {
   'todo.detail.priority': '우선순위',
   'todo.detail.noPriority': '없음',
   'todo.detail.create': '작업 만들기',
+  'todo.error.add': 'Failed to add task',
+  'todo.error.update': 'Failed to update task',
+  'todo.error.delete': 'Failed to delete task',
+  'todo.error.reorder': 'Failed to reorder tasks',
+  'todo.noItemsToSave': 'No items to save',
 };
 export default todo;

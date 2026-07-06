@@ -40,14 +40,14 @@ export class PackingController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.packing.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: ReturnType<PackingService['verifyTripAccess']>, user: User): void {
     if (!this.packing.canEdit(trip!, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -68,7 +68,7 @@ export class PackingController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!Array.isArray(items) || items.length === 0) {
-      throw new HttpException({ error: 'items must be a non-empty array' }, 400);
+      throw new HttpException({ error: 'common.itemsMustBeNonEmptyArray' }, 400);
     }
     const created = this.packing.bulkImport(tripId, items, user.id);
     for (const item of created) {
@@ -87,7 +87,7 @@ export class PackingController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.name) {
-      throw new HttpException({ error: 'Item name is required' }, 400);
+      throw new HttpException({ error: 'admin.itemNameRequired' }, 400);
     }
     const item = this.packing.createItem(tripId, { name: body.name, category: body.category, checked: body.checked, is_private: body.is_private, visibility: body.visibility, recipient_ids: body.recipient_ids }, user.id);
     this.emitToViewers(tripId, 'packing:created', { item }, item, socketId);
@@ -135,7 +135,7 @@ export class PackingController {
     const { name, checked, category, weight_grams, bag_id, quantity, is_private } = body as Record<string, never>;
     const updated = this.packing.updateItem(tripId, id, { name, checked, category, weight_grams, bag_id, quantity, is_private }, Object.keys(body), ifMatch, user.id);
     if (!updated) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     // Stale offline overwrite — surface the conflict for client-side resolution (#1135).
     if (isUpdateConflict(updated)) {
@@ -187,7 +187,7 @@ export class PackingController {
     this.requireEdit(trip, user);
     const deleted = this.packing.deleteItem(tripId, id);
     if (!deleted) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     // Scope the delete to the people who could see it (owner + recipients, #858).
     this.emitToViewers(tripId, 'packing:deleted', { itemId: Number(id) }, deleted as PackingItemRow, socketId);
@@ -205,14 +205,14 @@ export class PackingController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (body.visibility !== 'common' && body.visibility !== 'personal' && body.visibility !== 'shared') {
-      throw new HttpException({ error: 'Invalid visibility' }, 400);
+      throw new HttpException({ error: 'common.invalidVisibility' }, 400);
     }
     const updated = this.packing.setItemSharing(tripId, id, user.id, body.visibility, Array.isArray(body.recipient_ids) ? body.recipient_ids : []);
     if (!updated) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     if ((updated as { forbidden?: boolean }).forbidden) {
-      throw new HttpException({ error: 'Only the owner can change sharing' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerChangeSharing' }, 403);
     }
     // The viewer set just changed: drop the item from the whole room, then re-add
     // it for whoever can now see it (owner + recipients, or everyone if Common).
@@ -233,7 +233,7 @@ export class PackingController {
     this.requireEdit(trip, user);
     const item = this.packing.cloneItem(tripId, id, user.id);
     if (!item) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     // The clone is personal to the caller — only their sockets need it.
     this.emitToViewers(tripId, 'packing:created', { item }, item, socketId);
@@ -251,7 +251,7 @@ export class PackingController {
     this.requireEdit(trip, user);
     const item = this.packing.addContributor(tripId, id, user.id);
     if (!item) {
-      throw new HttpException({ error: 'Item not found or not a shared list item' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFoundOrNotShared' }, 404);
     }
     // Common item — visible to all, so the contributor change broadcasts to the room.
     this.packing.broadcast(tripId, 'packing:updated', { item }, socketId);
@@ -272,7 +272,7 @@ export class PackingController {
     const target = parseInt(userId);
     const item = this.packing.removeContributor(tripId, id, target);
     if (!item) {
-      throw new HttpException({ error: 'Item not found' }, 404);
+      throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
     this.packing.broadcast(tripId, 'packing:updated', { item }, socketId);
     return { item };
@@ -294,7 +294,7 @@ export class PackingController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.name?.trim()) {
-      throw new HttpException({ error: 'Name is required' }, 400);
+      throw new HttpException({ error: 'common.nameRequired' }, 400);
     }
     const bag = this.packing.createBag(tripId, { name: body.name, color: body.color });
     this.packing.broadcast(tripId, 'packing:bag-created', { bag }, socketId);
@@ -314,7 +314,7 @@ export class PackingController {
     const { name, color, weight_limit_grams, user_id } = body as Record<string, never>;
     const updated = this.packing.updateBag(tripId, bagId, { name, color, weight_limit_grams, user_id }, Object.keys(body));
     if (!updated) {
-      throw new HttpException({ error: 'Bag not found' }, 404);
+      throw new HttpException({ error: 'packing.bagNotFound' }, 404);
     }
     this.packing.broadcast(tripId, 'packing:bag-updated', { bag: updated }, socketId);
     return { bag: updated };
@@ -330,7 +330,7 @@ export class PackingController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.packing.deleteBag(tripId, bagId)) {
-      throw new HttpException({ error: 'Bag not found' }, 404);
+      throw new HttpException({ error: 'packing.bagNotFound' }, 404);
     }
     this.packing.broadcast(tripId, 'packing:bag-deleted', { bagId: Number(bagId) }, socketId);
     return { success: true };
@@ -354,7 +354,7 @@ export class PackingController {
     this.requireEdit(trip, user);
     const added = this.packing.applyTemplate(tripId, templateId);
     if (!added) {
-      throw new HttpException({ error: 'Template not found or empty' }, 404);
+      throw new HttpException({ error: 'admin.templateNotFoundOrEmpty' }, 404);
     }
     this.packing.broadcast(tripId, 'packing:template-applied', { items: added }, socketId);
     return { items: added, count: added.length };
@@ -372,7 +372,7 @@ export class PackingController {
     this.requireEdit(trip, user);
     const members = this.packing.setBagMembers(tripId, bagId, Array.isArray(userIds) ? userIds : []);
     if (!members) {
-      throw new HttpException({ error: 'Bag not found' }, 404);
+      throw new HttpException({ error: 'packing.bagNotFound' }, 404);
     }
     this.packing.broadcast(tripId, 'packing:bag-members-updated', { bagId: Number(bagId), members }, socketId);
     return { members };
@@ -386,14 +386,14 @@ export class PackingController {
   ) {
     this.requireTrip(tripId, user);
     if (user.role !== 'admin') {
-      throw new HttpException({ error: 'Admin access required' }, 403);
+      throw new HttpException({ error: 'auth.adminAccessRequired' }, 403);
     }
     if (!name?.trim()) {
-      throw new HttpException({ error: 'Template name is required' }, 400);
+      throw new HttpException({ error: 'admin.templateNameRequired' }, 400);
     }
     const template = this.packing.saveAsTemplate(tripId, user.id, name.trim());
     if (!template) {
-      throw new HttpException({ error: 'No items to save' }, 400);
+      throw new HttpException({ error: 'todo.noItemsToSave' }, 400);
     }
     return { template };
   }

@@ -11,7 +11,7 @@ export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
     if (!req.user || req.user.role !== 'admin') {
-      throw new HttpException({ error: 'Admin access required' }, 403);
+      throw new HttpException({ error: 'auth.adminAccessRequired' }, 403);
     }
     return true;
   }

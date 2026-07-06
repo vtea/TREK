@@ -2,7 +2,6 @@ import { placeRepo } from '../../repo/placeRepo'
 import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { Place, Assignment } from '../../types'
-import { getApiErrorMessage } from '../../types'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -32,7 +31,7 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
       set(state => ({ places: [data.place, ...state.places] }))
       return data.place
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error adding place'))
+      throw err
     }
   },
 
@@ -57,7 +56,7 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
       })
       return data.place
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating place'))
+      throw err
     }
   },
 
@@ -79,7 +78,7 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
         }
       })
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error deleting place'))
+      throw err
     }
   },
 
@@ -103,7 +102,7 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
         }
       })
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error deleting places'))
+      throw err
     }
   },
 
@@ -132,7 +131,7 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
         }
       })
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating places'))
+      throw err
     }
   },
 })

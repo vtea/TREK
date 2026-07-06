@@ -126,35 +126,35 @@ export function createOAuthClient(
   ip?: string | null,
   options?: { isPublic?: boolean; createdVia?: string; allowsClientCredentials?: boolean },
 ): { error?: string; status?: number; client?: Record<string, unknown> } {
-  if (!name?.trim()) return { error: 'Name is required', status: 400 };
-  if (name.trim().length > 100) return { error: 'Name must be 100 characters or less', status: 400 };
+  if (!name?.trim()) return { error: 'common.nameRequired', status: 400 };
+  if (name.trim().length > 100) return { error: 'oauth.nameMaxLength', status: 400 };
   const isMachineClient = Boolean(options?.allowsClientCredentials);
-  if (!isMachineClient && (!redirectUris || redirectUris.length === 0)) return { error: 'At least one redirect URI is required', status: 400 };
-  if (redirectUris.length > 10) return { error: 'Maximum 10 redirect URIs per client', status: 400 };
+  if (!isMachineClient && (!redirectUris || redirectUris.length === 0)) return { error: 'oauth.redirectUriRequired', status: 400 };
+  if (redirectUris.length > 10) return { error: 'oauth.maxRedirectUris', status: 400 };
 
   for (const uri of redirectUris) {
     let parsed: URL;
     try {
       parsed = new URL(uri);
     } catch {
-      return { error: `Invalid redirect URI: ${uri}`, status: 400 };
+      return { error: 'oauth.invalidRedirectUri', status: 400 };
     }
     if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
-      return { error: `Redirect URI must use HTTPS (localhost exempt): ${uri}`, status: 400 };
+      return { error: 'oauth.redirectUriHttpsRequired', status: 400 };
     }
   }
 
-  if (!allowedScopes || allowedScopes.length === 0) return { error: 'At least one scope is required', status: 400 };
+  if (!allowedScopes || allowedScopes.length === 0) return { error: 'oauth.scopeRequired', status: 400 };
   const { valid, invalid } = validateScopes(allowedScopes);
-  if (!valid) return { error: `Invalid scopes: ${invalid.join(', ')}`, status: 400 };
+  if (!valid) return { error: 'oauth.invalidScopes', status: 400 };
 
   if (userId !== null) {
     const count = (db.prepare('SELECT COUNT(*) as count FROM oauth_clients WHERE user_id = ?').get(userId) as { count: number }).count;
-    if (count >= 10) return { error: 'Maximum of 10 OAuth clients per user', status: 400 };
+    if (count >= 10) return { error: 'oauth.maxClientsPerUser', status: 400 };
   } else {
     // Anonymous DCR clients: enforce a global cap to prevent unbounded registration abuse
     const count = (db.prepare('SELECT COUNT(*) as count FROM oauth_clients WHERE user_id IS NULL').get() as { count: number }).count;
-    if (count >= 500) return { error: 'server_error', status: 503 };
+    if (count >= 500) return { error: 'common.serverError', status: 503 };
   }
 
   // Machine clients (client_credentials) must always be confidential — ignore isPublic for them.
@@ -200,8 +200,8 @@ export function rotateOAuthClientSecret(
   ip?: string | null,
 ): { error?: string; status?: number; client_secret?: string } {
   const row = db.prepare('SELECT id, client_id, is_public FROM oauth_clients WHERE id = ? AND user_id = ?').get(clientRowId, userId) as OAuthClientRow | undefined;
-  if (!row) return { error: 'Client not found', status: 404 };
-  if (row.is_public) return { error: 'Public clients do not use a client secret', status: 400 };
+  if (!row) return { error: 'oauth.clientNotFound', status: 404 };
+  if (row.is_public) return { error: 'oauth.publicClientNoSecret', status: 400 };
 
   const rawSecret  = 'trekcs_' + randomBytes(24).toString('hex');
   const secretHash = hashToken(rawSecret);
@@ -226,7 +226,7 @@ export function deleteOAuthClient(
   ip?: string | null,
 ): { error?: string; status?: number; success?: boolean } {
   const row = db.prepare('SELECT id, client_id FROM oauth_clients WHERE id = ? AND user_id = ?').get(clientRowId, userId) as OAuthClientRow | undefined;
-  if (!row) return { error: 'Client not found', status: 404 };
+  if (!row) return { error: 'oauth.clientNotFound', status: 404 };
   db.prepare('DELETE FROM oauth_clients WHERE id = ?').run(clientRowId);
   writeAudit({ userId, action: 'oauth.client.delete', details: { client_id: row.client_id }, ip });
   return { success: true };
@@ -537,7 +537,7 @@ export function revokeSession(
   ip?: string | null,
 ): { error?: string; status?: number; success?: boolean } {
   const row = db.prepare('SELECT id, client_id FROM oauth_tokens WHERE id = ? AND user_id = ?').get(sessionId, userId) as { id: number; client_id: string } | undefined;
-  if (!row) return { error: 'Session not found', status: 404 };
+  if (!row) return { error: 'auth.sessionNotFound', status: 404 };
 
   db.prepare('UPDATE oauth_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?').run(sessionId);
 
@@ -584,34 +584,34 @@ export function validateAuthorizeRequest(
   userId: number | null,
 ): ValidateAuthorizeResult {
   if (!isAddonEnabled(ADDON_IDS.MCP)) {
-    return { valid: false, error: 'mcp_disabled', error_description: 'MCP is not enabled on this server' };
+    return { valid: false, error: 'mcp_disabled', error_description: 'oauth.mcpDisabled' };
   }
 
   if (params.response_type !== 'code') {
-    return { valid: false, error: 'unsupported_response_type', error_description: 'Only response_type=code is supported' };
+    return { valid: false, error: 'unsupported_response_type', error_description: 'oauth.unsupportedResponseType' };
   }
 
   if (!params.code_challenge || params.code_challenge_method !== 'S256') {
-    return { valid: false, error: 'invalid_request', error_description: 'PKCE with code_challenge_method=S256 is required (OAuth 2.1)' };
+    return { valid: false, error: 'invalid_request', error_description: 'oauth.pkceRequired' };
   }
 
   // H1: Enforce code_challenge format (RFC 7636 §4.2)
   if (!CODE_CHALLENGE_RE.test(params.code_challenge)) {
-    return { valid: false, error: 'invalid_request', error_description: 'code_challenge must be 43 base64url characters (S256)' };
+    return { valid: false, error: 'invalid_request', error_description: 'oauth.codeChallengeInvalid' };
   }
 
   if (!params.client_id) {
-    return { valid: false, error: 'invalid_request', error_description: 'client_id is required' };
+    return { valid: false, error: 'invalid_request', error_description: 'oauth.clientIdRequired' };
   }
 
   const client = db.prepare('SELECT * FROM oauth_clients WHERE client_id = ?').get(params.client_id) as OAuthClientRow | undefined;
   if (!client) {
-    return { valid: false, error: 'invalid_client', error_description: 'Unknown client_id' };
+    return { valid: false, error: 'invalid_client', error_description: 'oauth.unknownClientId' };
   }
 
   const allowedUris: string[] = JSON.parse(client.redirect_uris);
   if (!params.redirect_uri || !allowedUris.includes(params.redirect_uri)) {
-    return { valid: false, error: 'invalid_redirect_uri', error_description: 'redirect_uri does not match any registered URI' };
+    return { valid: false, error: 'invalid_redirect_uri', error_description: 'oauth.redirectUriMismatch' };
   }
 
   // RFC 8707 resource indicator: if provided, must identify the TREK
@@ -624,12 +624,12 @@ export function validateAuthorizeRequest(
     ? params.resource.replace(/\/+$/, '')
     : mcpResource;
   if (resource !== mcpResource) {
-    return { valid: false, error: 'invalid_target', error_description: 'Requested resource must be the TREK MCP endpoint' };
+    return { valid: false, error: 'invalid_target', error_description: 'oauth.invalidTarget' };
   }
 
   const requestedScopes = (params.scope || '').split(' ').filter(Boolean);
   if (requestedScopes.length === 0) {
-    return { valid: false, error: 'invalid_scope', error_description: 'At least one scope is required' };
+    return { valid: false, error: 'invalid_scope', error_description: 'oauth.scopeRequired' };
   }
 
   const allowedScopes: string[] = JSON.parse(client.allowed_scopes);
@@ -637,7 +637,7 @@ export function validateAuthorizeRequest(
   // than rejecting the whole request (per OAuth 2.0 §3.3 scope narrowing).
   const grantedScopes = requestedScopes.filter(s => allowedScopes.includes(s));
   if (grantedScopes.length === 0) {
-    return { valid: false, error: 'invalid_scope', error_description: 'None of the requested scopes are permitted for this client' };
+    return { valid: false, error: 'invalid_scope', error_description: 'oauth.scopeNotPermitted' };
   }
 
   if (userId === null) {

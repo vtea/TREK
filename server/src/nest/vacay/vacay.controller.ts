@@ -49,7 +49,7 @@ export class VacayController {
     @Headers('x-socket-id') socketId?: string,
   ) {
     if (!body.region) {
-      throw new HttpException({ error: 'region required' }, 400);
+      throw new HttpException({ error: 'vacay.regionRequired' }, 400);
     }
     const planId = this.vacay.getActivePlanId(user.id);
     const calendar = this.vacay.addHolidayCalendar(planId, body.region, body.label ?? null, body.color, body.sort_order, socketId);
@@ -67,7 +67,7 @@ export class VacayController {
     const planId = this.vacay.getActivePlanId(user.id);
     const calendar = this.vacay.updateHolidayCalendar(id, planId, body, socketId);
     if (!calendar) {
-      throw new HttpException({ error: 'Calendar not found' }, 404);
+      throw new HttpException({ error: 'vacay.calendarNotFound' }, 404);
     }
     return { calendar };
   }
@@ -77,7 +77,7 @@ export class VacayController {
     const id = parseInt(idParam);
     const planId = this.vacay.getActivePlanId(user.id);
     if (!this.vacay.deleteHolidayCalendar(id, planId, socketId)) {
-      throw new HttpException({ error: 'Calendar not found' }, 404);
+      throw new HttpException({ error: 'vacay.calendarNotFound' }, 404);
     }
     return { success: true };
   }
@@ -91,7 +91,7 @@ export class VacayController {
     const planId = this.vacay.getActivePlanId(user.id);
     const userId = body.target_user_id ? parseInt(String(body.target_user_id)) : user.id;
     if (!this.vacay.getPlanUsers(planId).find((u) => u.id === userId)) {
-      throw new HttpException({ error: 'User not in plan' }, 403);
+      throw new HttpException({ error: 'vacay.userNotInPlan' }, 403);
     }
     this.vacay.setUserColor(userId, planId, body.color, socketId);
     return { success: true };
@@ -101,7 +101,7 @@ export class VacayController {
   @HttpCode(200)
   invite(@CurrentUser() user: User, @Body('user_id') userIdInput?: number | string) {
     if (!userIdInput) {
-      throw new HttpException({ error: 'user_id required' }, 400);
+      throw new HttpException({ error: 'common.userIdRequired' }, 400);
     }
     const plan = this.vacay.getActivePlan(user.id);
     const result = this.vacay.sendInvite(plan.id, user.id, user.username, user.email, userIdInput as number);
@@ -159,7 +159,7 @@ export class VacayController {
   @HttpCode(200)
   addYear(@CurrentUser() user: User, @Body('year') year?: number, @Headers('x-socket-id') socketId?: string) {
     if (!year) {
-      throw new HttpException({ error: 'Year required' }, 400);
+      throw new HttpException({ error: 'vacay.yearRequired' }, 400);
     }
     const planId = this.vacay.getActivePlanId(user.id);
     return { years: this.vacay.addYear(planId, year, socketId) };
@@ -186,14 +186,14 @@ export class VacayController {
     @Headers('x-socket-id') socketId?: string,
   ) {
     if (!body.date) {
-      throw new HttpException({ error: 'date required' }, 400);
+      throw new HttpException({ error: 'vacay.dateRequired' }, 400);
     }
     const planId = this.vacay.getActivePlanId(user.id);
     let userId = user.id;
     if (body.target_user_id && parseInt(String(body.target_user_id)) !== user.id) {
       const tid = parseInt(String(body.target_user_id));
       if (!this.vacay.getPlanUsers(planId).find((u) => u.id === tid)) {
-        throw new HttpException({ error: 'User not in plan' }, 403);
+        throw new HttpException({ error: 'vacay.userNotInPlan' }, 403);
       }
       userId = tid;
     }
@@ -229,7 +229,7 @@ export class VacayController {
     const planId = this.vacay.getActivePlanId(user.id);
     const userId = body.target_user_id ? parseInt(String(body.target_user_id)) : user.id;
     if (!this.vacay.getPlanUsers(planId).find((u) => u.id === userId)) {
-      throw new HttpException({ error: 'User not in plan' }, 403);
+      throw new HttpException({ error: 'vacay.userNotInPlan' }, 403);
     }
     this.vacay.updateStats(userId, planId, year, body.vacation_days as number, socketId);
     return { success: true };

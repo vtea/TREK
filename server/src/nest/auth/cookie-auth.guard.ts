@@ -14,11 +14,11 @@ export class CookieAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request & { cookies?: Record<string, string> }>();
     const cookieToken = req.cookies?.trek_session;
     if (!cookieToken) {
-      throw new HttpException({ error: 'Cookie session required for this endpoint', code: 'COOKIE_AUTH_REQUIRED' }, 401);
+      throw new HttpException({ error: 'auth.cookieSessionRequired', code: 'COOKIE_AUTH_REQUIRED' }, 401);
     }
     const user = verifyJwtAndLoadUser(cookieToken);
     if (!user) {
-      throw new HttpException({ error: 'Invalid or expired session', code: 'AUTH_REQUIRED' }, 401);
+      throw new HttpException({ error: 'common.invalidOrExpiredSession', code: 'AUTH_REQUIRED' }, 401);
     }
     req.user = user;
     return true;

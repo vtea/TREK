@@ -5,5 +5,6 @@ import { CollabService } from './collab.service';
 @Module({
   controllers: [CollabController],
   providers: [CollabService],
+  exports: [CollabService],
 })
 export class CollabModule {}

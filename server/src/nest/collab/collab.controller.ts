@@ -63,14 +63,14 @@ export class CollabController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.collab.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: NonNullable<ReturnType<CollabService['verifyTripAccess']>>, user: User): void {
     if (!this.collab.canEdit(trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -86,7 +86,7 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.title) {
-      throw new HttpException({ error: 'Title is required' }, 400);
+      throw new HttpException({ error: 'common.titleRequired' }, 400);
     }
     const note = this.collab.createNote(tripId, user.id, {
       title: body.title,
@@ -113,7 +113,7 @@ export class CollabController {
       website: body.website,
     });
     if (!note) {
-      throw new HttpException({ error: 'Note not found' }, 404);
+      throw new HttpException({ error: 'collab.noteNotFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:note:updated', { note }, socketId);
     return { note };
@@ -124,7 +124,7 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.collab.deleteNote(tripId, id)) {
-      throw new HttpException({ error: 'Note not found' }, 404);
+      throw new HttpException({ error: 'collab.noteNotFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:note:deleted', { noteId: Number(id) }, socketId);
     return { success: true };
@@ -135,14 +135,14 @@ export class CollabController {
   addNoteFile(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined, @Headers('x-socket-id') socketId?: string) {
     const trip = this.requireTrip(tripId, user);
     if (!this.collab.canUploadFiles(trip, user)) {
-      throw new HttpException({ error: 'No permission to upload files' }, 403);
+      throw new HttpException({ error: 'files.noPermissionUpload' }, 403);
     }
     if (!file) {
-      throw new HttpException({ error: 'No file uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     }
     const result = this.collab.addNoteFile(tripId, id, file);
     if (!result) {
-      throw new HttpException({ error: 'Note not found' }, 404);
+      throw new HttpException({ error: 'collab.noteNotFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:note:updated', { note: this.collab.getFormattedNoteById(id) }, socketId);
     return result;
@@ -153,7 +153,7 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.collab.deleteNoteFile(id, fileId)) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:note:updated', { note: this.collab.getFormattedNoteById(id) }, socketId);
     return { success: true };
@@ -171,10 +171,10 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.question) {
-      throw new HttpException({ error: 'Question is required' }, 400);
+      throw new HttpException({ error: 'common.questionRequired' }, 400);
     }
     if (!Array.isArray(body.options) || body.options.length < 2) {
-      throw new HttpException({ error: 'At least 2 options are required' }, 400);
+      throw new HttpException({ error: 'collab.minTwoOptionsRequired' }, 400);
     }
     const poll = this.collab.createPoll(tripId, user.id, {
       question: body.question,
@@ -193,9 +193,9 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     const result = this.collab.votePoll(tripId, id, user.id, optionIndex);
-    if (result.error === 'not_found') throw new HttpException({ error: 'Poll not found' }, 404);
-    if (result.error === 'closed') throw new HttpException({ error: 'Poll is closed' }, 400);
-    if (result.error === 'invalid_index') throw new HttpException({ error: 'Invalid option index' }, 400);
+    if (result.error === 'common.notFound') throw new HttpException({ error: 'collab.pollNotFound' }, 404);
+    if (result.error === 'collab.pollClosed') throw new HttpException({ error: 'collab.pollClosed' }, 400);
+    if (result.error === 'collab.invalidOptionIndex') throw new HttpException({ error: 'collab.invalidOptionIndex' }, 400);
     this.collab.broadcast(tripId, 'collab:poll:voted', { poll: result.poll }, socketId);
     return { poll: result.poll };
   }
@@ -206,7 +206,7 @@ export class CollabController {
     this.requireEdit(trip, user);
     const poll = this.collab.closePoll(tripId, id);
     if (!poll) {
-      throw new HttpException({ error: 'Poll not found' }, 404);
+      throw new HttpException({ error: 'collab.pollNotFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:poll:closed', { poll }, socketId);
     return { poll };
@@ -217,7 +217,7 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.collab.deletePoll(tripId, id)) {
-      throw new HttpException({ error: 'Poll not found' }, 404);
+      throw new HttpException({ error: 'collab.pollNotFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:poll:deleted', { pollId: Number(id) }, socketId);
     return { success: true };
@@ -225,24 +225,32 @@ export class CollabController {
 
   // ── Messages ────────────────────────────────────────────────────────────
   @Get('messages')
-  listMessages(@CurrentUser() user: User, @Param('tripId') tripId: string, @Query('before') before?: string) {
+  listMessages(
+    @CurrentUser() user: User,
+    @Param('tripId') tripId: string,
+    @Query('before') before?: string,
+    @Query('visibility') visibility?: 'team' | 'private',
+  ) {
     this.requireTrip(tripId, user);
-    return { messages: this.collab.listMessages(tripId, before) };
+    if (visibility && visibility !== 'team' && visibility !== 'private') {
+      throw new HttpException({ error: 'common.invalidRequest' }, 400);
+    }
+    return { messages: this.collab.listMessages(tripId, before, user.id, visibility) };
   }
 
   @Post('messages')
   createMessage(@CurrentUser() user: User, @Param('tripId') tripId: string, @Body() body: { text?: string; reply_to?: number | null }, @Headers('x-socket-id') socketId?: string) {
     if (body.text && body.text.length > 5000) {
-      throw new HttpException({ error: 'text must be 5000 characters or less' }, 400);
+      throw new HttpException({ error: 'common.textMaxLength' }, 400);
     }
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.text || !body.text.trim()) {
-      throw new HttpException({ error: 'Message text is required' }, 400);
+      throw new HttpException({ error: 'common.messageTextRequired' }, 400);
     }
     const result = this.collab.createMessage(tripId, user.id, body.text, body.reply_to);
-    if (result.error === 'reply_not_found') {
-      throw new HttpException({ error: 'Reply target message not found' }, 400);
+    if (result.error === 'collab.replyTargetNotFound') {
+      throw new HttpException({ error: 'collab.replyTargetNotFound' }, 400);
     }
     this.collab.broadcast(tripId, 'collab:message:created', { message: result.message }, socketId);
     const t = body.text.trim();
@@ -256,11 +264,14 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!emoji) {
-      throw new HttpException({ error: 'Emoji is required' }, 400);
+      throw new HttpException({ error: 'common.emojiRequired' }, 400);
     }
     const result = this.collab.reactMessage(id, tripId, user.id, emoji);
+    if (result.error === 'common.noPermission') {
+      throw new HttpException({ error: 'common.noPermission' }, 403);
+    }
     if (!result.found) {
-      throw new HttpException({ error: 'Message not found' }, 404);
+      throw new HttpException({ error: 'collab.messageNotFound' }, 404);
     }
     this.collab.broadcast(tripId, 'collab:message:reacted', { messageId: Number(id), reactions: result.reactions }, socketId);
     return { reactions: result.reactions };
@@ -271,8 +282,8 @@ export class CollabController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     const result = this.collab.deleteMessage(tripId, id, user.id);
-    if (result.error === 'not_found') throw new HttpException({ error: 'Message not found' }, 404);
-    if (result.error === 'not_owner') throw new HttpException({ error: 'You can only delete your own messages' }, 403);
+    if (result.error === 'common.notFound') throw new HttpException({ error: 'collab.messageNotFound' }, 404);
+    if (result.error === 'collab.deleteOwnMessagesOnly') throw new HttpException({ error: 'collab.deleteOwnMessagesOnly' }, 403);
     this.collab.broadcast(tripId, 'collab:message:deleted', { messageId: Number(id), username: result.username || user.username }, socketId);
     return { success: true };
   }
@@ -283,7 +294,7 @@ export class CollabController {
     // NB: the legacy route does not verify trip access on link-preview; kept 1:1.
     void user; void tripId;
     if (!url) {
-      throw new HttpException({ error: 'URL is required' }, 400);
+      throw new HttpException({ error: 'common.urlRequired' }, 400);
     }
     try {
       const preview = await this.collab.linkPreview(url);

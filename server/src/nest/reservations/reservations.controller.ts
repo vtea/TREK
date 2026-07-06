@@ -39,14 +39,14 @@ export class ReservationsController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.reservations.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: ReturnType<ReservationsService['verifyTripAccess']>, user: User): void {
     if (!this.reservations.canEdit(trip!, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -66,7 +66,7 @@ export class ReservationsController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!body.title) {
-      throw new HttpException({ error: 'Title is required' }, 400);
+      throw new HttpException({ error: 'common.titleRequired' }, 400);
     }
     const { reservation, accommodationCreated } = this.reservations.create(tripId, body as never);
     if (accommodationCreated) {
@@ -88,7 +88,7 @@ export class ReservationsController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!Array.isArray(body.positions)) {
-      throw new HttpException({ error: 'positions must be an array' }, 400);
+      throw new HttpException({ error: 'common.positionsMustBeArray' }, 400);
     }
     this.reservations.updatePositions(tripId, body.positions, body.day_id);
     this.reservations.broadcast(tripId, 'reservation:positions', { positions: body.positions, day_id: body.day_id }, socketId);
@@ -107,7 +107,7 @@ export class ReservationsController {
     this.requireEdit(trip, user);
     const current = this.reservations.getReservation(id, tripId);
     if (!current) {
-      throw new HttpException({ error: 'Reservation not found' }, 404);
+      throw new HttpException({ error: 'reservations.notFound' }, 404);
     }
     const { reservation, accommodationChanged } = this.reservations.update(id, tripId, body as never, current as never);
     if (accommodationChanged) {
@@ -136,7 +136,7 @@ export class ReservationsController {
     this.requireEdit(trip, user);
     const { deleted, accommodationDeleted, deletedBudgetItemId } = this.reservations.remove(id, tripId);
     if (!deleted) {
-      throw new HttpException({ error: 'Reservation not found' }, 404);
+      throw new HttpException({ error: 'reservations.notFound' }, 404);
     }
     if (accommodationDeleted) {
       this.reservations.broadcast(tripId, 'accommodation:deleted', { accommodationId: deleted.accommodation_id }, socketId);

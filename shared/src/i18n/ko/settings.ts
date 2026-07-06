@@ -1,6 +1,15 @@
 import type { TranslationStrings } from '../types';
 
 const settings: TranslationStrings = {
+  'settings.amapSecurityCodeHint': 'Security code from Amap console.',
+  'settings.amapSecurityCode': 'Amap Security Code',
+  'settings.amapWebKeyHint': 'Web key from lbs.amap.com for map rendering.',
+  'settings.amapWebKey': 'Amap Web Key (JS API)',
+  'settings.geoProviderHint': 'Controls place search, geocoding and routing backend.',
+  'settings.geoProviderAuto': 'Auto (based on language & keys)',
+  'settings.geoProvider': 'Geo Services Provider',
+  'settings.mapAmapSubtitle': 'China-optimized map & POI search',
+  'settings.mapAmap': 'Amap (Gaode)',
   'settings.title': '설정',
   'settings.subtitle': '개인 설정을 구성하세요',
   'settings.tabs.display': '화면',
@@ -17,7 +26,7 @@ const settings: TranslationStrings = {
   'settings.mapTemplatePlaceholder': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   'settings.mapHint': '지도 타일 URL 템플릿',
   'settings.mapProvider': '지도 공급자',
-  'settings.mapProviderHint': '여행 플래너 및 Journey 지도에 영향을 줍니다. Atlas는 항상 Leaflet을 사용합니다.',
+  'settings.mapProviderHint': '여행 플래너, Journey 및 Atlas 지도에 영향을 줍니다.',
   'settings.mapLeafletSubtitle': '클래식 2D, 모든 래스터 타일',
   'settings.mapMapboxSubtitle': '벡터 타일, 3D 건물 및 지형',
   'settings.mapMapLibreSubtitle': 'OpenFreeMap 벡터 타일, 토큰 불필요',
@@ -194,19 +203,8 @@ const settings: TranslationStrings = {
   'settings.about.featureRequest': '기능 요청',
   'settings.about.featureRequestHint': '새로운 기능을 제안하세요',
   'settings.about.wikiHint': '문서 및 가이드',
-  'settings.about.supporters.badge': '월간 후원자',
-  'settings.about.supporters.title': 'TREK의 여행 동반자',
-  'settings.about.supporters.subtitle':
-    '다음 여정을 계획하는 동안, 이분들이 TREK의 미래를 함께 만들어가고 있습니다. 월간 후원금은 개발과 실제 작업 시간에 직접 사용되어 TREK이 오픈 소스로 유지될 수 있게 합니다.',
-  'settings.about.supporters.since': '{date}부터 후원자',
-  'settings.about.supporters.tierEmpty': '첫 번째 후원자가 되어보세요',
-  'settings.about.supporter.tier.noReturnTicket': '편도 티켓',
-  'settings.about.supporter.tier.lostLuggageVip': '분실 수하물 VIP',
-  'settings.about.supporter.tier.businessClassDreamer': '비즈니스 클래스 꿈꾸기',
-  'settings.about.supporter.tier.budgetTraveller': '알뜰 여행자',
-  'settings.about.supporter.tier.hostelBunkmate': '호스텔 룸메이트',
   'settings.about.description':
-    'TREK은 첫 아이디어부터 마지막 추억까지 여행을 체계적으로 관리하는 자체 호스팅 여행 플래너입니다. 일별 계획, 예산, 짐 목록, 사진 등 모든 것이 하나의 서버에 담겨 있습니다.',
+    'travelfyp은 첫 아이디어부터 마지막 추억까지 여행을 체계적으로 관리하는 자체 호스팅 여행 플래너입니다. 일별 계획, 예산, 짐 목록, 사진 등 모든 것이 하나의 서버에 담겨 있습니다.',
   'settings.about.madeWith': '으로 만들어졌습니다',
   'settings.about.madeBy': 'Maurice와 성장하는 오픈 소스 커뮤니티가 함께',
   'settings.username': '사용자 이름',
@@ -312,7 +310,7 @@ const settings: TranslationStrings = {
   'settings.airtrail.allowInsecureTlsHint': '자체 네트워크의 신뢰할 수 있는 인스턴스에서만 활성화하세요.',
   'settings.airtrail.writeBack': '변경 사항을 AirTrail에 다시 기록',
   'settings.airtrail.writeBackHint':
-    '기본적으로 꺼져 있음: AirTrail이 신뢰할 수 있는 원본이며 TREK은 읽기만 합니다. TREK에서 변경한 내용을 AirTrail로 다시 보내려면 켜세요.',
+    '기본적으로 꺼져 있음: AirTrail이 신뢰할 수 있는 원본이며 travelfyp은 읽기만 합니다. travelfyp에서 변경한 내용을 AirTrail로 다시 보내려면 켜세요.',
   'settings.airtrail.connected': '연결됨',
   'settings.airtrail.notConnected': '연결되지 않음',
   'settings.airtrail.toast.saved': 'AirTrail 연결이 저장되었습니다',
@@ -456,6 +454,11 @@ const settings: TranslationStrings = {
   'settings.offline.banner.syncing': '{count}개 동기화 중…',
   'settings.offline.banner.failed': '동기화 실패: {count}',
   'settings.offline.banner.conflicts': '충돌: {count}',
+  'settings.error.saveSetting': 'Failed to save setting',
+  'settings.error.saveSettings': 'Failed to save settings',
+  'settings.error.saveApiKey': 'Failed to save API key',
+  'settings.error.saveApiKeys': 'Failed to save API keys',
+  'settings.error.updateProfile': 'Failed to update profile',
+  'settings.aiParsingNotConfigured': 'AI parsing is not configured',
 };
-
 export default settings;

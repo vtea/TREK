@@ -4,7 +4,7 @@ import { useToast } from '../shared/Toast'
 import { Plus, Edit2, Trash2, Pipette } from 'lucide-react'
 import { CATEGORY_ICON_MAP, ICON_LABELS, getCategoryIcon } from '../shared/categoryIcons'
 import { useTranslation } from '../../i18n'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 
 const PRESET_COLORS = [
   '#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f97316',
@@ -73,7 +73,7 @@ export default function CategoryManager() {
       }
       setForm({ name: '', color: '#6366f1', icon: 'MapPin' })
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('categories.toast.saveError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'categories.toast.saveError'))
     } finally {
       setIsSaving(false)
     }
@@ -86,7 +86,7 @@ export default function CategoryManager() {
       setCategories(prev => prev.filter(c => c.id !== id))
       toast.success(t('categories.toast.deleted'))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('categories.toast.deleteError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'categories.toast.deleteError'))
     }
   }
 

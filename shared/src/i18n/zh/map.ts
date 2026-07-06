@@ -13,5 +13,14 @@ const map: TranslationStrings = {
   'poi.cat.museums': '博物馆与文化',
   'poi.cat.nature': '自然与公园',
   'poi.cat.activities': '活动',
+  'map.bboxRequired': 'A valid bbox (south, west, north, east) is required',
+  'map.invalidLocationBiasLatLng': 'Invalid locationBias: lat and lng must be finite numbers',
+  'map.invalidLocationBiasBounds': 'Invalid locationBias: low and high must have finite lat and lng',
+  'map.routeWaypointsRequired': '至少需要 2 个路径点',
+  'map.routeWaypointsMax': '路径点过多（最多 16 个）',
+  'map.invalidRouteProfile': '无效的路径类型',
+  'map.invalidWaypoint': '每个路径点必须包含有效的 lat 和 lng',
+  'map.weatherFetchError': 'Error fetching weather data',
+  'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
 };
 export default map;

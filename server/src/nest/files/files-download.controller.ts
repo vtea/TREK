@@ -25,20 +25,20 @@ export class FilesDownloadController {
 
     const trip = this.files.verifyTripAccess(tripId, auth.userId);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
 
     const file = this.files.getFileById(id, tripId);
     if (!file) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
 
     const { resolved, safe } = this.files.resolveFilePath(file.filename);
     if (!safe) {
-      throw new HttpException({ error: 'Forbidden' }, 403);
+      throw new HttpException({ error: 'common.forbidden' }, 403);
     }
     if (!fs.existsSync(resolved)) {
-      throw new HttpException({ error: 'File not found' }, 404);
+      throw new HttpException({ error: 'files.notFound' }, 404);
     }
 
     // Serve Apple Wallet passes inline with the canonical MIME type so Safari

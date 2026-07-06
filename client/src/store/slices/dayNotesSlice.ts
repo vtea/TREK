@@ -2,7 +2,6 @@ import { daysApi, dayNotesApi } from '../../api/client'
 import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { DayNote } from '../../types'
-import { getApiErrorMessage } from '../../types'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -24,7 +23,7 @@ export const createDayNotesSlice = (set: SetState, get: GetState): DayNotesSlice
         days: state.days.map(d => d.id === parseInt(String(dayId)) ? { ...d, notes } : d)
       }))
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating notes'))
+      throw err
     }
   },
 
@@ -35,7 +34,7 @@ export const createDayNotesSlice = (set: SetState, get: GetState): DayNotesSlice
         days: state.days.map(d => d.id === parseInt(String(dayId)) ? { ...d, title } : d)
       }))
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating day name'))
+      throw err
     }
   },
 
@@ -64,7 +63,7 @@ export const createDayNotesSlice = (set: SetState, get: GetState): DayNotesSlice
           [String(dayId)]: (state.dayNotes[String(dayId)] || []).filter(n => n.id !== tempId),
         }
       }))
-      throw new Error(getApiErrorMessage(err, 'Error adding note'))
+      throw err
     }
   },
 
@@ -79,7 +78,7 @@ export const createDayNotesSlice = (set: SetState, get: GetState): DayNotesSlice
       }))
       return result.note
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating note'))
+      throw err
     }
   },
 
@@ -95,7 +94,7 @@ export const createDayNotesSlice = (set: SetState, get: GetState): DayNotesSlice
       await dayNotesApi.delete(tripId, dayId, id)
     } catch (err: unknown) {
       set({ dayNotes: prev })
-      throw new Error(getApiErrorMessage(err, 'Error deleting note'))
+      throw err
     }
   },
 
@@ -129,7 +128,7 @@ export const createDayNotesSlice = (set: SetState, get: GetState): DayNotesSlice
           [String(fromDayId)]: [...(s.dayNotes[String(fromDayId)] || []), note],
         }
       }))
-      throw new Error(getApiErrorMessage(err, 'Error moving note'))
+      throw err
     }
   },
 })

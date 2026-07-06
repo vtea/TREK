@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.loadingPhotos': 'Helyek fotóinak betöltése...',
   'trip.invite.linkTitle': 'Meghívó link az utazáshoz',
   'trip.invite.linkHint':
-    'Bárki, akinek van TREK-fiókja és megnyitja ezt a linket, tagként csatlakozik az utazáshoz. A régi link érvénytelenítéséhez hozz létre újat.',
+    'Bárki, akinek van travelfyp-fiókja és megnyitja ezt a linket, tagként csatlakozik az utazáshoz. A régi link érvénytelenítéséhez hozz létre újat.',
   'trip.invite.create': 'Meghívó link létrehozása',
   'trip.invite.regenerate': 'Újragenerálás',
   'trip.invite.disable': 'Letiltás',
@@ -83,5 +83,8 @@ const trip: TranslationStrings = {
   'transit.walkLabel': 'Gyaloglás',
   'transit.searchHint':
     'Keress valós összeköttetéseket, és add hozzá őket közvetlenül a naphoz – adatok a Transitous révén.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

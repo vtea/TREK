@@ -1,4 +1,7 @@
+import { normalizeOpenAiBaseUrl } from '@trek/shared';
 import { maybe_encrypt_api_key, decrypt_api_key } from './apiKeyCrypto';
+
+export { normalizeOpenAiBaseUrl };
 
 /**
  * Shared types + helpers for the `llm_parsing` addon configuration.
@@ -22,6 +25,8 @@ export interface ResolvedLlmConfig {
   baseUrl?: string;
   apiKey?: string;
   multimodal: boolean;
+  /** Max output tokens for OpenAI-compatible / Anthropic calls. */
+  maxTokens?: number;
 }
 
 /** Shape of the admin instance config stored in `addons.config` (apiKey encrypted). */
@@ -31,6 +36,7 @@ export interface LlmAddonConfig {
   baseUrl?: string;
   apiKey?: string;
   multimodal?: boolean;
+  maxTokens?: number;
 }
 
 export const LLM_PROVIDERS: LlmProvider[] = ['local', 'openai', 'anthropic'];
@@ -67,4 +73,21 @@ export function maskLlmAddonConfig(config: Record<string, unknown>): Record<stri
 export function decryptLlmApiKey(stored: unknown): string | undefined {
   if (!stored) return undefined;
   return decrypt_api_key(stored) ?? undefined;
+}
+
+/** Apply provider-specific base URL normalization on a resolved config. */
+export function normalizeResolvedLlmConfig(config: ResolvedLlmConfig): ResolvedLlmConfig {
+  if (config.provider === 'openai') {
+    return {
+      ...config,
+      baseUrl: normalizeOpenAiBaseUrl(config.baseUrl),
+    };
+  }
+  if (config.provider === 'local' && config.baseUrl) {
+    return {
+      ...config,
+      baseUrl: normalizeOpenAiBaseUrl(config.baseUrl, 'http://localhost:11434/v1'),
+    };
+  }
+  return config;
 }

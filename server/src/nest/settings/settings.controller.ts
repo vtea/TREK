@@ -26,7 +26,7 @@ export class SettingsController {
   @Put()
   upsert(@CurrentUser() user: User, @Body() body: { key?: string; value?: unknown }) {
     if (!body.key) {
-      throw new HttpException({ error: 'Key is required' }, 400);
+      throw new HttpException({ error: 'common.keyRequired' }, 400);
     }
     // The client echoes a redacted secret back unchanged — treat as a no-op.
     if (body.value === MASKED_VALUE) {
@@ -40,14 +40,14 @@ export class SettingsController {
   @HttpCode(200) // Express answers bulk with res.json (200), not the POST-default 201.
   bulk(@CurrentUser() user: User, @Body() body: { settings?: unknown }) {
     if (!body.settings || typeof body.settings !== 'object') {
-      throw new HttpException({ error: 'Settings object is required' }, 400);
+      throw new HttpException({ error: 'common.settingsObjectRequired' }, 400);
     }
     try {
       const updated = this.settings.bulkUpsertSettings(user.id, body.settings as Record<string, unknown>);
       return { success: true, updated };
     } catch (err) {
       console.error('Error saving settings:', err);
-      throw new HttpException({ error: 'Error saving settings' }, 500);
+      throw new HttpException({ error: 'common.errorSavingSettings' }, 500);
     }
   }
 }

@@ -44,8 +44,12 @@ export class CollabService {
   closePoll(tripId: string, id: string) { return svc.closePoll(tripId, id); }
   deletePoll(tripId: string, id: string): boolean { return svc.deletePoll(tripId, id); }
 
-  listMessages(tripId: string, before?: string) { return svc.listMessages(tripId, before); }
-  createMessage(tripId: string, userId: number, text: string, replyTo?: number | null) { return svc.createMessage(tripId, userId, text, replyTo); }
+  listMessages(tripId: string, before?: string, viewerUserId?: number, visibility?: 'team' | 'private') {
+    return svc.listMessages(tripId, before, viewerUserId, visibility);
+  }
+  createMessage(tripId: string, userId: number, text: string, replyTo?: number | null, opts?: Parameters<typeof svc.createMessage>[4]) {
+    return svc.createMessage(tripId, userId, text, replyTo, opts);
+  }
   deleteMessage(tripId: string, id: string, userId: number) { return svc.deleteMessage(tripId, id, userId); }
   reactMessage(id: string, tripId: string, userId: number, emoji: string) { return svc.addOrRemoveReaction(id, tripId, userId, emoji); }
 

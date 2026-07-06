@@ -28,7 +28,7 @@ function accessDenied(uri: string) {
     contents: [{
       uri,
       mimeType: 'application/json',
-      text: JSON.stringify({ error: 'Trip not found or access denied' }),
+      text: JSON.stringify({ error: 'trips.notFoundOrAccessDenied' }),
     }],
   };
 }
@@ -38,7 +38,7 @@ function scopeDenied(uri: string) {
     contents: [{
       uri,
       mimeType: 'application/json',
-      text: JSON.stringify({ error: 'Insufficient OAuth scope to access this resource' }),
+      text: JSON.stringify({ error: 'oauth.insufficientScope' }),
     }],
   };
 }

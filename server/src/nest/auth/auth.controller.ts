@@ -63,7 +63,7 @@ export class AuthController {
 
   private limit(bucket: string, req: Request, max: number): void {
     if (!this.rl.check(bucket, req.ip || 'unknown', max, WINDOW, Date.now())) {
-      throw new HttpException({ error: 'Too many attempts. Please try again later.' }, 429);
+      throw new HttpException({ error: 'common.tooManyAttempts' }, 429);
     }
   }
 
@@ -71,7 +71,7 @@ export class AuthController {
   me(@CurrentUser() user: User) {
     const loaded = this.auth.getCurrentUser(user.id);
     if (!loaded) {
-      throw new HttpException({ error: 'User not found' }, 404);
+      throw new HttpException({ error: 'auth.userNotFound' }, 404);
     }
     return { user: loaded };
   }
@@ -133,10 +133,10 @@ export class AuthController {
   @UseInterceptors(FileInterceptor('avatar', AVATAR_UPLOAD))
   async avatar(@CurrentUser() user: User, @UploadedFile() file: Express.Multer.File | undefined) {
     if (process.env.DEMO_MODE?.toLowerCase() === 'true' && isDemoEmail(user.email)) {
-      throw new HttpException({ error: 'Uploads are disabled in demo mode. Self-host TREK for full functionality.' }, 403);
+      throw new HttpException({ error: 'common.demoUploadsDisabled' }, 403);
     }
     if (!file) {
-      throw new HttpException({ error: 'No image uploaded' }, 400);
+      throw new HttpException({ error: 'common.noImageUploaded' }, 400);
     }
     return this.auth.saveAvatar(user.id, file.filename);
   }
@@ -196,7 +196,7 @@ export class AuthController {
       return { secret: result.secret, otpauth_url: result.otpauth_url, qr_svg };
     } catch (err) {
       console.error('[MFA] QR code generation error:', err);
-      throw new HttpException({ error: 'Could not generate QR code' }, 500);
+      throw new HttpException({ error: 'auth.qrCodeGenerationFailed' }, 500);
     }
   }
 
@@ -264,7 +264,7 @@ export class AuthController {
   resourceToken(@CurrentUser() user: User, @Body() body: { purpose?: unknown }) {
     const token = this.auth.createResourceToken(user.id, body.purpose);
     if (!token) {
-      throw new HttpException({ error: 'Service unavailable' }, 503);
+      throw new HttpException({ error: 'common.serviceUnavailable' }, 503);
     }
     return token;
   }

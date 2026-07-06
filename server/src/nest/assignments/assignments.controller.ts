@@ -21,14 +21,14 @@ type Trip = NonNullable<ReturnType<AssignmentsService['verifyTripAccess']>>;
 function requireTrip(svc: AssignmentsService, tripId: string, user: User): Trip {
   const trip = svc.verifyTripAccess(tripId, user.id);
   if (!trip) {
-    throw new HttpException({ error: 'Trip not found' }, 404);
+    throw new HttpException({ error: 'common.tripNotFound' }, 404);
   }
   return trip;
 }
 
 function requireEdit(svc: AssignmentsService, trip: Trip, user: User): void {
   if (!svc.canEdit(trip, user)) {
-    throw new HttpException({ error: 'No permission' }, 403);
+    throw new HttpException({ error: 'common.noPermission' }, 403);
   }
 }
 
@@ -49,7 +49,7 @@ export class DayAssignmentsController {
   list(@CurrentUser() user: User, @Param('tripId') tripId: string, @Param('dayId') dayId: string) {
     requireTrip(this.assignments, tripId, user);
     if (!this.assignments.dayExists(dayId, tripId)) {
-      throw new HttpException({ error: 'Day not found' }, 404);
+      throw new HttpException({ error: 'common.dayNotFound' }, 404);
     }
     return { assignments: this.assignments.listDayAssignments(dayId) };
   }
@@ -65,10 +65,10 @@ export class DayAssignmentsController {
     const trip = requireTrip(this.assignments, tripId, user);
     requireEdit(this.assignments, trip, user);
     if (!this.assignments.dayExists(dayId, tripId)) {
-      throw new HttpException({ error: 'Day not found' }, 404);
+      throw new HttpException({ error: 'common.dayNotFound' }, 404);
     }
     if (!this.assignments.placeExists(body.place_id, tripId)) {
-      throw new HttpException({ error: 'Place not found' }, 404);
+      throw new HttpException({ error: 'common.placeNotFound' }, 404);
     }
     const assignment = this.assignments.createAssignment(dayId, body.place_id, body.notes);
     this.assignments.broadcast(tripId, 'assignment:created', { assignment }, socketId);
@@ -87,7 +87,7 @@ export class DayAssignmentsController {
     const trip = requireTrip(this.assignments, tripId, user);
     requireEdit(this.assignments, trip, user);
     if (!this.assignments.dayExists(dayId, tripId)) {
-      throw new HttpException({ error: 'Day not found' }, 404);
+      throw new HttpException({ error: 'common.dayNotFound' }, 404);
     }
     this.assignments.reorderAssignments(dayId, orderedIds);
     this.assignments.broadcast(tripId, 'assignment:reordered', { dayId: Number(dayId), orderedIds }, socketId);
@@ -105,7 +105,7 @@ export class DayAssignmentsController {
     const trip = requireTrip(this.assignments, tripId, user);
     requireEdit(this.assignments, trip, user);
     if (!this.assignments.assignmentExistsInDay(id, dayId, tripId)) {
-      throw new HttpException({ error: 'Assignment not found' }, 404);
+      throw new HttpException({ error: 'common.assignmentNotFound' }, 404);
     }
     this.assignments.deleteAssignment(id);
     this.assignments.broadcast(tripId, 'assignment:deleted', { assignmentId: Number(id), dayId: Number(dayId) }, socketId);
@@ -134,10 +134,10 @@ export class AssignmentOpsController {
     requireEdit(this.assignments, trip, user);
     const existing = this.assignments.getAssignmentForTrip(id, tripId);
     if (!existing) {
-      throw new HttpException({ error: 'Assignment not found' }, 404);
+      throw new HttpException({ error: 'common.assignmentNotFound' }, 404);
     }
     if (!this.assignments.dayExists(String(body.new_day_id), tripId)) {
-      throw new HttpException({ error: 'Target day not found' }, 404);
+      throw new HttpException({ error: 'common.targetDayNotFound' }, 404);
     }
     const oldDayId = (existing as { day_id: number }).day_id;
     const { assignment } = this.assignments.moveAssignment(id, body.new_day_id, body.order_index, oldDayId);
@@ -162,7 +162,7 @@ export class AssignmentOpsController {
     const trip = requireTrip(this.assignments, tripId, user);
     requireEdit(this.assignments, trip, user);
     if (!this.assignments.getAssignmentForTrip(id, tripId)) {
-      throw new HttpException({ error: 'Assignment not found' }, 404);
+      throw new HttpException({ error: 'common.assignmentNotFound' }, 404);
     }
     const assignment = this.assignments.updateTime(id, body.place_time, body.end_time);
     this.assignments.broadcast(tripId, 'assignment:updated', { assignment }, socketId);
@@ -180,7 +180,7 @@ export class AssignmentOpsController {
     const trip = requireTrip(this.assignments, tripId, user);
     requireEdit(this.assignments, trip, user);
     if (!Array.isArray(userIds)) {
-      throw new HttpException({ error: 'user_ids must be an array' }, 400);
+      throw new HttpException({ error: 'common.userIdsMustBeArray' }, 400);
     }
     const participants = this.assignments.setParticipants(id, userIds);
     this.assignments.broadcast(tripId, 'assignment:participants', { assignmentId: Number(id), participants }, socketId);

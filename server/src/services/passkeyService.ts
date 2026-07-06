@@ -24,10 +24,10 @@ const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 // future library default to silently widen what we accept.
 const SUPPORTED_ALGORITHM_IDS = [-8, -7, -257];
 
-const NOT_CONFIGURED = { error: 'Passkey login is not configured for this server.', status: 400 } as const;
+const NOT_CONFIGURED = { error: 'auth.passkeyLoginNotConfigured', status: 400 } as const;
 // One generic message for every authentication failure so the endpoint can't be
 // used to tell "no such credential" apart from "bad signature" (CWE-203).
-const AUTH_FAILED = { error: 'Authentication failed', status: 401 } as const;
+const AUTH_FAILED = { error: 'auth.authenticationFailed', status: 401 } as const;
 
 interface CredentialRow {
   id: number;
@@ -114,13 +114,13 @@ export async function passkeyRegisterOptions(
   if (!cfg) return { ...NOT_CONFIGURED };
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as User | undefined;
-  if (!user) return { error: 'User not found', status: 404 };
+  if (!user) return { error: 'auth.userNotFound', status: 404 };
 
   // Re-authentication: a hijacked session must not be able to silently plant an
   // attacker-controlled passkey. Require the current password (parity with the
   // change-password / disable-MFA step-up).
   if (!password || !user.password_hash || !bcrypt.compareSync(password, user.password_hash)) {
-    return { error: 'Incorrect password', status: 401 };
+    return { error: 'auth.incorrectPassword', status: 401 };
   }
 
   const existing = db.prepare('SELECT credential_id, transports FROM webauthn_credentials WHERE user_id = ?')
@@ -154,15 +154,15 @@ export async function passkeyRegisterVerify(
   if (!cfg) return { ...NOT_CONFIGURED };
 
   const resp = body?.attestationResponse;
-  if (!resp) return { error: 'Invalid registration response', status: 400 };
+  if (!resp) return { error: 'auth.invalidRegistrationResponse', status: 400 };
 
   const challenge = challengeFromResponse(resp);
-  if (!challenge) return { error: 'Invalid registration response', status: 400 };
+  if (!challenge) return { error: 'auth.invalidRegistrationResponse', status: 400 };
 
   const now = Date.now();
   const claimed = claimChallenge(challenge, 'registration', now);
   if (!claimed || claimed.user_id !== userId) {
-    return { error: 'Registration challenge expired. Please try again.', status: 400 };
+    return { error: 'auth.registrationChallengeExpired', status: 400 };
   }
 
   let verification;
@@ -175,11 +175,11 @@ export async function passkeyRegisterVerify(
       requireUserVerification: true,
     });
   } catch {
-    return { error: 'Could not register this passkey.', status: 400 };
+    return { error: 'auth.passkeyRegistrationFailed', status: 400 };
   }
 
   if (!verification.verified || !verification.registrationInfo) {
-    return { error: 'Could not register this passkey.', status: 400 };
+    return { error: 'auth.passkeyRegistrationFailed', status: 400 };
   }
 
   // Persist ONLY the values the verifier vouches for — never anything parsed
@@ -187,7 +187,7 @@ export async function passkeyRegisterVerify(
   const { credential, credentialDeviceType, credentialBackedUp, aaguid } = verification.registrationInfo;
 
   if (db.prepare('SELECT id FROM webauthn_credentials WHERE credential_id = ?').get(credential.id)) {
-    return { error: 'This passkey is already registered.', status: 409 };
+    return { error: 'auth.passkeyAlreadyRegistered', status: 409 };
   }
 
   const name = sanitizeName(body?.name) || defaultCredentialName(credentialDeviceType);
@@ -208,7 +208,7 @@ export async function passkeyRegisterVerify(
       aaguid ?? null,
     );
   } catch {
-    return { error: 'Could not register this passkey.', status: 400 };
+    return { error: 'auth.passkeyRegistrationFailed', status: 400 };
   }
 
   const created = db.prepare(
@@ -330,10 +330,10 @@ export function listPasskeys(userId: number): Array<Record<string, unknown>> {
 
 export function renamePasskey(userId: number, id: string, name: unknown): { error?: string; status?: number; success?: boolean } {
   const cleanName = sanitizeName(name);
-  if (!cleanName) return { error: 'Name is required', status: 400 };
+  if (!cleanName) return { error: 'common.nameRequired', status: 400 };
   // Ownership enforced in SQL (404 on miss, never a 403 that leaks existence).
   const result = db.prepare('UPDATE webauthn_credentials SET name = ? WHERE id = ? AND user_id = ?').run(cleanName, Number(id), userId);
-  if (result.changes === 0) return { error: 'Passkey not found', status: 404 };
+  if (result.changes === 0) return { error: 'auth.passkeyNotFound', status: 404 };
   return { success: true };
 }
 
@@ -348,17 +348,17 @@ export function deletePasskey(
   // can never lock anyone out.
   const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string } | undefined;
   if (!user || !user.password_hash || !password || !bcrypt.compareSync(password, user.password_hash)) {
-    return { error: 'Incorrect password', status: 401 };
+    return { error: 'auth.incorrectPassword', status: 401 };
   }
   const result = db.prepare('DELETE FROM webauthn_credentials WHERE id = ? AND user_id = ?').run(Number(id), userId);
-  if (result.changes === 0) return { error: 'Passkey not found', status: 404 };
+  if (result.changes === 0) return { error: 'auth.passkeyNotFound', status: 404 };
   return { success: true };
 }
 
 /** Admin: clear all of a user's passkeys (e.g. on suspected compromise). */
 export function adminResetPasskeys(targetUserId: number): { error?: string; status?: number; success?: boolean; deleted?: number; email?: string } {
   const target = db.prepare('SELECT id, email FROM users WHERE id = ?').get(targetUserId) as { id: number; email: string } | undefined;
-  if (!target) return { error: 'User not found', status: 404 };
+  if (!target) return { error: 'auth.userNotFound', status: 404 };
   const result = db.prepare('DELETE FROM webauthn_credentials WHERE user_id = ?').run(targetUserId);
   return { success: true, deleted: result.changes, email: target.email };
 }

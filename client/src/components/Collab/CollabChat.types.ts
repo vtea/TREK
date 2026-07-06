@@ -1,17 +1,43 @@
+export interface TripMember {
+  id: number
+  username: string
+  avatar_url?: string | null
+}
+
 export interface ChatReaction {
   emoji: string
   count: number
-  users: { id: number; username: string }[]
+  users: { user_id: number; username: string }[]
 }
 
-export interface ChatMessage {
+export interface CollabAiAction {
+  tool: string
+  label: string
+  success: boolean
+  detail?: string
+}
+
+export interface CollabChatMessage {
   id: number
-  trip_id: number
   user_id: number
+  username: string
+  user_avatar?: string | null
   text: string
-  reply_to_id: number | null
-  reactions: ChatReaction[]
   created_at: string
-  user?: { username: string; avatar_url: string | null }
-  reply_to?: ChatMessage | null
+  visibility?: 'team' | 'private'
+  source?: 'human' | 'ai'
+  reply_to?: number | null
+  reply_text?: string | null
+  reply_username?: string | null
+  reactions?: ChatReaction[]
+  ai_actions?: CollabAiAction[]
+  _deleted?: boolean
+}
+
+export type ChatView = 'team' | 'private'
+
+export interface ViewBucket {
+  messages: CollabChatMessage[]
+  hasMore: boolean
+  loaded: boolean
 }

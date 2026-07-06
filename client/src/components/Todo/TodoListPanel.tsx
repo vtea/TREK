@@ -5,6 +5,7 @@ import { useTripStore } from '../../store/tripStore'
 import { useCanDo } from '../../store/permissionsStore'
 import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { tripsApi } from '../../api/client'
 import apiClient from '../../api/client'
 import CustomSelect from '../shared/CustomSelect'
@@ -21,6 +22,7 @@ import { useTodoList } from './useTodoList'
 import TodoRow from './TodoRow'
 
 export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tripId: number; items: TodoItem[]; addItemSignal?: number }) {
+  const toast = useToast()
   // Layout component: state/effects/derived/handlers live in useTodoList.
   const {
     canEdit, t, formatDate, toggleTodoItem, reorderTodoItems,
@@ -54,7 +56,7 @@ export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tr
     const viewIds = new Set(filtered.map(i => i.id))
     let vi = 0
     const globalIds = items.map(i => (viewIds.has(i.id) ? viewOrder[vi++] : i.id))
-    reorderTodoItems(tripId, globalIds)
+    reorderTodoItems(tripId, globalIds).catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'todo.error.reorder')))
   }
 
   // Sidebar filter item
@@ -214,7 +216,8 @@ export default function TodoListPanel({ tripId, items, addItemSignal = 0 }: { tr
                 canEdit={canEdit}
                 formatDate={formatDate}
                 onSelect={(id) => { setSelectedId(id); setIsAddingNew(false) }}
-                onToggle={(id, checked) => toggleTodoItem(tripId, id, checked)}
+                onToggle={(id, checked) => toggleTodoItem(tripId, id, checked)
+                  .catch(err => toast.error(getTranslatedApiErrorMessage(t, err, 'todo.error.update')))}
                 drag={canReorder ? {
                   isDragging: dragId === item.id,
                   isOver: overId === item.id && dragId !== null && dragId !== item.id,
@@ -339,7 +342,7 @@ function DetailPane({ item, tripId, categories, members, onClose }: {
         due_date: dueDate || null, category: category || null,
         assigned_user_id: assignedUserId, priority,
       } as any)
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.error')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'todo.error.update')) }
     setSaving(false)
   }
 
@@ -347,7 +350,7 @@ function DetailPane({ item, tripId, categories, members, onClose }: {
     try {
       await deleteTodoItem(tripId, item.id)
       onClose()
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.error')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'todo.error.delete')) }
   }
 
   const labelClass = 'block text-xs font-medium text-content-secondary mb-1'
@@ -556,7 +559,7 @@ function NewTaskPane({ tripId, categories, members, defaultCategory, onCreated, 
         assigned_user_id: assignedUserId,
       } as any)
       if (item?.id) onCreated(item.id)
-    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.error')) }
+    } catch (err: unknown) { toast.error(getTranslatedApiErrorMessage(t, err, 'todo.error.add')) }
     setSaving(false)
   }
 

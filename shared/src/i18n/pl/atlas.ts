@@ -54,5 +54,7 @@ const atlas: TranslationStrings = {
   'atlas.placeVisited': 'Odwiedzone miejsce',
   'atlas.placesVisited': 'Odwiedzone miejsca',
   'atlas.searchCountry': 'Szukaj kraju...',
+  'atlas.searchPlace': 'Szukaj kraju lub miasta...',
+  'atlas.fieldsRequired': 'name and country_code are required',
 };
 export default atlas;

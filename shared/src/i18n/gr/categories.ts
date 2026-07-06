@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': 'Αποτυχία αποθήκευσης',
   'categories.toast.deleted': 'Η κατηγορία διαγράφηκε',
   'categories.toast.deleteError': 'Αποτυχία διαγραφής',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

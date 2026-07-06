@@ -54,3 +54,18 @@ export const collabReactionRequestSchema = z.object({
   emoji: z.string().min(1),
 });
 export type CollabReactionRequest = z.infer<typeof collabReactionRequestSchema>;
+
+export const collabAiChatRequestSchema = z.object({
+  text: z.string().min(1).max(5000),
+  visibility: z.enum(['team', 'private']),
+  reply_to: z.number().nullable().optional(),
+});
+export type CollabAiChatRequest = z.infer<typeof collabAiChatRequestSchema>;
+
+export const collabAiActionSchema = z.object({
+  tool: z.string(),
+  label: z.string(),
+  success: z.boolean(),
+  detail: z.string().optional(),
+});
+export type CollabAiAction = z.infer<typeof collabAiActionSchema>;

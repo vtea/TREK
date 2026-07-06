@@ -53,7 +53,7 @@ export class PluginsProxyController {
   @All('*path')
   async proxy(@Param('pluginId') pluginId: string, @Req() req: Request, @Res() res: Response): Promise<void> {
     if (!pluginsEnabled() || !this.runtime.isActive(pluginId)) {
-      res.status(404).json({ error: 'Plugin not found' });
+      res.status(404).json({ error: 'admin.pluginNotFound' });
       return;
     }
 
@@ -61,7 +61,7 @@ export class PluginsProxyController {
     const sub = '/' + (Array.isArray(rest) ? rest.join('/') : String(rest)).replace(/^\/+/, '');
     const route = this.runtime.routesOf(pluginId).find((r) => r.method === req.method && r.path === sub);
     if (!route) {
-      res.status(404).json({ error: 'Not found' });
+      res.status(404).json({ error: 'common.notFound' });
       return;
     }
 
@@ -71,7 +71,7 @@ export class PluginsProxyController {
       const token = extractToken(req);
       const loaded = token ? verifyJwtAndLoadUser(token) : null;
       if (!loaded) {
-        res.status(401).json({ error: 'Access token required', code: 'AUTH_REQUIRED' });
+        res.status(401).json({ error: 'common.accessTokenRequired', code: 'AUTH_REQUIRED' });
         return;
       }
       user = loaded;
@@ -113,7 +113,7 @@ export class PluginsProxyController {
         // absolute URL all resolve off-origin and must be rejected.
         const safeLoc = toRelativeLocation(loc);
         if (!safeLoc) {
-          res.status(502).json({ error: 'Plugin error', detail: 'unsafe redirect target' });
+          res.status(502).json({ error: 'admin.pluginError', detail: 'unsafe redirect target' });
           return;
         }
         res.status(status).setHeader('Location', safeLoc);
@@ -129,7 +129,7 @@ export class PluginsProxyController {
       res.setHeader('Content-Disposition', 'attachment');
       res.status(status).send(reply?.body ?? '');
     } catch (e) {
-      res.status(502).json({ error: 'Plugin error', detail: e instanceof Error ? e.message : 'unknown' });
+      res.status(502).json({ error: 'admin.pluginError', detail: e instanceof Error ? e.message : 'unknown' });
     }
   }
 }

@@ -30,7 +30,16 @@ const notifications: TranslationStrings = {
   'notifications.test.tripTitle': '{actor} ha pubblicato nel tuo viaggio',
   'notifications.test.tripText': 'Notifica di test per il viaggio "{trip}".',
   'notifications.versionAvailable.title': 'Aggiornamento disponibile',
-  'notifications.versionAvailable.text': 'TREK {version} è ora disponibile.',
+  'notifications.versionAvailable.text': 'travelfyp {version} è ora disponibile.',
   'notifications.versionAvailable.button': 'Visualizza dettagli',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

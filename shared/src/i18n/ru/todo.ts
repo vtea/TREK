@@ -36,5 +36,10 @@ const todo: TranslationStrings = {
   'todo.detail.priority': 'Приоритет',
   'todo.detail.noPriority': 'Нет',
   'todo.sortByPrio': 'Приоритет',
+  'todo.error.add': 'Failed to add task',
+  'todo.error.update': 'Failed to update task',
+  'todo.error.delete': 'Failed to delete task',
+  'todo.error.reorder': 'Failed to reorder tasks',
+  'todo.noItemsToSave': 'No items to save',
 };
 export default todo;

@@ -3,8 +3,6 @@ import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { TodoItem } from '../../types'
 import type { TodoCreateItemRequest, TodoUpdateItemRequest } from '@trek/shared'
-import { getApiErrorMessage } from '../../types'
-import { notify } from '../notify'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -24,7 +22,7 @@ export const createTodoSlice = (set: SetState, get: GetState): TodoSlice => ({
       set(state => ({ todoItems: [...state.todoItems, result.item] }))
       return result.item
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error adding todo'))
+      throw err
     }
   },
 
@@ -36,7 +34,7 @@ export const createTodoSlice = (set: SetState, get: GetState): TodoSlice => ({
       }))
       return result.item
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating todo'))
+      throw err
     }
   },
 
@@ -47,7 +45,7 @@ export const createTodoSlice = (set: SetState, get: GetState): TodoSlice => ({
       await todoApi.delete(tripId, id)
     } catch (err: unknown) {
       set({ todoItems: prev })
-      throw new Error(getApiErrorMessage(err, 'Error deleting todo'))
+      throw err
     }
   },
 
@@ -60,14 +58,12 @@ export const createTodoSlice = (set: SetState, get: GetState): TodoSlice => ({
     try {
       await todoApi.update(tripId, id, { checked })
     } catch (err: unknown) {
-      // The caller fires this optimistically and doesn't await, so rolling back
-      // silently would just flip the checkbox with no explanation. Surface it.
       set(state => ({
         todoItems: state.todoItems.map(item =>
           item.id === id ? { ...item, checked: checked ? 0 : 1 } : item
         )
       }))
-      notify(getApiErrorMessage(err, 'Error updating todo'), 'error')
+      throw err
     }
   },
 
@@ -85,7 +81,7 @@ export const createTodoSlice = (set: SetState, get: GetState): TodoSlice => ({
       await todoApi.reorder(tripId, orderedIds)
     } catch (err: unknown) {
       set({ todoItems: prev })
-      notify(getApiErrorMessage(err, 'Error reordering todos'), 'error')
+      throw err
     }
   },
 })

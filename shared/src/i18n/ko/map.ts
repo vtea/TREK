@@ -1,6 +1,8 @@
 import type { TranslationStrings } from '../types';
 
 const map: TranslationStrings = {
+  'map.invalidWaypoint': 'Each waypoint must have finite lat and lng',
+  'map.routeWaypointsRequired': 'At least 2 waypoints are required',
   'map.connections': '연결',
   'map.showConnections': '예약 경로 표시',
   'map.hideConnections': '예약 경로 숨기기',
@@ -13,5 +15,10 @@ const map: TranslationStrings = {
   'poi.cat.museums': '박물관 & 문화',
   'poi.cat.nature': '자연 & 공원',
   'poi.cat.activities': '액티비티',
+  'map.bboxRequired': 'A valid bbox (south, west, north, east) is required',
+  'map.invalidLocationBiasLatLng': 'Invalid locationBias: lat and lng must be finite numbers',
+  'map.invalidLocationBiasBounds': 'Invalid locationBias: low and high must have finite lat and lng',
+  'map.weatherFetchError': 'Error fetching weather data',
+  'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
 };
 export default map;

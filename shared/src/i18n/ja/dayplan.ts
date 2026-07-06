@@ -51,5 +51,15 @@ const dayplan: TranslationStrings = {
   'dayplan.reorderUndo': '日付を並べ替え',
   'dayplan.reorderError': '日付の並べ替えに失敗しました',
   'dayplan.addDayError': '日付の追加に失敗しました',
+  'dayplan.error.updateNotes': 'Failed to update notes',
+  'dayplan.error.updateDayTitle': 'Failed to update day name',
+  'dayplan.error.addNote': 'Failed to add note',
+  'dayplan.error.updateNote': 'Failed to update note',
+  'dayplan.error.deleteNote': 'Failed to delete note',
+  'dayplan.error.moveNote': 'Failed to move note',
+  'dayplan.error.assign': 'Failed to assign place',
+  'dayplan.error.removeAssignment': 'Failed to remove assignment',
+  'dayplan.error.reorderAssignments': 'Failed to reorder',
+  'dayplan.error.moveAssignment': 'Failed to move assignment',
 };
 export default dayplan;

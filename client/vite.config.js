@@ -71,6 +71,16 @@ export default defineConfig({
             },
           },
           {
+            // Amap JS API tiles and REST responses — best-effort offline cache
+            urlPattern: /^https:\/\/(webapi|restapi)\.amap\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'amap-tiles',
+              expiration: { maxEntries: 3000, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // OpenFreeMap MapLibre style, glyphs, sprites and vector tiles.
             // Same best-effort offline model as Mapbox GL: viewed resources are
             // reused from cache, but the vector tile pipeline is not prefetched.
@@ -106,9 +116,9 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'TREK \u2014 Travel Planner',
-        short_name: 'TREK',
-        description: 'Travel Resource & Exploration Kit',
+        name: 'travelfyp \u2014 Travel Planner',
+        short_name: 'travelfyp',
+        description: 'Plan your trips from the first idea to the last memory.',
         theme_color: '#111827',
         background_color: '#0f172a',
         display: 'standalone',

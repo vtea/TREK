@@ -7,6 +7,7 @@ import {
   X, Pencil, Check, MoreHorizontal, CheckCheck, RotateCcw, UserPlus,
 } from 'lucide-react'
 import type { PackingItem, PackingBag } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { katColor } from './packingListPanel.helpers'
 import type { TripMember, CategoryAssignee } from './usePackingListPanel'
 import { ArtikelZeile } from './PackingListPanelItemRow'
@@ -93,7 +94,7 @@ export function KategorieGruppe({ kategorie, items, tripId, allCategories, onRen
     const neu = editKatName.trim()
     if (!neu || neu === kategorie) { setEditingName(false); setEditKatName(kategorie); return }
     try { await onRename(kategorie, neu); setEditingName(false) }
-    catch { toast.error(t('packing.toast.renameError')) }
+    catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.toast.renameError')) }
   }
 
   const handleCheckAll = async () => {
@@ -101,14 +102,14 @@ export function KategorieGruppe({ kategorie, items, tripId, allCategories, onRen
       for (const item of Array.from(items)) {
         if (!item.checked) await togglePackingItem(tripId, item.id, true)
       }
-    } catch { toast.error(t('packing.toast.saveError')) }
+    } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) }
   }
   const handleUncheckAll = async () => {
     try {
       for (const item of Array.from(items)) {
         if (item.checked) await togglePackingItem(tripId, item.id, false)
       }
-    } catch { toast.error(t('packing.toast.saveError')) }
+    } catch (err) { toast.error(getTranslatedApiErrorMessage(t, err, 'packing.error.updateItem')) }
   }
   const handleDeleteAll = async () => {
     await onDeleteAll(items)

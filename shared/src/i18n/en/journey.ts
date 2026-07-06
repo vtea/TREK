@@ -210,7 +210,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Shared via',
   'journey.public.madeWith': 'Made with',
   'journey.pdf.journeyBook': 'Journey Book',
-  'journey.pdf.madeWith': 'Made with TREK',
+  'journey.pdf.madeWith': 'Made with travelfyp',
   'journey.pdf.day': 'Day',
   'journey.pdf.theEnd': 'The End',
   'journey.pdf.saveAsPdf': 'Save as PDF',
@@ -227,5 +227,11 @@ const journey: TranslationStrings = {
   'journey.picker.noAlbums': 'No albums found',
   'journey.picker.selectDate': 'Select date',
   'journey.picker.search': 'Search',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

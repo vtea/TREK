@@ -5,7 +5,7 @@ import { useTranslation } from '../../i18n'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../shared/Toast'
 import { authApi, adminApi } from '../../api/client'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import type { UserWithOidc } from '../../types'
 import Section from './Section'
 import PasskeysSection from './PasskeysSection'
@@ -104,9 +104,9 @@ export default function AccountTab(): React.ReactElement {
 
   const printBackupCodes = () => {
     if (!backupCodesText) return
-    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>TREK MFA Backup Codes</title>
+    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>travelfyp MFA Backup Codes</title>
       <style>body{font-family:Arial,sans-serif;padding:32px}h1{font-size:20px}pre{font-size:16px;line-height:1.6}</style>
-      </head><body><h1>TREK MFA Backup Codes</h1><p>${new Date().toLocaleString()}</p><pre>${backupCodesText}</pre></body></html>`
+      </head><body><h1>travelfyp MFA Backup Codes</h1><p>${new Date().toLocaleString()}</p><pre>${backupCodesText}</pre></body></html>`
     const w = window.open('', '_blank', 'width=900,height=700')
     if (!w) return
     w.document.open()
@@ -143,7 +143,7 @@ export default function AccountTab(): React.ReactElement {
       await updateProfile({ username, email })
       toast.success(t('settings.toast.profileSaved'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('common.error'))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'settings.error.updateProfile'))
     } finally {
       setSaving(false)
     }
@@ -209,7 +209,7 @@ export default function AccountTab(): React.ReactElement {
                     setCurrentPassword(''); setNewPassword(''); setConfirmPassword('')
                     await loadUser({ silent: true })
                   } catch (err: unknown) {
-                    toast.error(getApiErrorMessage(err, t('common.error')))
+                    toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                   }
                 }}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-edge bg-surface-card text-content-secondary"
@@ -257,7 +257,7 @@ export default function AccountTab(): React.ReactElement {
                         setMfaSecret(data.secret)
                         setMfaSetupCode('')
                       } catch (err: unknown) {
-                        toast.error(getApiErrorMessage(err, t('common.error')))
+                        toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                       } finally {
                         setMfaLoading(false)
                       }
@@ -304,7 +304,7 @@ export default function AccountTab(): React.ReactElement {
                             setBackupCodes(codes)
                             await loadUser({ silent: true })
                           } catch (err: unknown) {
-                            toast.error(getApiErrorMessage(err, t('common.error')))
+                            toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                           } finally {
                             setMfaLoading(false)
                           }
@@ -357,7 +357,7 @@ export default function AccountTab(): React.ReactElement {
                           setBackupCodes(null)
                           await loadUser({ silent: true })
                         } catch (err: unknown) {
-                          toast.error(getApiErrorMessage(err, t('common.error')))
+                          toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                         } finally {
                           setMfaLoading(false)
                         }
@@ -575,7 +575,7 @@ export default function AccountTab(): React.ReactElement {
                     logout()
                     navigate('/login', { state: { noRedirect: true } })
                   } catch (err: unknown) {
-                    toast.error(getApiErrorMessage(err, t('common.error')))
+                    toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                     setShowDeleteConfirm(false)
                   }
                 }}

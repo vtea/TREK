@@ -5,7 +5,7 @@ import { useSettingsStore, hasStoredLanguage } from '../../store/settingsStore'
 import { useTranslation, detectBrowserLanguage } from '../../i18n'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { authApi, configApi } from '../../api/client'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 
 interface AppConfig {
   has_users: boolean
@@ -197,7 +197,7 @@ export function useLogin() {
       setShowTakeoff(true)
       setTimeout(() => navigate(redirectTarget), 2600)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('login.demoFailed'))
+      setError(getTranslatedApiErrorMessage(t, err, 'login.demoFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -220,7 +220,7 @@ export function useLogin() {
         setIsLoading(false)
         return
       }
-      setError(getApiErrorMessage(err, t('login.passkey.failed')))
+      setError(getTranslatedApiErrorMessage(t, err, 'login.passkey.failed'))
       setIsLoading(false)
     }
   }
@@ -288,7 +288,8 @@ export function useLogin() {
       setShowTakeoff(true)
       setTimeout(() => navigate(redirectTarget), 2600)
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err, t('login.error')))
+      const fallbackKey = mode === 'register' ? 'register.failed' : (mfaStep ? 'login.mfaVerifyFailed' : 'login.error')
+      setError(getTranslatedApiErrorMessage(t, err, fallbackKey))
       setIsLoading(false)
     }
   }

@@ -44,14 +44,14 @@ export class AccommodationsController {
   private requireTrip(tripId: string, user: User) {
     const trip = this.accommodations.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return trip;
   }
 
   private requireEdit(trip: NonNullable<ReturnType<AccommodationsService['verifyTripAccess']>>, user: User): void {
     if (!this.accommodations.canEdit(trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -72,7 +72,7 @@ export class AccommodationsController {
     this.requireEdit(trip, user);
     const { place_id, start_day_id, end_day_id, check_in, check_in_end, check_out, confirmation, notes } = body;
     if (!place_id || !start_day_id || !end_day_id) {
-      throw new HttpException({ error: 'place_id, start_day_id, and end_day_id are required' }, 400);
+      throw new HttpException({ error: 'places.splitFieldsRequired' }, 400);
     }
     const errors = this.accommodations.validateRefs(tripId, place_id, start_day_id, end_day_id);
     if (errors.length > 0) {
@@ -96,7 +96,7 @@ export class AccommodationsController {
     this.requireEdit(trip, user);
     const existing = this.accommodations.get(id, tripId);
     if (!existing) {
-      throw new HttpException({ error: 'Accommodation not found' }, 404);
+      throw new HttpException({ error: 'reservations.accommodationNotFound' }, 404);
     }
     const { place_id, start_day_id, end_day_id, check_in, check_in_end, check_out, confirmation, notes } = body;
     const errors = this.accommodations.validateRefs(tripId, place_id, start_day_id, end_day_id);
@@ -118,7 +118,7 @@ export class AccommodationsController {
     const trip = this.requireTrip(tripId, user);
     this.requireEdit(trip, user);
     if (!this.accommodations.get(id, tripId)) {
-      throw new HttpException({ error: 'Accommodation not found' }, 404);
+      throw new HttpException({ error: 'reservations.accommodationNotFound' }, 404);
     }
     const { linkedReservationId, deletedBudgetItemId } = this.accommodations.remove(id);
     if (linkedReservationId) {

@@ -76,7 +76,7 @@ export default function AirportSelect({ value, onChange, placeholder, style }: P
           setResults([])
         }
       } finally {
-        setLoading(false)
+        if (abortRef.current === controller) setLoading(false)
       }
     }, 220)
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }

@@ -26,7 +26,7 @@ const login: TranslationStrings = {
   'login.signingIn': '登录中…',
   'login.signIn': '登录',
   'login.createAdmin': '创建管理员账户',
-  'login.createAdminHint': '为 TREK 设置第一个管理员账户。',
+  'login.createAdminHint': '为 travelfyp 设置第一个管理员账户。',
   'login.setNewPassword': '设置新密码',
   'login.setNewPasswordHint': '您必须更改密码才能继续。',
   'login.createAccount': '创建账户',
@@ -82,9 +82,10 @@ const login: TranslationStrings = {
   'login.demoHint': '试用演示——无需注册',
   'login.passkey.signIn': '使用通行密钥登录',
   'login.passkey.failed': '通行密钥登录失败，请重试。',
-  'login.insecureCookie.title': "Login won't stick over HTTP",
+  'login.insecureCookie.title': 'HTTP 下无法保持登录状态',
   'login.insecureCookie.body':
-    'You’re connecting over plain HTTP, so your browser drops TREK’s secure session cookie — the next request fails with "Access token required". Fix: use HTTPS, or for a home-lab set COOKIE_SECURE=false.',
-  'login.insecureCookie.link': 'Open the Troubleshooting guide',
+    '你正在通过纯 HTTP 连接，浏览器会丢弃 travelfyp 的安全会话 Cookie——下一次请求将失败并提示「Access token required」。解决方法：使用 HTTPS，或在家庭实验室环境中设置 COOKIE_SECURE=false。',
+  'login.insecureCookie.link': '打开故障排除指南',
+  'login.mfaVerifyFailed': '验证失败',
 };
 export default login;

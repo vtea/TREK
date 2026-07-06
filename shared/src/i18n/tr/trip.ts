@@ -29,7 +29,7 @@ const trip: TranslationStrings = {
   'trip.toast.placesDeleted': '{count} yer silindi',
   'trip.invite.linkTitle': 'Seyahat davet bağlantısı',
   'trip.invite.linkHint':
-    'TREK hesabı olan ve bu bağlantıyı açan herkes seyahate üye olarak katılır. Eski bağlantıyı geçersiz kılmak için yeniden oluşturun.',
+    'travelfyp hesabı olan ve bu bağlantıyı açan herkes seyahate üye olarak katılır. Eski bağlantıyı geçersiz kılmak için yeniden oluşturun.',
   'trip.invite.create': 'Davet bağlantısı oluştur',
   'trip.invite.regenerate': 'Yeniden oluştur',
   'trip.invite.disable': 'Devre dışı bırak',
@@ -82,5 +82,8 @@ const trip: TranslationStrings = {
   'transit.transfersLabel': 'Aktarma',
   'transit.walkLabel': 'Yürüyüş',
   'transit.searchHint': 'Gerçek bağlantıları ara ve doğrudan güne ekle — veriler Transitous üzerinden.',
+  'trip.error.update': 'Failed to update trip',
+  'trip.error.createTag': 'Failed to create tag',
+  'trip.error.createCategory': 'Failed to create category',
 };
 export default trip;

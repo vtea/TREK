@@ -3,7 +3,6 @@ import { persist } from 'zustand/middleware'
 import { authApi } from '../api/client'
 import { connect, disconnect } from '../api/websocket'
 import type { User } from '../types'
-import { getApiErrorMessage } from '../types'
 import { tripSyncManager } from '../sync/tripSyncManager'
 import { reopenForUser, deleteCurrentUserDb } from '../db/offlineDb'
 import { setAuthed } from '../sync/authGate'
@@ -129,9 +128,8 @@ export const useAuthStore = create<AuthState>()(
       }
       return data as AuthResponse
     } catch (err: unknown) {
-      const error = getApiErrorMessage(err, 'Login failed')
-      set({ isLoading: false, error })
-      throw new Error(error)
+      set({ isLoading: false, error: null })
+      throw err
     }
   },
 
@@ -154,9 +152,8 @@ export const useAuthStore = create<AuthState>()(
       }
       return data as AuthResponse
     } catch (err: unknown) {
-      const error = getApiErrorMessage(err, 'Verification failed')
-      set({ isLoading: false, error })
-      throw new Error(error)
+      set({ isLoading: false, error: null })
+      throw err
     }
   },
 
@@ -177,9 +174,8 @@ export const useAuthStore = create<AuthState>()(
       useSystemNoticeStore.getState().fetch()
       return data
     } catch (err: unknown) {
-      const error = getApiErrorMessage(err, 'Registration failed')
-      set({ isLoading: false, error })
-      throw new Error(error)
+      set({ isLoading: false, error: null })
+      throw err
     }
   },
 
@@ -265,7 +261,7 @@ export const useAuthStore = create<AuthState>()(
         hasMapsKey: !!key,
       }))
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error saving API key'))
+      throw err
     }
   },
 
@@ -277,7 +273,7 @@ export const useAuthStore = create<AuthState>()(
         set({ hasMapsKey: !!keys.maps_api_key })
       }
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error saving API keys'))
+      throw err
     }
   },
 
@@ -286,7 +282,7 @@ export const useAuthStore = create<AuthState>()(
       const data = await authApi.updateSettings(profileData)
       set({ user: data.user })
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating profile'))
+      throw err
     }
   },
 
@@ -336,9 +332,8 @@ export const useAuthStore = create<AuthState>()(
       connect()
       return data
     } catch (err: unknown) {
-      const error = getApiErrorMessage(err, 'Demo login failed')
-      set({ isLoading: false, error })
-      throw new Error(error)
+      set({ isLoading: false, error: null })
+      throw err
     }
   },
   }),

@@ -9,7 +9,7 @@ import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
 import { CustomDatePicker } from '../shared/CustomDateTimePicker'
 import { normalizeImageFile } from '../../utils/convertHeic'
-import { getApiErrorMessage, type Trip } from '../../types'
+import { getTranslatedApiErrorMessage, type Trip } from '../../types'
 import type { TripCreateRequest } from '@trek/shared'
 
 interface TripFormModalProps {
@@ -169,7 +169,7 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
       }
       onClose()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('places.saveError'))
+      setError(getTranslatedApiErrorMessage(t, err, 'places.saveError'))
     } finally {
       setIsLoading(false)
     }
@@ -230,7 +230,7 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
       if (photos.length === 0) setCoverSearchError(t('dashboard.unsplashNoResults'))
     } catch (err: unknown) {
       if (seq !== coverSearchSeq.current) return
-      setCoverSearchError(getApiErrorMessage(err, t('dashboard.coverSearchError')))
+      setCoverSearchError(getTranslatedApiErrorMessage(t, err, 'dashboard.coverSearchError'))
     } finally {
       if (seq === coverSearchSeq.current) setSearchingCover(false)
     }
@@ -247,7 +247,7 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
         onCoverUpdate?.(trip.id, photo.url)
         toast.success(t('dashboard.coverSaved'))
       } catch (err: unknown) {
-        toast.error(getApiErrorMessage(err, t('dashboard.coverSaveError')))
+        toast.error(getTranslatedApiErrorMessage(t, err, 'dashboard.coverSaveError'))
       } finally {
         setUploadingCover(false)
       }

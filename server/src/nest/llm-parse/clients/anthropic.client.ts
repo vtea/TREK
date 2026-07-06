@@ -1,7 +1,8 @@
 import type { LlmExtractionClient, LlmExtractionInput } from '../llm-provider.interface';
+import { LLM_MAX_TOKENS_DEFAULTS, resolveMaxTokens } from '../../../services/llmTokenParams';
 
 const TIMEOUT_MS = 120_000;
-const MAX_TOKENS = 8192;
+const ANTHROPIC_DEFAULT_MAX = 8192;
 const ANTHROPIC_VERSION = '2023-06-01';
 const TOOL_NAME = 'emit_reservations';
 
@@ -29,9 +30,14 @@ export class AnthropicClient implements LlmExtractionClient {
       text: input.text ? `${USER_TEXT}\n\n${input.text}` : USER_TEXT,
     });
 
+    const maxTokens = resolveMaxTokens(
+      { maxTokens: input.maxTokens },
+      Math.max(LLM_MAX_TOKENS_DEFAULTS.parse, ANTHROPIC_DEFAULT_MAX),
+    );
+
     const body = {
       model: input.model,
-      max_tokens: MAX_TOKENS,
+      max_tokens: maxTokens,
       system: input.prompt,
       tools: [
         {

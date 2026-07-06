@@ -7,6 +7,7 @@ export interface User {
   role: 'admin' | 'user';
   password_hash?: string;
   maps_api_key?: string | null;
+  amap_web_service_key?: string | null;
   unsplash_api_key?: string | null;
   openweather_api_key?: string | null;
   avatar?: string | null;
@@ -273,6 +274,10 @@ export interface CollabMessage {
   text: string;
   reply_to?: number | null;
   deleted?: number;
+  source?: 'human' | 'ai' | string;
+  visibility?: 'team' | 'private' | string;
+  ai_requester_id?: number | null;
+  ai_actions?: string | null;
   username?: string;
   avatar?: string | null;
   reply_text?: string | null;

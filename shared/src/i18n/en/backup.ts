@@ -68,5 +68,18 @@ const backup: TranslationStrings = {
     'All current data (trips, places, users, uploads) will be permanently replaced by the backup. This action cannot be undone.',
   'backup.restoreTip': 'Tip: Create a backup of the current state before restoring.',
   'backup.restoreConfirm': 'Yes, restore',
+  'backup.notFound': 'Backup not found',
+  'backup.createError': 'Error creating backup',
+  'backup.loadError': 'Error loading backups',
+  'backup.restoreError': 'Error restoring backup',
+  'backup.settingsLoadError': 'Could not load backup settings',
+  'backup.settingsSaveError': 'Could not save auto-backup settings',
+  'backup.tooManyRequests': 'Too many backup requests. Please try again later.',
+  'backup.exceedsMaxSize': 'Backup exceeds the maximum decompressed size.',
+  'backup.invalidNoDb': 'Invalid backup: travel.db not found',
+  'backup.invalidNotSqlite': 'Uploaded file is not a valid SQLite database',
+  'backup.reopenDbFailed': 'Backup files were restored but the database connection could not be reopened. Restart the server to finish the restore.',
+  'backup.integrityCheckFailed': 'Uploaded database failed integrity check: {result}',
+  'backup.missingRequiredTable': 'Uploaded database is missing required table: {table}. This does not appear to be a travelfyp backup.',
 };
 export default backup;

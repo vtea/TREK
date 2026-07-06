@@ -4,7 +4,7 @@ import Modal from '../shared/Modal'
 import { useToast } from '../shared/Toast'
 import { useTranslation } from '../../i18n'
 import { collectionsApi } from '../../api/collections'
-import { getApiErrorMessage } from '../../utils/apiError'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import type { Collection } from '@trek/shared'
 
 interface SaveTripPlacesToListModalProps {
@@ -61,7 +61,7 @@ export default function SaveTripPlacesToListModal({ isOpen, tripId, placeIds, on
       onDone()
       onClose()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setBusyId(null)
     }

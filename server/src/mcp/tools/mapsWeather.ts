@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp';
 import { z } from 'zod';
 import { findByIata, searchAirports } from '../../services/airportService';
-import { searchPlaces, getPlaceDetails, reverseGeocode, resolveGoogleMapsUrl } from '../../services/mapsService';
+import { searchPlaces, getPlaceDetails, reverseGeocode, resolveMapsUrl } from '../../services/mapsService';
 import { getWeather, getDetailedWeather } from '../../services/weatherService';
 import {
   TOOL_ANNOTATIONS_READONLY,
@@ -44,7 +44,7 @@ export function registerMapsWeatherTools(server: McpServer, userId: number, scop
       annotations: TOOL_ANNOTATIONS_READONLY,
     },
     async ({ lat, lng, lang }) => {
-      const result = await reverseGeocode(String(lat), String(lng), lang ?? 'en');
+      const result = await reverseGeocode(userId, String(lat), String(lng), lang ?? 'en');
       if (!result) return { content: [{ type: 'text' as const, text: 'Reverse geocode failed or maps service not configured.' }], isError: true };
       return ok(result);
     }
@@ -60,9 +60,14 @@ export function registerMapsWeatherTools(server: McpServer, userId: number, scop
       annotations: TOOL_ANNOTATIONS_READONLY,
     },
     async ({ url }) => {
-      const result = await resolveGoogleMapsUrl(url);
-      if (!result) return { content: [{ type: 'text' as const, text: 'Could not resolve URL or maps service not configured.' }], isError: true };
-      return ok(result);
+      try {
+        const result = await resolveMapsUrl(userId, url);
+        if (!result) return { content: [{ type: 'text' as const, text: 'Could not resolve URL or maps service not configured.' }], isError: true };
+        return ok(result);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to resolve URL';
+        return { content: [{ type: 'text' as const, text: msg }], isError: true };
+      }
     }
   );
 

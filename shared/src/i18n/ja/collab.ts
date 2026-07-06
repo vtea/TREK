@@ -71,5 +71,14 @@ const collab: TranslationStrings = {
   'collab.polls.options': '選択肢',
   'collab.polls.delete': '削除',
   'collab.polls.closedSection': '終了',
+  'collab.noteNotFound': 'Note not found',
+  'collab.messageNotFound': 'Message not found',
+  'collab.pollNotFound': 'Poll not found',
+  'collab.pollClosed': 'Poll is closed',
+  'collab.minTwoOptionsRequired': 'At least 2 options are required',
+  'collab.invalidOptionIndex': 'Invalid option index',
+  'collab.alreadyResponded': 'Already responded',
+  'collab.replyTargetNotFound': 'Reply target message not found',
+  'collab.deleteOwnMessagesOnly': 'You can only delete your own messages',
 };
 export default collab;

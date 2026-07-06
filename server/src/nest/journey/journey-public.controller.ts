@@ -21,7 +21,7 @@ export class JourneyPublicController {
   get(@Param('token') token: string) {
     const data = this.journey.getPublicJourney(token);
     if (!data) {
-      throw new HttpException({ error: 'Not found' }, 404);
+      throw new HttpException({ error: 'common.notFound' }, 404);
     }
     return data;
   }
@@ -30,7 +30,7 @@ export class JourneyPublicController {
   async photo(@Param('token') token: string, @Param('photoId') photoId: string, @Param('kind') kind: string, @Res() res: Response): Promise<void> {
     const valid = this.journey.validateShareTokenForPhoto(token, Number(photoId));
     if (!valid) {
-      throw new HttpException({ error: 'Not found' }, 404);
+      throw new HttpException({ error: 'common.notFound' }, 404);
     }
     await this.journey.streamPhoto(res, valid.ownerId, Number(photoId), kind === 'thumbnail' ? 'thumbnail' : 'original');
   }
@@ -46,7 +46,7 @@ export class JourneyPublicController {
   ): Promise<void> {
     const valid = this.journey.validateShareTokenForAsset(token, assetId);
     if (!valid) {
-      throw new HttpException({ error: 'Not found' }, 404);
+      throw new HttpException({ error: 'common.notFound' }, 404);
     }
 
     const wantThumb = kind === 'thumbnail' ? 'thumbnail' : 'original';
@@ -57,7 +57,7 @@ export class JourneyPublicController {
       const journeyDir = path.resolve(__dirname, '../../../uploads/journey');
       const resolved = path.resolve(path.join(journeyDir, path.basename(assetId)));
       if (!resolved.startsWith(journeyDir + path.sep) || !fs.existsSync(resolved)) {
-        throw new HttpException({ error: 'Not found' }, 404);
+        throw new HttpException({ error: 'common.notFound' }, 404);
       }
       res.set('Cache-Control', 'public, max-age=86400');
       res.sendFile(resolved);
@@ -71,7 +71,7 @@ export class JourneyPublicController {
       try {
         await this.journey.streamSynologyAsset(res, effectiveOwnerId, effectiveOwnerId, assetId, wantThumb);
       } catch {
-        res.status(404).json({ error: 'Provider not supported' });
+        res.status(404).json({ error: 'memories.providerNotSupported' });
       }
     }
   }

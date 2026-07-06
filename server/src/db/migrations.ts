@@ -3483,6 +3483,43 @@ function runMigrations(db: Database.Database): void {
         if (!err.message?.includes('duplicate column name')) throw err;
       }
     },
+
+    // Amap Web Service key — server-side only, encrypted like maps_api_key.
+    () => {
+      try {
+        db.exec('ALTER TABLE users ADD COLUMN amap_web_service_key TEXT');
+      } catch (err: any) {
+        if (!err.message?.includes('duplicate column name')) throw err;
+      }
+    },
+
+    // Collab Chat AI: message source/visibility + trek-bot system user.
+    () => {
+      for (const sql of [
+        "ALTER TABLE collab_messages ADD COLUMN source TEXT NOT NULL DEFAULT 'human'",
+        "ALTER TABLE collab_messages ADD COLUMN visibility TEXT NOT NULL DEFAULT 'team'",
+        'ALTER TABLE collab_messages ADD COLUMN ai_requester_id INTEGER',
+        'ALTER TABLE collab_messages ADD COLUMN ai_actions TEXT',
+      ]) {
+        try {
+          db.exec(sql);
+        } catch (err: any) {
+          if (!err.message?.includes('duplicate column name')) throw err;
+        }
+      }
+      const bot = db.prepare("SELECT id FROM users WHERE username = 'trek-bot'").get() as { id: number } | undefined;
+      if (!bot) {
+        db.prepare(
+          "INSERT INTO users (username, email, password_hash, role, display_name) VALUES ('trek-bot', 'trek-bot@system.local', '', 'viewer', 'Trek')",
+        ).run();
+      }
+    },
+
+    // Collab is a core trip feature — ensure the addon stays enabled by default on
+    // existing instances that may have turned it off during early testing.
+    () => {
+      db.prepare("UPDATE addons SET enabled = 1 WHERE id = 'collab'").run();
+    },
   ];
 
   if (currentVersion < migrations.length) {

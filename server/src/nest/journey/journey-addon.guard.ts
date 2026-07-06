@@ -13,7 +13,7 @@ export class JourneyAddonGuard implements CanActivate {
 
   canActivate(): boolean {
     if (!this.journey.journeyAddonEnabled()) {
-      throw new HttpException({ error: 'Journey addon is not enabled' }, 404);
+      throw new HttpException({ error: 'journey.addonNotEnabled' }, 404);
     }
     return true;
   }

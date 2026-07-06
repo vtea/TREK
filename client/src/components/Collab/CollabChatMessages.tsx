@@ -1,13 +1,51 @@
 import React from 'react'
 import { Trash2, Reply, ChevronUp, MessageCircle } from 'lucide-react'
 import { URL_REGEX } from './CollabChat.constants'
-import { formatTime, formatDateSeparator, shouldShowDateSeparator } from './CollabChat.helpers'
+import { formatTime, formatDateSeparator, shouldShowDateSeparator, isAiMessage } from './CollabChat.helpers'
 import { MessageText } from './CollabChatMessageText'
 import { LinkPreview } from './CollabChatLinkPreview'
 import { ReactionBadge } from './CollabChatReactionBadge'
+import { CollabChatAiContent } from './CollabChatAiContent'
+import { Sparkles } from 'lucide-react'
+import type { CollabChatMessage } from './CollabChat.types'
 
-export function ChatMessages(props: any) {
-  const { currentUser, tripId, t, is12h, can, trip, canEdit, messages, setMessages, loading, setLoading, hasMore, setHasMore, loadingMore, setLoadingMore, text, setText, replyTo, setReplyTo, hoveredId, setHoveredId, sending, setSending, showEmoji, setShowEmoji, reactMenu, setReactMenu, deletingIds, setDeletingIds, deleteTimersRef, containerRef, messagesRef, scrollRef, textareaRef, emojiBtnRef, isAtBottom, scrollToBottom, checkAtBottom, handleLoadMore, handleTextChange, handleSend, handleKeyDown, handleDelete, handleReact, handleEmojiSelect, isOwn, isEmojiOnly } = props
+export interface ChatMessagesProps {
+  currentUser: { id: number }
+  tripId: number | string
+  t: (key: string, params?: Record<string, string | number>) => string
+  is12h: boolean
+  can: (perm: string, trip: unknown) => boolean
+  trip: unknown
+  canEdit: boolean
+  messages: CollabChatMessage[]
+  loading: boolean
+  hasMore: boolean
+  loadingMore: boolean
+  replyTo: CollabChatMessage | null
+  setReplyTo: (msg: CollabChatMessage | null) => void
+  hoveredId: number | null
+  setHoveredId: (id: number | null) => void
+  setReactMenu: (menu: { msgId: number; x: number; y: number } | null) => void
+  sending: boolean
+  deletingIds: Set<number>
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  scrollToBottom: (behavior?: ScrollBehavior) => void
+  checkAtBottom: () => void
+  handleLoadMore: () => void
+  handleDelete: (msgId: number) => void
+  handleReact: (msgId: number, emoji: string) => void
+  isOwn: (msg: CollabChatMessage) => boolean
+  isEmojiOnly: (txt: string) => boolean
+  streamingAi: { text: string; actions: { tool: string; label: string; success: boolean }[] } | null
+  pendingTools: string[]
+}
+
+export function ChatMessages({
+  currentUser, tripId, t, is12h, can, trip, canEdit, messages,
+  hasMore, loadingMore, replyTo, setReplyTo, hoveredId, setHoveredId, setReactMenu,
+  deletingIds, scrollRef, scrollToBottom, checkAtBottom, handleLoadMore,
+  handleDelete, handleReact, isOwn, isEmojiOnly, streamingAi, pendingTools,
+}: ChatMessagesProps) {
   return (
     <>
       {/* Messages */}
@@ -36,11 +74,13 @@ export function ChatMessages(props: any) {
           )}
 
           {messages.map((msg, idx) => {
-            const own = isOwn(msg)
+            const ai = isAiMessage(msg)
+            const own = !ai && isOwn(msg)
             const prevMsg = messages[idx - 1]
             const nextMsg = messages[idx + 1]
-            const isNewGroup = idx === 0 || String(prevMsg?.user_id) !== String(msg.user_id)
-            const isLastInGroup = !nextMsg || String(nextMsg?.user_id) !== String(msg.user_id)
+            const sameAuthor = (m: CollabChatMessage | undefined) => ai ? isAiMessage(m) : isOwn(m as CollabChatMessage) === own && !isAiMessage(m)
+            const isNewGroup = idx === 0 || !sameAuthor(prevMsg) || String(prevMsg?.user_id) !== String(msg.user_id)
+            const isLastInGroup = !nextMsg || !sameAuthor(nextMsg) || String(nextMsg?.user_id) !== String(msg.user_id)
             const showDate = shouldShowDateSeparator(msg, prevMsg)
             const showAvatar = !own && isLastInGroup
             const bigEmoji = isEmojiOnly(msg.text)
@@ -97,7 +137,15 @@ export function ChatMessages(props: any) {
                   {!own && (
                     <div style={{ width: 28, flexShrink: 0, alignSelf: 'flex-end' }}>
                       {showAvatar && (
-                        msg.user_avatar ? (
+                        ai ? (
+                          <div style={{
+                            width: 28, height: 28, borderRadius: '50%',
+                            background: 'linear-gradient(135deg, #007AFF, #5856D6)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          }}>
+                            <Sparkles size={14} color="#fff" />
+                          </div>
+                        ) : msg.user_avatar ? (
                           <img src={msg.user_avatar} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />
                         ) : (
                           <div style={{
@@ -115,8 +163,8 @@ export function ChatMessages(props: any) {
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: own ? 'flex-end' : 'flex-start', maxWidth: '78%', minWidth: 0 }}>
                     {/* Username for others at group start */}
                     {!own && isNewGroup && (
-                      <span style={{ fontSize: 'calc(10px * var(--fs-scale-caption, 1))', fontWeight: 600, color: 'var(--text-faint)', marginBottom: 2, paddingLeft: 4 }}>
-                        {msg.username}
+                      <span style={{ fontSize: 'calc(10px * var(--fs-scale-caption, 1))', fontWeight: 600, color: ai ? '#5856D6' : 'var(--text-faint)', marginBottom: 2, paddingLeft: 4 }}>
+                        {ai ? 'AI' : msg.username}
                       </span>
                     )}
 
@@ -143,12 +191,12 @@ export function ChatMessages(props: any) {
                         </div>
                       ) : (
                         <div style={{
-                          background: own ? '#007AFF' : 'var(--bg-secondary)',
-                          color: own ? '#fff' : 'var(--text-primary)',
+                          background: ai ? 'linear-gradient(135deg, rgba(0,122,255,0.08), rgba(88,86,214,0.08))' : own ? '#007AFF' : 'var(--bg-secondary)',
+                          color: own && !ai ? '#fff' : 'var(--text-primary)',
+                          border: ai ? '1px solid rgba(88,86,214,0.2)' : 'none',
                           borderRadius: br, padding: hasReply ? '4px 4px 8px 4px' : '8px 14px',
-                          fontSize: 'calc(14px * var(--fs-scale-body, 1))', lineHeight: 1.4, wordBreak: 'break-word', whiteSpace: 'pre-wrap',
+                          fontSize: 'calc(14px * var(--fs-scale-body, 1))', lineHeight: 1.4, wordBreak: 'break-word', whiteSpace: ai ? 'normal' : 'pre-wrap',
                         }}>
-                          {/* Inline reply quote */}
                           {hasReply && (
                             <div style={{
                               padding: '5px 10px', marginBottom: 4, borderRadius: 12,
@@ -163,16 +211,19 @@ export function ChatMessages(props: any) {
                               </div>
                             </div>
                           )}
-                          {hasReply ? (
+                          {ai ? (
+                            <CollabChatAiContent text={msg.text} actions={msg.ai_actions} />
+                          ) : hasReply ? (
                             <div style={{ padding: '0 10px 4px' }}><MessageText text={msg.text} /></div>
                           ) : <MessageText text={msg.text} />}
-                          {(msg.text.match(URL_REGEX) || []).slice(0, 1).map(url => (
-                            <LinkPreview key={url} url={url} tripId={tripId} own={own} onLoad={() => { if (isAtBottom.current) setTimeout(() => scrollToBottom('smooth'), 50) }} />
+                          {!ai && (msg.text.match(URL_REGEX) || []).slice(0, 1).map(url => (
+                            <LinkPreview key={url} url={url} tripId={Number(tripId)} own={own} onLoad={() => setTimeout(() => scrollToBottom('smooth'), 50)} />
                           ))}
                         </div>
                       )}
 
-                      {/* Hover actions */}
+                      {/* Hover actions — not on AI messages */}
+                      {!ai && (
                       <div style={{
                         position: 'absolute', top: -14,
                         display: 'flex', gap: 2,
@@ -206,6 +257,7 @@ export function ChatMessages(props: any) {
                           </button>
                         )}
                       </div>
+                      )}
                     </div>
 
                     {/* Reactions — iMessage style floating badge */}
@@ -242,6 +294,33 @@ export function ChatMessages(props: any) {
               </React.Fragment>
             )
           })}
+
+          {streamingAi && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 10, paddingRight: 40 }}>
+              <div style={{
+                width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+                background: 'linear-gradient(135deg, #007AFF, #5856D6)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Sparkles size={14} color="#fff" />
+              </div>
+              <div style={{ maxWidth: '78%' }}>
+                <span style={{ fontSize: 10, fontWeight: 600, color: '#5856D6', paddingLeft: 4 }}>AI</span>
+                <div style={{
+                  marginTop: 2, padding: '8px 14px', borderRadius: '18px 18px 18px 4px',
+                  background: 'linear-gradient(135deg, rgba(0,122,255,0.08), rgba(88,86,214,0.08))',
+                  border: '1px solid rgba(88,86,214,0.2)',
+                }}>
+                  <CollabChatAiContent text={streamingAi.text} actions={streamingAi.actions} streaming />
+                  {pendingTools?.length > 0 && (
+                    <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                      {t('collab.ai.toolRunning', { tool: pendingTools[pendingTools.length - 1] })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

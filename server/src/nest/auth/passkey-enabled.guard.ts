@@ -15,7 +15,7 @@ import { resolveAuthToggles } from '../../services/authService';
 export class PasskeyEnabledGuard implements CanActivate {
   canActivate(): boolean {
     if (!resolveAuthToggles().passkey_login) {
-      throw new HttpException({ error: 'Passkey login is not enabled' }, 404);
+      throw new HttpException({ error: 'auth.passkeyLoginDisabled' }, 404);
     }
     return true;
   }

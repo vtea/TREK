@@ -309,22 +309,22 @@ async function respondToBoolean(
 ): Promise<{ success: boolean; error?: string; notification?: NotificationRow }> {
   const notification = db.prepare('SELECT * FROM notifications WHERE id = ? AND recipient_id = ?').get(notificationId, userId) as NotificationRow | undefined;
 
-  if (!notification) return { success: false, error: 'Notification not found' };
-  if (notification.type !== 'boolean') return { success: false, error: 'Not a boolean notification' };
-  if (notification.response !== null) return { success: false, error: 'Already responded' };
+  if (!notification) return { success: false, error: 'notifications.notFound' };
+  if (notification.type !== 'boolean') return { success: false, error: 'notifications.notBoolean' };
+  if (notification.response !== null) return { success: false, error: 'collab.alreadyResponded' };
 
   const callbackJson = response === 'positive' ? notification.positive_callback : notification.negative_callback;
-  if (!callbackJson) return { success: false, error: 'No callback defined' };
+  if (!callbackJson) return { success: false, error: 'admin.noCallbackDefined' };
 
   let callback: { action: string; payload: Record<string, unknown> };
   try {
     callback = JSON.parse(callbackJson);
   } catch {
-    return { success: false, error: 'Invalid callback format' };
+    return { success: false, error: 'common.invalidCallbackFormat' };
   }
 
   const handler = getAction(callback.action);
-  if (!handler) return { success: false, error: `Unknown action: ${callback.action}` };
+  if (!handler) return { success: false, error: 'admin.unknownCallbackAction' };
 
   try {
     await handler(callback.payload, userId);
@@ -337,7 +337,7 @@ async function respondToBoolean(
     'UPDATE notifications SET response = ?, is_read = 1 WHERE id = ? AND recipient_id = ? AND response IS NULL'
   ).run(response, notificationId, userId);
 
-  if (result.changes === 0) return { success: false, error: 'Already responded' };
+  if (result.changes === 0) return { success: false, error: 'collab.alreadyResponded' };
 
   const updated = db.prepare(`
     SELECT n.*, u.username AS sender_username, u.avatar AS sender_avatar

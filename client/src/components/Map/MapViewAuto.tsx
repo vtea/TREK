@@ -5,10 +5,11 @@ import { MapView } from './MapView'
 // MapLibre/Mapbox pull in a ~230 KB (gzip) GL engine. Lazy-load the GL renderer so
 // Leaflet-only installs never download it — it ships only once a GL provider is picked.
 const MapViewGL = lazy(() => import('./MapViewGL').then(m => ({ default: m.MapViewGL })))
+const MapViewAmap = lazy(() => import('./MapViewAmap').then(m => ({ default: m.MapViewAmap })))
 
 // Auto-selects the map renderer based on user settings. Keeps the existing
 // Leaflet MapView untouched so the Mapbox GL variant can mature iteratively
-// behind a toggle. Atlas is not affected — it imports Leaflet directly.
+// behind a toggle. Atlas uses the same provider rules via AtlasMapAuto.
 //
 // Offline maps: only the Leaflet renderer supports full pre-download (raster
 // tiles via sync/tilePrefetcher.ts). GL maps are best-effort offline — their
@@ -18,11 +19,19 @@ const MapViewGL = lazy(() => import('./MapViewGL').then(m => ({ default: m.MapVi
 export function MapViewAuto(props: any) {
   const provider = useSettingsStore(s => s.settings.map_provider)
   const token = useSettingsStore(s => s.settings.mapbox_access_token)
+  const amapKey = useSettingsStore(s => s.settings.amap_web_key)
   // Fall back to Leaflet when Mapbox is selected but no token is set,
   // so trip planner never shows an empty map due to a missing token.
   const glProvider = provider === 'maplibre-gl' ? 'maplibre-gl'
     : provider === 'mapbox-gl' && token ? 'mapbox-gl'
     : null
+  if (provider === 'amap' && amapKey) {
+    return (
+      <Suspense fallback={<MapView {...props} />}>
+        <MapViewAmap {...props} />
+      </Suspense>
+    )
+  }
   if (glProvider) {
     // Render the previous Leaflet map as the fallback so there's no blank flash
     // while the GL chunk loads on first use.

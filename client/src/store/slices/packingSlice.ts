@@ -3,8 +3,6 @@ import { packingApi } from '../../api/client'
 import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { PackingItem } from '../../types'
-import { getApiErrorMessage } from '../../types'
-import { notify } from '../notify'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -29,7 +27,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       set(state => ({ packingItems: [...state.packingItems, result.item] }))
       return result.item
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error adding item'))
+      throw err
     }
   },
 
@@ -41,7 +39,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       }))
       return result.item
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating item'))
+      throw err
     }
   },
 
@@ -52,7 +50,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       await packingRepo.delete(tripId, id)
     } catch (err: unknown) {
       set({ packingItems: prev })
-      throw new Error(getApiErrorMessage(err, 'Error deleting item'))
+      throw err
     }
   },
 
@@ -65,21 +63,17 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
     try {
       await packingRepo.update(tripId, id, { checked })
     } catch (err: unknown) {
-      // The caller fires this optimistically and doesn't await, so rolling back
-      // silently would just flip the checkbox with no explanation. Surface it.
       set(state => ({
         packingItems: state.packingItems.map(item =>
           item.id === id ? { ...item, checked: checked ? 0 : 1 } : item
         )
       }))
-      notify(getApiErrorMessage(err, 'Error updating item'), 'error')
+      throw err
     }
   },
 
   reorderPackingItems: async (tripId, orderedIds) => {
     const prev = get().packingItems
-    // Optimistic reorder: rebuild the array in the requested order, reindexing
-    // sort_order; any items not in orderedIds keep their place at the end.
     set(state => {
       const byId = new Map(state.packingItems.map(i => [i.id, i]))
       const reordered = orderedIds
@@ -92,7 +86,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       await packingApi.reorder(tripId, orderedIds)
     } catch (err: unknown) {
       set({ packingItems: prev })
-      notify(getApiErrorMessage(err, 'Error reordering items'), 'error')
+      throw err
     }
   },
 
@@ -102,7 +96,6 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       const result = await packingApi.setSharing(tripId, id, { visibility, recipient_ids: recipientIds })
       set(state => ({ packingItems: state.packingItems.map(i => i.id === id ? result.item : i) }))
     } catch (err: unknown) {
-      notify(getApiErrorMessage(err, 'Error updating sharing'), 'error')
       throw err
     }
   },
@@ -112,7 +105,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       const result = await packingApi.clone(tripId, id)
       set(state => (state.packingItems.some(i => i.id === result.item.id) ? {} : { packingItems: [...state.packingItems, result.item] }))
     } catch (err: unknown) {
-      notify(getApiErrorMessage(err, 'Error copying item'), 'error')
+      throw err
     }
   },
 
@@ -121,7 +114,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       const result = await packingApi.addContributor(tripId, id)
       set(state => ({ packingItems: state.packingItems.map(i => i.id === id ? result.item : i) }))
     } catch (err: unknown) {
-      notify(getApiErrorMessage(err, 'Error joining item'), 'error')
+      throw err
     }
   },
 
@@ -130,7 +123,7 @@ export const createPackingSlice = (set: SetState, get: GetState): PackingSlice =
       const result = await packingApi.removeContributor(tripId, id, userId)
       set(state => ({ packingItems: state.packingItems.map(i => i.id === id ? result.item : i) }))
     } catch (err: unknown) {
-      notify(getApiErrorMessage(err, 'Error leaving item'), 'error')
+      throw err
     }
   },
 })

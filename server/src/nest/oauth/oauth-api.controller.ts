@@ -26,7 +26,7 @@ export class OauthApiController {
 
   private requireMcp403(): void {
     if (!this.oauth.mcpEnabled()) {
-      throw new HttpException({ error: 'MCP is not enabled' }, 403);
+      throw new HttpException({ error: 'oauth.mcpNotEnabled' }, 403);
     }
   }
 
@@ -34,7 +34,7 @@ export class OauthApiController {
   @UseGuards(OptionalJwtGuard)
   validate(@Req() req: Request, @Query() params: Partial<AuthorizeParams>, @Res({ passthrough: true }) res: Response) {
     if (!this.rl.check('oauth_validate', req.ip || 'unknown', 30, MIN, Date.now())) {
-      throw new HttpException({ error: 'too_many_requests', error_description: 'Too many attempts. Please try again later.' }, 429);
+      throw new HttpException({ error: 'common.tooManyRequests', error_description: 'common.tooManyAttempts' }, 429);
     }
     if (!this.oauth.mcpEnabled()) {
       // 404 (not 403) with an empty body so anonymous callers can't fingerprint the feature.
@@ -59,7 +59,7 @@ export class OauthApiController {
       return { valid: result.valid, loginRequired: true };
     }
     if (userId === null && !result.valid) {
-      return { valid: false, error: 'invalid_request', error_description: 'Invalid authorization request' };
+      return { valid: false, error: 'invalid_request', error_description: 'oauth.invalidAuthorizationRequest' };
     }
     return result;
   }
@@ -73,12 +73,12 @@ export class OauthApiController {
   }, @Req() req: Request) {
     const ip = getClientIp(req);
     if (!this.oauth.mcpEnabled()) {
-      throw new HttpException({ error: 'MCP is not enabled' }, 403);
+      throw new HttpException({ error: 'oauth.mcpNotEnabled' }, 403);
     }
     if (!body.approved) {
       const url = new URL(body.redirect_uri);
       url.searchParams.set('error', 'access_denied');
-      url.searchParams.set('error_description', 'User denied the authorization request');
+      url.searchParams.set('error_description', 'oauth.userDeniedAuthorization');
       if (body.state) url.searchParams.set('state', body.state);
       return { redirect: url.toString() };
     }
@@ -108,7 +108,7 @@ export class OauthApiController {
       codeChallengeMethod: 'S256',
     });
     if (!code) {
-      throw new HttpException({ error: 'server_error', error_description: 'Authorization server is temporarily unavailable' }, 503);
+      throw new HttpException({ error: 'common.serverError', error_description: 'oauth.authorizationServerUnavailable' }, 503);
     }
     const url = new URL(body.redirect_uri);
     url.searchParams.set('code', code);

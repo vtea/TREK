@@ -41,7 +41,7 @@ export function applyIdempotency(req: Request, res: Response, next: NextFunction
     return;
   }
   if (key.length > MAX_KEY_LENGTH) {
-    res.status(400).json({ error: 'X-Idempotency-Key exceeds maximum length of 128 characters' });
+    res.status(400).json({ error: 'common.idempotencyKeyTooLong' });
     return;
   }
 

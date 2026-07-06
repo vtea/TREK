@@ -60,7 +60,7 @@ export class ImmichMemoriesController {
   async test(@Body() body: { immich_url?: string; immich_api_key?: string }) {
     const { immich_url, immich_api_key } = body;
     if (!immich_url || !immich_api_key) {
-      return { connected: false, error: 'URL and API key required' };
+      return { connected: false, error: 'memories.urlAndApiKeyRequired' };
     }
     return this.memories.immichTestConnection(immich_url, immich_api_key);
   }
@@ -98,11 +98,11 @@ export class ImmichMemoriesController {
     @Res() res: Response,
   ): Promise<void> {
     if (!this.memories.immichIsValidAssetId(assetId)) {
-      res.status(400).json({ error: 'Invalid asset ID' });
+      res.status(400).json({ error: 'common.invalidAssetId' });
       return;
     }
     if (!this.memories.canAccessUserPhoto(user.id, Number(ownerId), tripId, assetId, 'immich')) {
-      res.status(403).json({ error: 'Forbidden' });
+      res.status(403).json({ error: 'common.forbidden' });
       return;
     }
     const result = await this.memories.immichGetAssetInfo(user.id, assetId, Number(ownerId));
@@ -122,11 +122,11 @@ export class ImmichMemoriesController {
     @Res() res: Response,
   ): Promise<void> {
     if (!this.memories.immichIsValidAssetId(assetId)) {
-      res.status(400).json({ error: 'Invalid asset ID' });
+      res.status(400).json({ error: 'common.invalidAssetId' });
       return;
     }
     if (!this.memories.canAccessUserPhoto(user.id, Number(ownerId), tripId, assetId, 'immich')) {
-      res.status(403).json({ error: 'Forbidden' });
+      res.status(403).json({ error: 'common.forbidden' });
       return;
     }
     await this.memories.immichStreamAsset(res, user.id, assetId, 'thumbnail', Number(ownerId));
@@ -141,11 +141,11 @@ export class ImmichMemoriesController {
     @Res() res: Response,
   ): Promise<void> {
     if (!this.memories.immichIsValidAssetId(assetId)) {
-      res.status(400).json({ error: 'Invalid asset ID' });
+      res.status(400).json({ error: 'common.invalidAssetId' });
       return;
     }
     if (!this.memories.canAccessUserPhoto(user.id, Number(ownerId), tripId, assetId, 'immich')) {
-      res.status(403).json({ error: 'Forbidden' });
+      res.status(403).json({ error: 'common.forbidden' });
       return;
     }
     await this.memories.immichStreamAsset(res, user.id, assetId, 'original', Number(ownerId));

@@ -216,7 +216,7 @@ export function applyPlatformTransport(app: express.Application): void {
   // /.well-known/openid-configuration or the RFC 8414 path-suffixed AS metadata URL
   // receive a 200 HTML response they can't parse as JSON, causing "does not implement OAuth".
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path.startsWith('/.well-known/')) return res.status(404).json({ error: 'not_found' });
+    if (req.path.startsWith('/.well-known/')) return res.status(404).json({ error: 'common.notFound' });
     next();
   });
 

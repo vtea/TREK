@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
+import { normalizeOpenAiBaseUrl } from '@trek/shared'
 import { Sparkles, Save } from 'lucide-react'
 import { useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import { useToast } from '../shared/Toast'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { Settings } from '../../types'
@@ -24,11 +26,12 @@ export default function LlmConnectionSection(): React.ReactElement {
   const isLoaded = useSettingsStore(s => s.isLoaded)
   const updateSettings = useSettingsStore(s => s.updateSettings)
 
-  const [provider, setProvider] = useState<Provider>('local')
+  const [provider, setProvider] = useState<Provider>('openai')
   const [model, setModel] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [multimodal, setMultimodal] = useState(false)
+  const [maxTokens, setMaxTokens] = useState('')
   const [hasStoredKey, setHasStoredKey] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -36,24 +39,36 @@ export default function LlmConnectionSection(): React.ReactElement {
   // its presence to drive the placeholder — never the value itself.
   useEffect(() => {
     if (!isLoaded) return
-    setProvider(settings.llm_provider || 'local')
+    setProvider(settings.llm_provider || 'openai')
     setModel(settings.llm_model || '')
     setBaseUrl(settings.llm_base_url || '')
     setMultimodal(settings.llm_multimodal === true)
+    setMaxTokens(typeof settings.llm_max_tokens === 'number' ? String(settings.llm_max_tokens) : '')
     setHasStoredKey(!!settings.llm_api_key)
-  }, [isLoaded, settings.llm_provider, settings.llm_model, settings.llm_base_url, settings.llm_multimodal, settings.llm_api_key])
+  }, [isLoaded, settings.llm_provider, settings.llm_model, settings.llm_base_url, settings.llm_multimodal, settings.llm_max_tokens, settings.llm_api_key])
 
   const needsKey = provider !== 'local'
   const showBaseUrl = provider === 'local' || provider === 'openai'
 
   const handleSave = async () => {
+    if (!model.trim()) {
+      toast.error(t('settings.aiParsing.modelRequired'))
+      return
+    }
     setSaving(true)
     try {
+      let normalizedBase = showBaseUrl ? baseUrl.trim() : ''
+      if (provider === 'openai' && normalizedBase) {
+        normalizedBase = normalizeOpenAiBaseUrl(normalizedBase)
+        if (normalizedBase !== baseUrl.trim()) setBaseUrl(normalizedBase)
+      }
+      const parsedMax = maxTokens.trim() ? Number(maxTokens.trim()) : undefined
       const payload: Partial<Settings> = {
         llm_provider: provider,
         llm_model: model.trim(),
-        llm_base_url: showBaseUrl ? baseUrl.trim() : '',
+        llm_base_url: normalizedBase,
         llm_multimodal: multimodal,
+        llm_max_tokens: parsedMax && Number.isFinite(parsedMax) && parsedMax > 0 ? Math.floor(parsedMax) : undefined,
       }
       // Send the key only when the user typed a new one — a blank field means
       // "keep the stored key".
@@ -63,8 +78,8 @@ export default function LlmConnectionSection(): React.ReactElement {
       setApiKey('')
       if (key) setHasStoredKey(true)
       toast.success(t('settings.aiParsing.toast.saved'))
-    } catch {
-      toast.error(t('settings.aiParsing.toast.saveError'))
+    } catch (err: unknown) {
+      toast.error(getTranslatedApiErrorMessage(t, err, 'settings.aiParsing.toast.saveError'))
     } finally {
       setSaving(false)
     }
@@ -100,6 +115,22 @@ export default function LlmConnectionSection(): React.ReactElement {
           />
         </div>
 
+        {provider !== 'local' && (
+          <div>
+            <label className="block text-sm font-medium mb-1.5 text-content-secondary">{t('settings.aiParsing.maxTokens')}</label>
+            <input
+              type="number"
+              min={1}
+              autoComplete="off"
+              value={maxTokens}
+              onChange={e => setMaxTokens(e.target.value)}
+              placeholder="8192"
+              className="w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 border-edge bg-surface-secondary text-content"
+            />
+            <p className="mt-1 text-xs text-content-faint">{t('settings.aiParsing.maxTokensHint')}</p>
+          </div>
+        )}
+
         {showBaseUrl && (
           <div>
             <label className="block text-sm font-medium mb-1.5 text-content-secondary">{t('settings.aiParsing.baseUrl')}</label>
@@ -108,10 +139,12 @@ export default function LlmConnectionSection(): React.ReactElement {
               autoComplete="off"
               value={baseUrl}
               onChange={e => setBaseUrl(e.target.value)}
-              placeholder="http://localhost:11434"
+              placeholder={provider === 'local' ? 'http://localhost:11434/v1' : 'https://api.openai.com/v1'}
               className="w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 border-edge bg-surface-secondary text-content"
             />
-            <p className="mt-1 text-xs text-content-faint">{t('settings.aiParsing.baseUrlHint')}</p>
+            <p className="mt-1 text-xs text-content-faint">
+              {provider === 'openai' ? t('settings.aiParsing.baseUrlHintOpenai') : t('settings.aiParsing.baseUrlHintLocal')}
+            </p>
           </div>
         )}
 

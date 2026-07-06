@@ -47,8 +47,8 @@ export class PluginsController {
   @Post('install')
   @HttpCode(200)
   async install(@Body() body: { id?: string; version?: string; constraint?: string; withDependencies?: boolean }) {
-    if (!pluginsEnabled()) throw new HttpException({ error: 'Plugins are disabled by server configuration' }, 503);
-    if (!body?.id) throw new HttpException({ error: 'id is required' }, 400);
+    if (!pluginsEnabled()) throw new HttpException({ error: 'admin.pluginsDisabled' }, 503);
+    if (!body?.id) throw new HttpException({ error: 'common.idRequired' }, 400);
     try {
       // withDependencies (used by the "resolve missing dependency" admin flow) pulls
       // the target + its transitive plugin deps, resolving each to its latest
@@ -65,8 +65,8 @@ export class PluginsController {
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 + 4096 } }))
   async upload(@UploadedFile() file?: Express.Multer.File) {
-    if (!pluginsEnabled()) throw new HttpException({ error: 'Plugins are disabled by server configuration' }, 503);
-    if (!file?.buffer?.length) throw new HttpException({ error: 'no file uploaded' }, 400);
+    if (!pluginsEnabled()) throw new HttpException({ error: 'admin.pluginsDisabled' }, 503);
+    if (!file?.buffer?.length) throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     try {
       return await this.runtime.sideload(file.buffer);
     } catch (e) {
@@ -87,7 +87,7 @@ export class PluginsController {
   @Post(':id/activate')
   @HttpCode(200)
   async activate(@Param('id') id: string, @Body() body: { consent?: boolean } = {}) {
-    if (!pluginsEnabled()) throw new HttpException({ error: 'Plugins are disabled by server configuration' }, 503);
+    if (!pluginsEnabled()) throw new HttpException({ error: 'admin.pluginsDisabled' }, 503);
     try {
       await this.runtime.activate(id, !!body?.consent);
     } catch (e) {
@@ -121,7 +121,7 @@ export class PluginsController {
   @Post(':id/update')
   @HttpCode(200)
   async update(@Param('id') id: string) {
-    if (!pluginsEnabled()) throw new HttpException({ error: 'Plugins are disabled by server configuration' }, 503);
+    if (!pluginsEnabled()) throw new HttpException({ error: 'admin.pluginsDisabled' }, 503);
     try {
       return await this.runtime.update(id);
     } catch (e) {
@@ -155,7 +155,7 @@ export class PluginsController {
   @Post('rescan')
   @HttpCode(200)
   rescan() {
-    if (!pluginsEnabled()) throw new HttpException({ error: 'Plugins are disabled by server configuration' }, 503);
+    if (!pluginsEnabled()) throw new HttpException({ error: 'admin.pluginsDisabled' }, 503);
     return this.runtime.rescan();
   }
 }

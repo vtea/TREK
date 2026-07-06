@@ -204,7 +204,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': '分享自',
   'journey.public.madeWith': '由',
   'journey.pdf.journeyBook': '旅程手冊',
-  'journey.pdf.madeWith': '由 TREK 製作',
+  'journey.pdf.madeWith': '由 travelfyp 製作',
   'journey.pdf.day': '第',
   'journey.pdf.theEnd': '終',
   'journey.pdf.saveAsPdf': '儲存為 PDF',
@@ -226,5 +226,11 @@ const journey: TranslationStrings = {
   'journey.contributors.removeConfirm': 'Remove {username} from this journey?', // en-fallback
   'journey.contributors.removed': 'Contributor removed', // en-fallback
   'journey.contributors.removeFailed': 'Failed to remove contributor', // en-fallback
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

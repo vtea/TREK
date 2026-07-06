@@ -111,7 +111,7 @@ export class JourneyController {
   @Post()
   create(@CurrentUser() user: User, @Body() body: { title?: string; subtitle?: string; trip_ids?: unknown[] }) {
     if (!body.title || typeof body.title !== 'string' || !body.title.trim()) {
-      throw new HttpException({ error: 'Title is required' }, 400);
+      throw new HttpException({ error: 'common.titleRequired' }, 400);
     }
     return this.journey.createJourney(user.id, {
       title: body.title.trim(),
@@ -135,7 +135,7 @@ export class JourneyController {
   updateEntry(@CurrentUser() user: User, @Param('entryId') entryId: string, @Body() body: Record<string, unknown>, @Headers('x-socket-id') socketId?: string) {
     const result = this.journey.updateEntry(Number(entryId), user.id, body, socketId);
     if (!result) {
-      throw new HttpException({ error: 'Entry not found' }, 404);
+      throw new HttpException({ error: 'journey.entryNotFound' }, 404);
     }
     return result;
   }
@@ -143,7 +143,7 @@ export class JourneyController {
   @Delete('entries/:entryId')
   deleteEntry(@CurrentUser() user: User, @Param('entryId') entryId: string, @Headers('x-socket-id') socketId?: string) {
     if (!this.journey.deleteEntry(Number(entryId), user.id, socketId)) {
-      throw new HttpException({ error: 'Entry not found' }, 404);
+      throw new HttpException({ error: 'journey.entryNotFound' }, 404);
     }
     return { success: true };
   }
@@ -152,7 +152,7 @@ export class JourneyController {
   @UseInterceptors(FilesInterceptor('photos', undefined, IMAGE_UPLOAD))
   async uploadEntryPhotos(@CurrentUser() user: User, @Param('entryId') entryId: string, @UploadedFiles() files: Express.Multer.File[] | undefined, @Body() body: { caption?: string }) {
     if (!files?.length) {
-      throw new HttpException({ error: 'No files uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFilesUploaded' }, 400);
     }
     const results: unknown[] = [];
     for (const file of files) {
@@ -174,7 +174,7 @@ export class JourneyController {
       results.push(photo);
     }
     if (!results.length) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { photos: results };
   }
@@ -192,11 +192,11 @@ export class JourneyController {
       return { photos: added, added: added.length };
     }
     if (!body.provider || !body.asset_id) {
-      throw new HttpException({ error: 'provider and asset_id required' }, 400);
+      throw new HttpException({ error: 'common.providerAndAssetIdRequired' }, 400);
     }
     const photo = this.journey.addProviderPhoto(Number(entryId), user.id, body.provider, body.asset_id, body.caption, pp, body.media_type === 'video' ? 'video' : 'image');
     if (!photo) {
-      throw new HttpException({ error: 'Not allowed or duplicate' }, 403);
+      throw new HttpException({ error: 'common.notAllowedOrDuplicate' }, 403);
     }
     return photo;
   }
@@ -205,11 +205,11 @@ export class JourneyController {
   linkPhoto(@CurrentUser() user: User, @Param('entryId') entryId: string, @Body() body: { journey_photo_id?: unknown; photo_id?: unknown }) {
     const journeyPhotoId = body.journey_photo_id ?? body.photo_id;
     if (!journeyPhotoId) {
-      throw new HttpException({ error: 'journey_photo_id required' }, 400);
+      throw new HttpException({ error: 'journey.photoIdRequired' }, 400);
     }
     const result = this.journey.linkPhotoToEntry(Number(entryId), Number(journeyPhotoId), user.id);
     if (!result) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return result;
   }
@@ -218,7 +218,7 @@ export class JourneyController {
   @HttpCode(204)
   unlinkPhoto(@CurrentUser() user: User, @Param('entryId') entryId: string, @Param('journeyPhotoId') journeyPhotoId: string): void {
     if (!this.journey.unlinkPhotoFromEntry(Number(entryId), Number(journeyPhotoId), user.id)) {
-      throw new HttpException({ error: 'Not found or not allowed' }, 404);
+      throw new HttpException({ error: 'common.notFoundOrNotAllowed' }, 404);
     }
   }
 
@@ -226,7 +226,7 @@ export class JourneyController {
   updatePhoto(@CurrentUser() user: User, @Param('photoId') photoId: string, @Body() body: Record<string, unknown>) {
     const result = this.journey.updatePhoto(Number(photoId), user.id, body);
     if (!result) {
-      throw new HttpException({ error: 'Photo not found' }, 404);
+      throw new HttpException({ error: 'journey.photoNotFound' }, 404);
     }
     return result;
   }
@@ -235,7 +235,7 @@ export class JourneyController {
   deletePhoto(@CurrentUser() user: User, @Param('photoId') photoId: string) {
     const photo = this.journey.deletePhoto(Number(photoId), user.id);
     if (!photo) {
-      throw new HttpException({ error: 'Photo not found' }, 404);
+      throw new HttpException({ error: 'journey.photoNotFound' }, 404);
     }
     if (photo.file_path) {
       try { fs.unlinkSync(path.join(__dirname, '../../../uploads', photo.file_path)); } catch { /* file already gone */ }
@@ -248,12 +248,12 @@ export class JourneyController {
   @UseInterceptors(FilesInterceptor('photos', undefined, IMAGE_UPLOAD))
   uploadGalleryPhotos(@CurrentUser() user: User, @Param('id') id: string, @UploadedFiles() files: Express.Multer.File[] | undefined) {
     if (!files?.length) {
-      throw new HttpException({ error: 'No files uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFilesUploaded' }, 400);
     }
     const filePaths = files.map((f) => ({ path: `journey/${f.filename}` }));
     const photos = this.journey.uploadGalleryPhotos(Number(id), user.id, filePaths);
     if (!photos.length) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { photos };
   }
@@ -277,7 +277,7 @@ export class JourneyController {
     };
     if (!video) {
       cleanup();
-      throw new HttpException({ error: 'No video uploaded' }, 400);
+      throw new HttpException({ error: 'common.noVideoUploaded' }, 400);
     }
     const durationMs = body?.duration_ms != null ? Number(body.duration_ms) : null;
     const photos = this.journey.uploadGalleryPhotos(Number(id), user.id, [{
@@ -288,7 +288,7 @@ export class JourneyController {
     }]);
     if (!photos.length) {
       cleanup();
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { photos };
   }
@@ -306,11 +306,11 @@ export class JourneyController {
       return { photos: added, added: added.length };
     }
     if (!body.provider || !body.asset_id) {
-      throw new HttpException({ error: 'provider and asset_id required' }, 400);
+      throw new HttpException({ error: 'common.providerAndAssetIdRequired' }, 400);
     }
     const photo = this.journey.addProviderPhotoToGallery(Number(id), user.id, body.provider, body.asset_id, undefined, pp, body.media_type === 'video' ? 'video' : 'image');
     if (!photo) {
-      throw new HttpException({ error: 'Not allowed or duplicate' }, 403);
+      throw new HttpException({ error: 'common.notAllowedOrDuplicate' }, 403);
     }
     return photo;
   }
@@ -320,7 +320,7 @@ export class JourneyController {
   deleteGalleryPhoto(@CurrentUser() user: User, @Param('journeyPhotoId') journeyPhotoId: string): void {
     const photo = this.journey.deleteGalleryPhoto(Number(journeyPhotoId), user.id);
     if (!photo) {
-      throw new HttpException({ error: 'Photo not found or not allowed' }, 404);
+      throw new HttpException({ error: 'journey.photoNotFoundOrNotAllowed' }, 404);
     }
     if (photo.file_path) {
       try { fs.unlinkSync(path.join(__dirname, '../../../uploads', photo.file_path)); } catch { /* file already gone */ }
@@ -332,7 +332,7 @@ export class JourneyController {
   get(@CurrentUser() user: User, @Param('id') id: string) {
     const data = this.journey.getJourneyFull(Number(id), user.id);
     if (!data) {
-      throw new HttpException({ error: 'Journey not found' }, 404);
+      throw new HttpException({ error: 'journey.notFound' }, 404);
     }
     return data;
   }
@@ -341,7 +341,7 @@ export class JourneyController {
   update(@CurrentUser() user: User, @Param('id') id: string, @Body() body: Record<string, unknown>) {
     const result = this.journey.updateJourney(Number(id), user.id, body);
     if (!result) {
-      throw new HttpException({ error: 'Journey not found' }, 404);
+      throw new HttpException({ error: 'journey.notFound' }, 404);
     }
     return result;
   }
@@ -351,11 +351,11 @@ export class JourneyController {
   @UseInterceptors(FileInterceptor('cover', IMAGE_UPLOAD))
   cover(@CurrentUser() user: User, @Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined) {
     if (!file) {
-      throw new HttpException({ error: 'No file uploaded' }, 400);
+      throw new HttpException({ error: 'common.noFileUploaded' }, 400);
     }
     const result = this.journey.updateJourney(Number(id), user.id, { cover_image: `journey/${file.filename}` });
     if (!result) {
-      throw new HttpException({ error: 'Journey not found' }, 404);
+      throw new HttpException({ error: 'journey.notFound' }, 404);
     }
     return result;
   }
@@ -363,7 +363,7 @@ export class JourneyController {
   @Delete(':id')
   remove(@CurrentUser() user: User, @Param('id') id: string) {
     if (!this.journey.deleteJourney(Number(id), user.id)) {
-      throw new HttpException({ error: 'Journey not found' }, 404);
+      throw new HttpException({ error: 'journey.notFound' }, 404);
     }
     return { success: true };
   }
@@ -373,10 +373,10 @@ export class JourneyController {
   @HttpCode(200) // Express answers with res.json (200).
   addTrip(@CurrentUser() user: User, @Param('id') id: string, @Body() body: { trip_id?: unknown }) {
     if (!body.trip_id) {
-      throw new HttpException({ error: 'trip_id required' }, 400);
+      throw new HttpException({ error: 'common.tripIdRequiredBody' }, 400);
     }
     if (!this.journey.addTripToJourney(Number(id), Number(body.trip_id), user.id)) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }
@@ -384,7 +384,7 @@ export class JourneyController {
   @Delete(':id/trips/:tripId')
   removeTrip(@CurrentUser() user: User, @Param('id') id: string, @Param('tripId') tripId: string) {
     if (!this.journey.removeTripFromJourney(Number(id), Number(tripId), user.id)) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }
@@ -394,7 +394,7 @@ export class JourneyController {
   listEntries(@CurrentUser() user: User, @Param('id') id: string) {
     const entries = this.journey.listEntries(Number(id), user.id);
     if (!entries) {
-      throw new HttpException({ error: 'Journey not found' }, 404);
+      throw new HttpException({ error: 'journey.notFound' }, 404);
     }
     return { entries };
   }
@@ -402,11 +402,11 @@ export class JourneyController {
   @Post(':id/entries')
   createEntry(@CurrentUser() user: User, @Param('id') id: string, @Body() body: Record<string, unknown> & { entry_date?: unknown }, @Headers('x-socket-id') socketId?: string) {
     if (!body.entry_date) {
-      throw new HttpException({ error: 'entry_date is required' }, 400);
+      throw new HttpException({ error: 'journey.entryDateRequired' }, 400);
     }
     const entry = this.journey.createEntry(Number(id), user.id, body, socketId);
     if (!entry) {
-      throw new HttpException({ error: 'Journey not found' }, 404);
+      throw new HttpException({ error: 'journey.notFound' }, 404);
     }
     return entry;
   }
@@ -415,10 +415,10 @@ export class JourneyController {
   reorderEntries(@CurrentUser() user: User, @Param('id') id: string, @Body() body: { orderedIds?: unknown }, @Headers('x-socket-id') socketId?: string) {
     const orderedIds = body.orderedIds;
     if (!Array.isArray(orderedIds) || !orderedIds.every((v) => Number.isFinite(Number(v)))) {
-      throw new HttpException({ error: 'orderedIds must be an array of numbers' }, 400);
+      throw new HttpException({ error: 'common.orderedIdsMustBeArrayOfNumbers' }, 400);
     }
     if (!this.journey.reorderEntries(Number(id), user.id, orderedIds.map(Number), socketId)) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }
@@ -427,10 +427,10 @@ export class JourneyController {
   @Post(':id/contributors')
   addContributor(@CurrentUser() user: User, @Param('id') id: string, @Body() body: { user_id?: unknown; role?: 'editor' | 'viewer' }) {
     if (!body.user_id) {
-      throw new HttpException({ error: 'user_id required' }, 400);
+      throw new HttpException({ error: 'common.userIdRequired' }, 400);
     }
     if (!this.journey.addContributor(Number(id), user.id, Number(body.user_id), body.role || 'viewer')) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }
@@ -438,7 +438,7 @@ export class JourneyController {
   @Patch(':id/contributors/:userId')
   updateContributor(@CurrentUser() user: User, @Param('id') id: string, @Param('userId') userId: string, @Body() body: { role?: 'editor' | 'viewer' }) {
     if (!this.journey.updateContributorRole(Number(id), user.id, Number(userId), body.role as 'editor' | 'viewer')) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }
@@ -446,7 +446,7 @@ export class JourneyController {
   @Delete(':id/contributors/:userId')
   removeContributor(@CurrentUser() user: User, @Param('id') id: string, @Param('userId') userId: string) {
     if (!this.journey.removeContributor(Number(id), user.id, Number(userId))) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }
@@ -456,7 +456,7 @@ export class JourneyController {
   preferences(@CurrentUser() user: User, @Param('id') id: string, @Body() body: Record<string, unknown>) {
     const result = this.journey.updateJourneyPreferences(Number(id), user.id, body);
     if (!result) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return result;
   }
@@ -476,7 +476,7 @@ export class JourneyController {
       share_map: body.share_map,
     });
     if (!result) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return result;
   }
@@ -484,7 +484,7 @@ export class JourneyController {
   @Delete(':id/share-link')
   deleteShareLink(@CurrentUser() user: User, @Param('id') id: string) {
     if (!this.journey.deleteJourneyShareLink(Number(id), user.id)) {
-      throw new HttpException({ error: 'Not allowed' }, 403);
+      throw new HttpException({ error: 'common.notAllowed' }, 403);
     }
     return { success: true };
   }

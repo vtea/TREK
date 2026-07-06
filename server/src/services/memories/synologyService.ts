@@ -401,7 +401,7 @@ export async function updateSynologySettings(userId: number, synologyUrl: string
 export async function getSynologyStatus(userId: number): Promise<ServiceResult<StatusResult>> {
     const sid = await _getSynologySession(userId);
     if ('error' in sid) return success({ connected: false, error: sid.error.message });
-    if (!sid.data) return success({ connected: false, error: 'Not connected to Synology' });
+    if (!sid.data) return success({ connected: false, error: 'memories.synologyNotConnected' });
     try {
         const user = db.prepare('SELECT synology_username FROM users WHERE id = ?').get(userId) as { synology_username?: string } | undefined;
         return success({ connected: true, user: { name: user?.synology_username || 'unknown user' } });
@@ -612,14 +612,14 @@ export async function fetchSynologyThumbnailBytes(
     passphrase?: string,
 ): Promise<{ bytes: Buffer; contentType: string } | { error: string; status: number }> {
     const parsedId = _splitPackedSynologyId(photoId);
-    if (!parsedId) return { error: 'Invalid photo ID format', status: 400 };
+    if (!parsedId) return { error: 'memories.invalidPhotoIdFormat', status: 400 };
 
     const synology_credentials = _getSynologyCredentials(targetUserId);
-    if (!synology_credentials.success) return { error: 'Credentials error', status: 500 };
+    if (!synology_credentials.success) return { error: 'memories.credentialsError', status: 500 };
 
     const sid = await _getSynologySession(targetUserId);
-    if (!sid.success) return { error: 'Session error', status: 500 };
-    if (!sid.data) return { error: 'Session ID missing', status: 500 };
+    if (!sid.success) return { error: 'memories.sessionError', status: 500 };
+    if (!sid.data) return { error: 'memories.sessionIdMissing', status: 500 };
 
     const params = new URLSearchParams({
         api: 'SYNO.Foto.Thumbnail',
@@ -639,12 +639,12 @@ export async function fetchSynologyThumbnailBytes(
     const url = _buildSynologyEndpoint(synology_credentials.data.synology_url, params.toString());
     try {
         const resp = await safeFetch(url);
-        if (!resp.ok) return { error: 'Upstream error', status: resp.status };
+        if (!resp.ok) return { error: 'memories.upstreamError', status: resp.status };
         const contentType = resp.headers.get('content-type') || 'image/jpeg';
         const bytes = Buffer.from(await resp.arrayBuffer());
         return { bytes, contentType };
     } catch {
-        return { error: 'Proxy error', status: 502 };
+        return { error: 'memories.proxyError', status: 502 };
     }
 }
 

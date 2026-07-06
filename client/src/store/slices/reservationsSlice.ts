@@ -3,7 +3,6 @@ import { reservationRepo } from '../../repo/reservationRepo'
 import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { Reservation } from '../../types'
-import { getApiErrorMessage } from '../../types'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -32,7 +31,7 @@ export const createReservationsSlice = (set: SetState, get: GetState): Reservati
       set(state => ({ reservations: [result.reservation, ...state.reservations] }))
       return result.reservation
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error creating reservation'))
+      throw err
     }
   },
 
@@ -44,7 +43,7 @@ export const createReservationsSlice = (set: SetState, get: GetState): Reservati
       }))
       return result.reservation
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error updating reservation'))
+      throw err
     }
   },
 
@@ -62,7 +61,7 @@ export const createReservationsSlice = (set: SetState, get: GetState): Reservati
       // Roll back the optimistic toggle and surface the failure so the caller's
       // catch can notify the user — without it the status silently snaps back.
       set({ reservations: prev })
-      throw new Error(getApiErrorMessage(err, 'Error updating reservation'))
+      throw err
     }
   },
 
@@ -71,7 +70,7 @@ export const createReservationsSlice = (set: SetState, get: GetState): Reservati
       await reservationsApi.delete(tripId, id)
       set(state => ({ reservations: state.reservations.filter(r => r.id !== id) }))
     } catch (err: unknown) {
-      throw new Error(getApiErrorMessage(err, 'Error deleting reservation'))
+      throw err
     }
   },
 })

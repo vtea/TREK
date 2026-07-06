@@ -29,12 +29,12 @@ export class WeatherController {
     @Query('lang') lang?: string,
   ): Promise<WeatherResult> {
     if (!lat || !lng) {
-      throw new HttpException({ error: 'Latitude and longitude are required' }, 400);
+      throw new HttpException({ error: 'common.latLngRequired' }, 400);
     }
     try {
       return await this.weather.get(lat, lng, date, lang ?? 'de');
     } catch (err: unknown) {
-      throw toHttp(err, 'Weather error:', 'Error fetching weather data');
+      throw toHttp(err, 'Weather error:', 'map.weatherFetchError');
     }
   }
 
@@ -46,12 +46,12 @@ export class WeatherController {
     @Query('lang') lang?: string,
   ): Promise<WeatherResult> {
     if (!lat || !lng || !date) {
-      throw new HttpException({ error: 'Latitude, longitude, and date are required' }, 400);
+      throw new HttpException({ error: 'common.latLngDateRequired' }, 400);
     }
     try {
       return await this.weather.getDetailed(lat, lng, date, lang ?? 'de');
     } catch (err: unknown) {
-      throw toHttp(err, 'Detailed weather error:', 'Error fetching detailed weather data');
+      throw toHttp(err, 'Detailed weather error:', 'map.weatherFetchDetailedError');
     }
   }
 }

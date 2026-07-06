@@ -21,10 +21,10 @@ export class TripShareController {
   private requireManage(tripId: string, user: User) {
     const trip = this.share.verifyTripAccess(tripId, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     if (!this.share.canManage(trip, user)) {
-      throw new HttpException({ error: 'No permission' }, 403);
+      throw new HttpException({ error: 'common.noPermission' }, 403);
     }
   }
 
@@ -51,7 +51,7 @@ export class TripShareController {
   @Get()
   get(@CurrentUser() user: User, @Param('tripId') tripId: string) {
     if (!this.share.verifyTripAccess(tripId, user.id)) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     const info = this.share.get(tripId);
     return info ? info : { token: null };
@@ -85,14 +85,14 @@ export class SharedController {
   placePhotoBytes(@Param('token') token: string, @Param('placeId') placeId: string, @Res() res: Response): void {
     const fp = this.share.getSharedPlacePhotoPath(token, placeId);
     if (!fp) {
-      res.status(404).json({ error: 'Photo not cached' });
+      res.status(404).json({ error: 'share.photoNotCached' });
       return;
     }
     res.set('Cache-Control', 'public, max-age=2592000, immutable');
     res.type('image/jpeg');
     const stream = createReadStream(fp);
     stream.on('error', () => {
-      if (!res.headersSent) res.status(404).json({ error: 'Photo not cached' });
+      if (!res.headersSent) res.status(404).json({ error: 'share.photoNotCached' });
     });
     stream.pipe(res);
   }
@@ -101,7 +101,7 @@ export class SharedController {
   read(@Param('token') token: string) {
     const data = this.share.getSharedTripData(token);
     if (!data) {
-      throw new HttpException({ error: 'Invalid or expired link' }, 404);
+      throw new HttpException({ error: 'common.invalidOrExpiredLink' }, 404);
     }
     return data;
   }

@@ -1,8 +1,8 @@
 # Map Settings
 
-The Map tab (Settings → Map) controls which map engine and tile source TREK uses in the Trip Planner and Journey maps. Changes take effect after clicking **Save map settings**.
+The Map tab (Settings → Map) controls which map engine and tile source TREK uses in the Trip Planner, Journey, and **Atlas** maps. Changes take effect after clicking **Save map settings**.
 
-> **Note:** The Atlas view always uses Leaflet regardless of this setting.
+> **Note:** Atlas follows the same provider rules as Trip Planner. When Mapbox or Amap is selected but the required key is missing, Atlas falls back to Leaflet. Offline tile pre-download is only available with the Leaflet renderer.
 
 <!-- TODO: screenshot: map settings panel with provider selection -->
 
@@ -72,6 +72,30 @@ Enables pitch and building extrusions on all styles. Terrain elevation (DEM-base
 ### High Quality Mode *(Experimental)*
 
 Enables antialiasing and globe projection for sharper edges. May impact performance on lower-end devices.
+
+| **MapLibre GL** *(Experimental)* | OpenFreeMap vector tiles. No token required. |
+| **Amap (Gaode)** | China-optimized map via Amap JS API 2.0. Requires Web端 Key + security code. |
+
+## Geo services provider
+
+Independent from the map renderer — controls place search, geocoding, POI explore and routing:
+
+| Provider | Description |
+|----------|-------------|
+| **Auto** | Uses Amap when Web Service key is set and language is Chinese or default center is in China; otherwise Google (if key set) or OSM |
+| **Google** | Google Places API (requires Admin Google Maps key) |
+| **OSM** | Nominatim / Overpass (free, global) |
+| **Amap** | Amap Web Service (requires Admin Web服务 key; server-side proxy) |
+
+### API keys
+
+| Key | Where | Purpose |
+|-----|-------|---------|
+| Amap Web端 Key | Settings → Map (per user) | Browser map rendering |
+| Amap 安全密钥 | Settings → Map (per user) | Required with Web Key |
+| Amap Web服务 Key | Admin → API Keys | Server-side search/geocode/route |
+
+> **Note:** Apply for **Web端** and **Web服务** platform keys at [lbs.amap.com](https://lbs.amap.com). HarmonyOS / Android / iOS keys cannot be used for the web app.
 
 ## Default map center
 

@@ -41,7 +41,7 @@ export class FeedsPublicController {
   tripFeed(@Param('token') token: string, @Res() res: Response): void {
     const result = this.feeds.buildTripIcs(token);
     if (!result) {
-      res.status(404).json({ error: 'Feed not found' });
+      res.status(404).json({ error: 'reservations.feedNotFound' });
       return;
     }
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
@@ -55,7 +55,7 @@ export class FeedsPublicController {
   userFeed(@Param('token') token: string, @Res() res: Response): void {
     const result = this.feeds.buildUserIcs(token);
     if (!result) {
-      res.status(404).json({ error: 'Feed not found' });
+      res.status(404).json({ error: 'reservations.feedNotFound' });
       return;
     }
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
@@ -83,7 +83,7 @@ export class TripFeedTokenController {
         'SELECT id FROM trips WHERE id = ? AND (user_id = ? OR id IN (SELECT trip_id FROM trip_members WHERE user_id = ?))',
       )
       .get(tripId, userId, userId);
-    if (!row) throw new HttpException({ error: 'Trip not found' }, 404);
+    if (!row) throw new HttpException({ error: 'common.tripNotFound' }, 404);
   }
 
   @Get('token')

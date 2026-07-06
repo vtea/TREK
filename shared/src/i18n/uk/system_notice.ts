@@ -1,24 +1,16 @@
 import type { TranslationStrings } from '../types';
 
 const system_notice: TranslationStrings = {
-  'system_notice.welcome_v1.title': 'Ласкаво просимо в TREK',
+  'system_notice.welcome_v1.title': 'Ласкаво просимо в travelfyp',
   'system_notice.welcome_v1.body':
     'Ваш універсальний планувальник подорожей. Створюйте маршрути, діліться поїздками з друзями та залишайтесь організованими — онлайн та офлайн.',
   'system_notice.welcome_v1.cta_label': 'Спланувати поїздку',
-  'system_notice.welcome_v1.hero_alt': 'Живописне місце призначення з інтерфейсом TREK',
+  'system_notice.welcome_v1.hero_alt': 'Живописне місце призначення з інтерфейсом travelfyp',
   'system_notice.welcome_v1.highlight_plan': 'Детальні плани по днях для будь-яких поїздок',
   'system_notice.welcome_v1.highlight_share': 'Спільне планування',
   'system_notice.welcome_v1.highlight_offline': 'Працює офлайн на мобільному',
   'system_notice.dev_test_modal.title': '[Dev] Test notice',
   'system_notice.dev_test_modal.body': 'This is a dev-only test notice.',
-  'system_notice.thank_you_support.title': 'Дякую, що користуєтесь TREK',
-  'system_notice.thank_you_support.body':
-    'Невелика подяка за те, що встановили TREK — для мене це справді багато значить.\n\nЯ розробник-одинак і створюю TREK у вільний час. Усе почалося як маленький інструмент для моїх власних поїздок, і відтоді я щиро вражений підтримкою та інтересом спільноти. TREK зроблено з великою любов’ю з мого боку — але також завдяки багатьом чудовим зовнішнім контриб’юторам, які допомогли його сформувати.\n\n**TREK має відкритий код і повністю безкоштовний — і таким залишиться назавжди. Жодних платних тарифів, жодних підписок, жодних підводних каменів. Обіцяю.**\n\nЯкщо TREK корисний для вас і ви хочете підтримати його розробку, невелика кава справді допомагає мені продовжувати — жодного тиску, але кожна чашка підтримує ці пізні ночі.\n\nДякую, що ви тут.\n\n— Maurice',
-  'system_notice.thank_you_support.highlight_opensource': '100% відкритий код на GitHub',
-  'system_notice.thank_you_support.highlight_free': 'Безкоштовно назавжди — жодних платних тарифів',
-  'system_notice.thank_you_support.highlight_community': 'Створено разом зі спільнотою',
-  'system_notice.thank_you_support.cta_bmc': 'Buy Me a Coffee',
-  'system_notice.thank_you_support.cta_kofi': 'Підтримати на Ko-fi',
   'system_notice.pager.prev': 'Попереднє повідомлення',
   'system_notice.pager.next': 'Наступне повідомлення',
   'system_notice.pager.counter': '{current} / {total}',
@@ -26,7 +18,7 @@ const system_notice: TranslationStrings = {
   'system_notice.pager.position': 'Повідомлення {current} із {total}',
   'system_notice.v3_photos.title': 'Фото переміщено у версії 3.0',
   'system_notice.v3_photos.body':
-    'Вкладку **Фото** в Планувальнику подорожей видалено. Ваші фото в безпеці — TREK ніколи не змінював вашу бібліотеку Immich або Synology.\n\nФото тепер доступні у доповненні **Journey**. Journey необов’язковий — якщо він ще недоступний, попросіть адміністратора включити його в розділі Адмін → Додатки.',
+    'Вкладку **Фото** в Планувальнику подорожей видалено. Ваші фото в безпеці — travelfyp ніколи не змінював вашу бібліотеку Immich або Synology.\n\nФото тепер доступні у доповненні **Journey**. Journey необов’язковий — якщо він ще недоступний, попросіть адміністратора включити його в розділі Адмін → Додатки.',
   'system_notice.v3_journey.title': 'Знайомтесь із Journey',
   'system_notice.v3_journey.body':
     'Документуйте подорожі як історії з хронологіями, фотогалереями та інтерактивними картами.',
@@ -48,11 +40,12 @@ const system_notice: TranslationStrings = {
   'system_notice.v3_mcp.highlight_scopes': '24 детальні області дозволів',
   'system_notice.v3_mcp.highlight_deprecated': 'Статичні токени trek_ застаріли',
   'system_notice.v3_mcp.highlight_tools': 'Розширений набір інструментів',
-  'system_notice.v3_thankyou.title': 'Особливе слово від мене',
+  'system_notice.v3_thankyou.title': 'Thank you for using travelfyp',
   'system_notice.v3_thankyou.body':
-    'Перш ніж продовжити — хочу зупинитися на мить.\n\nTREK починався як сторонній проєкт, який я створив для власних поїздок. Я ніколи не думав, що він виросте в щось, чому 4 000 з вас довіряють планування своїх пригод. Кожна зірочка, кожен issue, кожен запит на фічу — я читаю їх усі, і саме вони підтримують мене у пізні ночі між основною роботою та університетом.\n\nХочу, щоб ви знали: TREK завжди буде open source, завжди self-hosted, завжди вашим. Жодного стеження, жодних підписок, жодних підводних каменів. Просто інструмент, створений людиною, яка любить подорожувати так само, як і ви.\n\nОсоблива подяка [jubnl](https://github.com/jubnl) — ти став неймовірним соратником. Багато з того, що робить версію 3.0 чудовою, несе твій відбиток. Дякую, що повірив у цей проєкт, коли він ще був сирим.\n\nІ кожному з вас, хто повідомив про помилку, переклав рядок, поділився TREK з другом або просто використовував його для планування поїздки — **дякую**. Ви — причина, чому все це існує.\n\nЗа багато нових пригод разом.\n\n— Maurice\n\n---\n\n[Приєднуйтесь до спільноти в Discord](https://discord.gg/7Q6M6jDwzf)\n\nЯкщо TREK робить ваші подорожі кращими, [невелика кава](https://ko-fi.com/mauriceboe) завжди допомагає тримати світло ввімкненим.',
+    'travelfyp helps you plan trips from the first idea to the last memory — itineraries, budgets, packing lists, and more, all in one place.\n\nHappy travels!',
   'system_notice.v3014_whitespace_collision.title': 'Потрібна дія: конфлікт облікового запису користувача',
   'system_notice.v3014_whitespace_collision.body':
     'Оновлення 3.0.14 виявило один або кілька конфліктів імен користувачів або електронних адрес, спричинених початковими або кінцевими пробілами в збережених облікових записах. Уражені облікові записи було автоматично перейменовано. Перевірте журнали сервера на рядки, що починаються з **[migration] WHITESPACE COLLISION**, щоб визначити, які облікові записи потребують перевірки.',
+  'system_notice.notFound': 'NOTICE_NOT_FOUND',
 };
 export default system_notice;

@@ -210,7 +210,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Được chia sẻ qua',
   'journey.public.madeWith': 'Được làm bằng',
   'journey.pdf.journeyBook': 'Sách hành trình',
-  'journey.pdf.madeWith': 'Được làm bằng TREK',
+  'journey.pdf.madeWith': 'Được làm bằng travelfyp',
   'journey.pdf.day': 'Ngày',
   'journey.pdf.theEnd': 'Sự kết thúc',
   'journey.pdf.saveAsPdf': 'Lưu dưới dạng PDF',
@@ -227,5 +227,11 @@ const journey: TranslationStrings = {
   'journey.picker.noAlbums': 'Không tìm thấy album nào',
   'journey.picker.selectDate': 'Chọn ngày',
   'journey.picker.search': 'Tìm kiếm',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

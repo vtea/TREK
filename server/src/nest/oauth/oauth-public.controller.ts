@@ -25,7 +25,7 @@ export class OauthPublicController {
 
     const body: Record<string, string> = typeof req.body === 'object' && req.body ? req.body : {};
     if (!this.rl.check('oauth_token', `${req.ip}|${body.client_id ?? ''}`, 30, MIN, Date.now())) {
-      res.status(429).json({ error: 'too_many_requests', error_description: 'Too many attempts. Please try again later.' });
+      res.status(429).json({ error: 'common.tooManyRequests', error_description: 'common.tooManyAttempts' });
       return;
     }
 
@@ -36,19 +36,19 @@ export class OauthPublicController {
     const ip = getClientIp(req);
 
     if (!client_id) {
-      res.status(401).json({ error: 'invalid_client', error_description: 'client_id is required' });
+      res.status(401).json({ error: 'invalid_client', error_description: 'oauth.clientIdRequired' });
       return;
     }
 
     if (grant_type === 'authorization_code') {
       if (!code || !redirect_uri || !code_verifier) {
-        res.status(400).json({ error: 'invalid_request', error_description: 'code, redirect_uri, and code_verifier are required' });
+        res.status(400).json({ error: 'invalid_request', error_description: 'oauth.codeRedirectVerifierRequired' });
         return;
       }
       const pending = this.oauth.consumeAuthCode(code);
       const invalidGrant = (reason: string, userId: number | null) => {
         writeAudit({ userId, action: 'oauth.token.grant_failed', details: { client_id, reason }, ip });
-        res.status(400).json({ error: 'invalid_grant', error_description: 'Authorization grant is invalid.' });
+        res.status(400).json({ error: 'invalid_grant', error_description: 'oauth.authorizationGrantInvalid' });
       };
       if (!pending) return invalidGrant('code_invalid_or_expired', null);
       if (pending.clientId !== client_id) return invalidGrant('client_id_mismatch', pending.userId);
@@ -57,7 +57,7 @@ export class OauthPublicController {
       if (!this.oauth.authenticateClient(client_id, client_secret)) {
         logWarn(`[OAuth] Invalid client credentials for client_id=${client_id} ip=${ip ?? '-'}`);
         writeAudit({ userId: pending.userId, action: 'oauth.token.client_auth_failed', details: { client_id }, ip });
-        res.status(401).json({ error: 'invalid_client', error_description: 'Invalid client credentials' });
+        res.status(401).json({ error: 'invalid_client', error_description: 'oauth.invalidClientCredentials' });
         return;
       }
       if (!this.oauth.verifyPKCE(code_verifier, pending.codeChallenge)) return invalidGrant('pkce_failed', pending.userId);
@@ -69,13 +69,13 @@ export class OauthPublicController {
 
     if (grant_type === 'refresh_token') {
       if (!refresh_token) {
-        res.status(400).json({ error: 'invalid_request', error_description: 'refresh_token is required' });
+        res.status(400).json({ error: 'invalid_request', error_description: 'oauth.refreshTokenRequired' });
         return;
       }
       const result = this.oauth.refreshTokens(refresh_token, client_id, client_secret, ip);
       if (result.error) {
         if (result.error === 'invalid_client') logWarn(`[OAuth] Invalid client credentials on refresh for client_id=${client_id} ip=${ip ?? '-'}`);
-        res.status(result.status || 400).json({ error: result.error, error_description: result.error === 'invalid_client' ? 'Invalid client credentials' : 'Refresh token is invalid or expired' });
+        res.status(result.status || 400).json({ error: result.error, error_description: result.error === 'invalid_client' ? 'oauth.invalidClientCredentials' : 'oauth.refreshTokenInvalid' });
         return;
       }
       res.json(result.tokens);
@@ -84,19 +84,19 @@ export class OauthPublicController {
 
     if (grant_type === 'client_credentials') {
       if (!client_secret) {
-        res.status(401).json({ error: 'invalid_client', error_description: 'client_secret is required for client_credentials grant' });
+        res.status(401).json({ error: 'invalid_client', error_description: 'oauth.clientSecretRequired' });
         return;
       }
       const client = this.oauth.authenticateClient(client_id, client_secret);
       if (!client) {
         logWarn(`[OAuth] Invalid client credentials for client_id=${client_id} ip=${ip ?? '-'}`);
         writeAudit({ userId: null, action: 'oauth.token.client_auth_failed', details: { client_id }, ip });
-        res.status(401).json({ error: 'invalid_client', error_description: 'Invalid client credentials' });
+        res.status(401).json({ error: 'invalid_client', error_description: 'oauth.invalidClientCredentials' });
         return;
       }
       if (client.is_public || !client.allows_client_credentials || client.user_id == null) {
         writeAudit({ userId: client.user_id ?? null, action: 'oauth.token.grant_failed', details: { client_id, reason: 'unauthorized_client' }, ip });
-        res.status(400).json({ error: 'unauthorized_client', error_description: 'This client is not authorized for the client_credentials grant' });
+        res.status(400).json({ error: 'unauthorized_client', error_description: 'oauth.unauthorizedClientCredentials' });
         return;
       }
       const allowedScopes: string[] = JSON.parse(client.allowed_scopes);
@@ -105,7 +105,7 @@ export class OauthPublicController {
         const requested = body.scope.split(' ').filter(Boolean);
         const invalid = requested.filter((s) => !allowedScopes.includes(s));
         if (invalid.length > 0) {
-          res.status(400).json({ error: 'invalid_scope', error_description: `Scopes not allowed for this client: ${invalid.join(', ')}` });
+          res.status(400).json({ error: 'invalid_scope', error_description: 'oauth.scopesNotAllowed' });
           return;
         }
         grantedScopes = requested;
@@ -119,20 +119,20 @@ export class OauthPublicController {
       return;
     }
 
-    res.status(400).json({ error: 'unsupported_grant_type', error_description: `Unsupported grant_type: ${grant_type}` });
+    res.status(400).json({ error: 'unsupported_grant_type', error_description: 'oauth.unsupportedGrantTypeWithType' });
   }
 
   @Get('userinfo')
   userinfo(@Headers('authorization') auth: string | undefined, @Res() res: Response): void {
     if (!this.oauth.mcpEnabled()) { res.status(404).end(); return; }
     if (!auth || !auth.toLowerCase().startsWith('bearer ')) {
-      res.set('WWW-Authenticate', 'Bearer realm="TREK MCP"');
+      res.set('WWW-Authenticate', 'Bearer realm="travelfyp MCP"');
       res.status(401).json({ error: 'invalid_token' });
       return;
     }
     const info = this.oauth.getUserByAccessToken(auth.slice(7));
     if (!info) {
-      res.set('WWW-Authenticate', 'Bearer realm="TREK MCP", error="invalid_token"');
+      res.set('WWW-Authenticate', 'Bearer realm="travelfyp MCP", error="invalid_token"');
       res.status(401).json({ error: 'invalid_token' });
       return;
     }
@@ -143,14 +143,14 @@ export class OauthPublicController {
   revoke(@Req() req: Request, @Res() res: Response): void {
     if (!this.oauth.mcpEnabled()) { res.status(404).end(); return; }
     if (!this.rl.check('oauth_revoke', req.ip || 'unknown', 10, MIN, Date.now())) {
-      res.status(429).json({ error: 'too_many_requests', error_description: 'Too many attempts. Please try again later.' });
+      res.status(429).json({ error: 'common.tooManyRequests', error_description: 'common.tooManyAttempts' });
       return;
     }
     const body: Record<string, string> = typeof req.body === 'object' && req.body ? req.body : {};
     const { token, client_id, client_secret } = body;
     const ip = getClientIp(req);
     if (!token || !client_id) {
-      res.status(400).json({ error: 'invalid_request', error_description: 'token and client_id are required' });
+      res.status(400).json({ error: 'invalid_request', error_description: 'oauth.tokenAndClientIdRequired' });
       return;
     }
     if (!this.oauth.authenticateClient(client_id, client_secret)) {

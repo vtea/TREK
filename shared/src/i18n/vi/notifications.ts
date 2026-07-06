@@ -17,7 +17,7 @@ const notifications: TranslationStrings = {
   'notifications.synologySessionCleared.text':
     'Máy chủ hoặc tài khoản của bạn đã thay đổi — hãy đi tới Cài đặt để kiểm tra lại kết nối của bạn.',
   'notifications.versionAvailable.title': 'Cập nhật có sẵn',
-  'notifications.versionAvailable.text': 'TREK {version} hiện có sẵn.',
+  'notifications.versionAvailable.text': 'travelfyp {version} hiện có sẵn.',
   'notifications.versionAvailable.button': 'Xem chi tiết',
   'notifications.test.title': 'Thông báo kiểm tra từ {actor}',
   'notifications.test.text': 'Đây là một thông báo thử nghiệm đơn giản.',
@@ -32,5 +32,14 @@ const notifications: TranslationStrings = {
   'notifications.test.adminText': '{actor} đã gửi thông báo kiểm tra tới tất cả quản trị viên.',
   'notifications.test.tripTitle': '{actor} đã đăng trong chuyến đi của bạn',
   'notifications.test.tripText': 'Thông báo kiểm tra chuyến đi "{trip}".',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

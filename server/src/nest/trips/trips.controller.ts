@@ -83,7 +83,7 @@ export class TripsController {
     } catch (err: unknown) {
       if (err instanceof HttpException) throw err;
       console.error('Unsplash cover image error:', err);
-      throw new HttpException({ error: 'Error searching for cover images' }, 500);
+      throw new HttpException({ error: 'trips.coverImageSearchError' }, 500);
     }
   }
 
@@ -91,18 +91,18 @@ export class TripsController {
   @HttpCode(201)
   create(@CurrentUser() user: User, @Body() body: Record<string, unknown>, @Req() req: Request) {
     if (!this.trips.can('trip_create', user.role, null, user.id, false)) {
-      throw new HttpException({ error: 'No permission to create trips' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionCreate' }, 403);
     }
     const { title, description, currency, reminder_days, day_count } = body as Record<string, never>;
     if (!title) {
-      throw new HttpException({ error: 'Title is required' }, 400);
+      throw new HttpException({ error: 'common.titleRequired' }, 400);
     }
     let start_date: string | null = (body.start_date as string) || null;
     let end_date: string | null = (body.end_date as string) || null;
     if (start_date && !end_date) end_date = toDateStr(addDays(new Date(start_date), 6));
     else if (!start_date && end_date) start_date = toDateStr(addDays(new Date(end_date), -6));
     if (start_date && end_date && new Date(end_date) < new Date(start_date)) {
-      throw new HttpException({ error: 'End date must be after start date' }, 400);
+      throw new HttpException({ error: 'common.endDateAfterStart' }, 400);
     }
     const parsedDayCount = day_count ? Math.min(Math.max(Number(day_count) || 7, 1), 365) : undefined;
     const { trip, tripId, reminderDays } = this.trips.create(user.id, { title, description, start_date, end_date, currency, reminder_days, day_count: parsedDayCount });
@@ -115,7 +115,7 @@ export class TripsController {
   get(@CurrentUser() user: User, @Param('id') id: string) {
     const trip = this.trips.get(id, user.id);
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return { trip };
   }
@@ -124,19 +124,19 @@ export class TripsController {
   async update(@CurrentUser() user: User, @Param('id') id: string, @Body() body: Record<string, unknown>, @Req() req: Request, @Headers('x-socket-id') socketId?: string) {
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     const ownerId = access.user_id;
     const isMember = ownerId !== user.id;
     if (body.is_archived !== undefined && !this.trips.can('trip_archive', user.role, ownerId, user.id, isMember)) {
-      throw new HttpException({ error: 'No permission to archive/unarchive this trip' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionArchive' }, 403);
     }
     if (body.cover_image !== undefined && !this.trips.can('trip_cover_upload', user.role, ownerId, user.id, isMember)) {
-      throw new HttpException({ error: 'No permission to change cover image' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionChangeCover' }, 403);
     }
     const editFields = ['title', 'description', 'start_date', 'end_date', 'currency', 'reminder_days', 'day_count'];
     if (editFields.some((f) => body[f] !== undefined) && !this.trips.can('trip_edit', user.role, ownerId, user.id, isMember)) {
-      throw new HttpException({ error: 'No permission to edit this trip' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionEdit' }, 403);
     }
     // A chosen Unsplash cover arrives as an images.unsplash.com hot-link; download
     // it into uploads/covers so the cover survives offline + CDN link-rot (#1277).
@@ -146,7 +146,7 @@ export class TripsController {
         body.cover_image = `/uploads/covers/${filename}`;
       } catch (e) {
         console.error('Unsplash cover download failed:', e);
-        throw new HttpException({ error: 'Could not save the selected cover image' }, 502);
+        throw new HttpException({ error: 'trips.coverImageSaveError' }, 502);
       }
     }
     const oldCover = body.cover_image !== undefined
@@ -178,21 +178,21 @@ export class TripsController {
   @UseInterceptors(FileInterceptor('cover', COVER_UPLOAD))
   cover(@CurrentUser() user: User, @Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined) {
     if (process.env.DEMO_MODE?.toLowerCase() === 'true' && isDemoEmail(user.email)) {
-      throw new HttpException({ error: 'Uploads are disabled in demo mode. Self-host TREK for full functionality.' }, 403);
+      throw new HttpException({ error: 'common.demoUploadsDisabled' }, 403);
     }
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access?.user_id) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     if (!this.trips.can('trip_cover_upload', user.role, access.user_id, user.id, access.user_id !== user.id)) {
-      throw new HttpException({ error: 'No permission to change the cover image' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionChangeCover' }, 403);
     }
     const trip = this.trips.getRaw(id) as { cover_image: string | null } | undefined;
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     if (!file) {
-      throw new HttpException({ error: 'No image uploaded' }, 400);
+      throw new HttpException({ error: 'common.noImageUploaded' }, 400);
     }
     this.trips.deleteOldCover(trip.cover_image);
     const coverUrl = `/uploads/covers/${file.filename}`;
@@ -204,17 +204,17 @@ export class TripsController {
   @HttpCode(201)
   copy(@CurrentUser() user: User, @Param('id') id: string, @Body('title') title: string | undefined, @Req() req: Request) {
     if (!this.trips.can('trip_create', user.role, null, user.id, false)) {
-      throw new HttpException({ error: 'No permission to create trips' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionCreate' }, 403);
     }
     if (!this.trips.canAccessTrip(id, user.id)) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     try {
       const newTripId = this.trips.copy(id, user.id, title);
       writeAudit({ userId: user.id, action: 'trip.copy', ip: getClientIp(req), details: { sourceTripId: Number(id), newTripId, title } });
       return { trip: this.trips.getCopiedTrip(newTripId, user.id) };
     } catch {
-      throw new HttpException({ error: 'Failed to copy trip' }, 500);
+      throw new HttpException({ error: 'trips.copyFailed' }, 500);
     }
   }
 
@@ -222,10 +222,10 @@ export class TripsController {
   remove(@CurrentUser() user: User, @Param('id') id: string, @Req() req: Request, @Headers('x-socket-id') socketId?: string) {
     const owner = this.trips.getOwner(id);
     if (!owner) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     if (!this.trips.can('trip_delete', user.role, owner.user_id, user.id, owner.user_id !== user.id)) {
-      throw new HttpException({ error: 'No permission to delete this trip' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionDelete' }, 403);
     }
     const info = this.trips.remove(id, user.id, user.role);
     writeAudit({ userId: user.id, action: 'trip.delete', ip: getClientIp(req), details: { tripId: info.tripId, trip: info.title, ...(info.ownerEmail ? { owner: info.ownerEmail } : {}) } });
@@ -238,7 +238,7 @@ export class TripsController {
   members(@CurrentUser() user: User, @Param('id') id: string) {
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     const { owner, members } = this.trips.listMembers(id, access.user_id);
     return { owner, members, current_user_id: user.id };
@@ -249,10 +249,10 @@ export class TripsController {
   addMember(@CurrentUser() user: User, @Param('id') id: string, @Body('identifier') identifier: string) {
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     if (!this.trips.can('member_manage', user.role, access.user_id, user.id, access.user_id !== user.id)) {
-      throw new HttpException({ error: 'No permission to manage members' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionManageMembers' }, 403);
     }
     try {
       const result = this.trips.addMember(id, identifier, access.user_id, user.id);
@@ -269,11 +269,11 @@ export class TripsController {
   removeMember(@CurrentUser() user: User, @Param('id') id: string, @Param('userId') userId: string) {
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     const targetId = parseInt(userId);
     if (targetId !== user.id && !this.trips.can('member_manage', user.role, access.user_id, user.id, access.user_id !== user.id)) {
-      throw new HttpException({ error: 'No permission to remove members' }, 403);
+      throw new HttpException({ error: 'trips.noPermissionRemoveMembers' }, 403);
     }
     this.trips.removeMember(id, targetId);
     return { success: true };
@@ -289,15 +289,15 @@ export class TripsController {
   ) {
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     // Owner-only: handing over a trip is reserved for its actual owner, not just
     // anyone who can manage members.
     if (access.user_id !== user.id) {
-      throw new HttpException({ error: 'Only the owner can transfer ownership' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerTransfer' }, 403);
     }
     if (typeof newOwnerId !== 'number') {
-      throw new HttpException({ error: 'newOwnerId is required' }, 400);
+      throw new HttpException({ error: 'trips.newOwnerIdRequired' }, 400);
     }
     try {
       const result = this.trips.transferOwnership(id, newOwnerId, user.id);
@@ -318,10 +318,10 @@ export class TripsController {
   private requireOwner(id: string, user: User): void {
     const access = this.trips.canAccessTrip(id, user.id);
     if (!access) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     if (access.user_id !== user.id) {
-      throw new HttpException({ error: 'Only the owner can manage guests' }, 403);
+      throw new HttpException({ error: 'trips.onlyOwnerManageGuests' }, 403);
     }
   }
 
@@ -330,7 +330,7 @@ export class TripsController {
   createGuest(@CurrentUser() user: User, @Param('id') id: string, @Body('name') name: unknown) {
     this.requireOwner(id, user);
     if (typeof name !== 'string' || !name.trim()) {
-      throw new HttpException({ error: 'Guest name is required' }, 400);
+      throw new HttpException({ error: 'trips.guestNameRequired' }, 400);
     }
     try {
       // No notifyInvite: a guest has no inbox.
@@ -345,11 +345,11 @@ export class TripsController {
   renameGuest(@CurrentUser() user: User, @Param('id') id: string, @Param('userId') userId: string, @Body('name') name: unknown) {
     this.requireOwner(id, user);
     if (typeof name !== 'string' || !name.trim()) {
-      throw new HttpException({ error: 'Guest name is required' }, 400);
+      throw new HttpException({ error: 'trips.guestNameRequired' }, 400);
     }
     try {
       if (!this.trips.renameGuest(id, parseInt(userId), name)) {
-        throw new HttpException({ error: 'Guest not found' }, 404);
+        throw new HttpException({ error: 'trips.guestNotFound' }, 404);
       }
       return { success: true };
     } catch (e: unknown) {
@@ -363,7 +363,7 @@ export class TripsController {
   deleteGuest(@CurrentUser() user: User, @Param('id') id: string, @Param('userId') userId: string) {
     this.requireOwner(id, user);
     if (!this.trips.deleteGuest(id, parseInt(userId))) {
-      throw new HttpException({ error: 'Guest not found' }, 404);
+      throw new HttpException({ error: 'trips.guestNotFound' }, 404);
     }
     return { success: true };
   }
@@ -372,7 +372,7 @@ export class TripsController {
   bundle(@CurrentUser() user: User, @Param('id') id: string) {
     const trip = this.trips.get(id, user.id) as { user_id: number } | undefined;
     if (!trip) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     return this.trips.bundle(id, trip);
   }
@@ -380,7 +380,7 @@ export class TripsController {
   @Get(':id/export.ics')
   exportIcs(@CurrentUser() user: User, @Param('id') id: string, @Res() res: Response) {
     if (!this.trips.canAccessTrip(id, user.id)) {
-      throw new HttpException({ error: 'Trip not found' }, 404);
+      throw new HttpException({ error: 'common.tripNotFound' }, 404);
     }
     try {
       const { ics, filename } = this.trips.exportICS(id);

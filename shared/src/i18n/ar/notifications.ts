@@ -16,7 +16,7 @@ const notifications: TranslationStrings = {
   'notifications.synologySessionCleared.title': 'تم قطع اتصال Synology Photos',
   'notifications.synologySessionCleared.text': 'تغير خادمك أو حسابك — انتقل إلى الإعدادات لاختبار اتصالك مرة أخرى.',
   'notifications.versionAvailable.title': 'تحديث متاح',
-  'notifications.versionAvailable.text': 'TREK {version} متاح الآن.',
+  'notifications.versionAvailable.text': 'travelfyp {version} متاح الآن.',
   'notifications.versionAvailable.button': 'عرض التفاصيل',
   'notifications.test.title': 'إشعار تجريبي من {actor}',
   'notifications.test.text': 'هذا إشعار تجريبي بسيط.',
@@ -31,5 +31,14 @@ const notifications: TranslationStrings = {
   'notifications.test.adminText': 'أرسل {actor} إشعاراً تجريبياً لجميع المسؤولين.',
   'notifications.test.tripTitle': 'نشر {actor} في رحلتك',
   'notifications.test.tripText': 'إشعار تجريبي للرحلة "{trip}".',
+  'notifications.notFound': 'Notification not found',
+  'notifications.notBoolean': 'Not a boolean notification',
+  'notifications.noWebhookConfigured': 'No webhook URL configured',
+  'notifications.noNtfyTopicConfigured': 'No ntfy topic configured',
+  'notifications.smtpNotConfigured': 'SMTP not configured',
+  'notifications.webhookSendFailed': 'Failed to send webhook',
+  'notifications.ntfySendFailed': 'Failed to send ntfy notification',
+  'notifications.ntfyUrlMissingTopic': 'Could not resolve ntfy URL — missing topic',
+  'notifications.responseMustBePositiveOrNegative': 'response must be "positive" or "negative"',
 };
 export default notifications;

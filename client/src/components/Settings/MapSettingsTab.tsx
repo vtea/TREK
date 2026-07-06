@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Map, Save, Layers, Box, ChevronDown, Check, Globe2 } from 'lucide-react'
+import { Map, Save, Layers, Box, ChevronDown, Check, Globe2, Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useToast } from '../shared/Toast'
 import CustomSelect from '../shared/CustomSelect'
@@ -124,10 +125,11 @@ function StyleDropdown({ value, provider, onChange }: { value: string; provider:
   )
 }
 
-type Provider = 'leaflet' | GlMapProvider
+type Provider = 'leaflet' | GlMapProvider | 'amap'
 
 function normalizeProvider(value: unknown): Provider {
-  return value === 'mapbox-gl' || value === 'maplibre-gl' ? value : 'leaflet'
+  if (value === 'mapbox-gl' || value === 'maplibre-gl' || value === 'amap') return value
+  return 'leaflet'
 }
 
 function styleForProvider(provider: Provider, style?: string | null): string {
@@ -157,6 +159,10 @@ export default function MapSettingsTab(): React.ReactElement {
   const [defaultLat, setDefaultLat] = useState<number | string>(settings.default_lat || 48.8566)
   const [defaultLng, setDefaultLng] = useState<number | string>(settings.default_lng || 2.3522)
   const [defaultZoom, setDefaultZoom] = useState<number | string>(settings.default_zoom || 10)
+  const [geoProvider, setGeoProvider] = useState<string>(settings.geo_provider || 'auto')
+  const [amapWebKey, setAmapWebKey] = useState<string>(settings.amap_web_key || '')
+  const [amapSecurityCode, setAmapSecurityCode] = useState<string>(settings.amap_security_code || '')
+  const [showAmapKeys, setShowAmapKeys] = useState(false)
 
   useEffect(() => {
     const nextProvider = normalizeProvider(settings.map_provider)
@@ -169,6 +175,9 @@ export default function MapSettingsTab(): React.ReactElement {
     setDefaultLat(settings.default_lat || 48.8566)
     setDefaultLng(settings.default_lng || 2.3522)
     setDefaultZoom(settings.default_zoom || 10)
+    setGeoProvider(settings.geo_provider || 'auto')
+    setAmapWebKey(settings.amap_web_key || '')
+    setAmapSecurityCode(settings.amap_security_code || '')
   }, [settings])
 
   const handleMapClick = useCallback((mapInfo) => {
@@ -204,6 +213,9 @@ export default function MapSettingsTab(): React.ReactElement {
       const stylePatch = provider === 'maplibre-gl' ? { maplibre_style: glStyle } : { mapbox_style: glStyle }
       await updateSettings({
         map_provider: provider,
+        geo_provider: geoProvider,
+        amap_web_key: amapWebKey,
+        amap_security_code: amapSecurityCode,
         map_tile_url: mapTileUrl,
         mapbox_access_token: mapboxToken,
         ...stylePatch,
@@ -215,7 +227,7 @@ export default function MapSettingsTab(): React.ReactElement {
       })
       toast.success(t('settings.toast.mapSaved'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('common.error'))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setSaving(false)
     }
@@ -234,7 +246,7 @@ export default function MapSettingsTab(): React.ReactElement {
       {/* Provider picker — big cards so the choice is obvious */}
       <div>
         <label className="block text-sm font-medium text-slate-700 mb-2">{t('settings.mapProvider')}</label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <button
             type="button"
             onClick={() => changeProvider('leaflet')}
@@ -290,11 +302,80 @@ export default function MapSettingsTab(): React.ReactElement {
               <div className="hidden sm:block text-xs text-slate-500 mt-0.5">{t('settings.mapMapLibreSubtitle')}</div>
             </div>
           </button>
+          <button
+            type="button"
+            onClick={() => changeProvider('amap')}
+            className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-colors ${
+              provider === 'amap'
+                ? 'border-slate-900 bg-slate-50 dark:bg-slate-800 dark:border-slate-200'
+                : 'border-slate-200 hover:border-slate-400 dark:border-slate-700'
+            }`}
+          >
+            <Map size={18} className="mt-0.5 flex-shrink-0 text-slate-700 dark:text-slate-300" />
+            <div>
+              <div className="text-sm font-medium text-slate-900 dark:text-white">{t('settings.mapAmap')}</div>
+              <div className="hidden sm:block text-xs text-slate-500 mt-0.5">{t('settings.mapAmapSubtitle')}</div>
+            </div>
+          </button>
         </div>
         <p className="text-xs text-slate-400 mt-2">
           {t('settings.mapProviderHint')}
         </p>
       </div>
+
+      {/* Geo provider — search / geocoding backend */}
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.geoProvider')}</label>
+        <CustomSelect
+          value={geoProvider}
+          onChange={(v: string) => setGeoProvider(v)}
+          options={[
+            { value: 'auto', label: t('settings.geoProviderAuto') },
+            { value: 'google', label: 'Google Places' },
+            { value: 'osm', label: 'OpenStreetMap' },
+            { value: 'amap', label: t('settings.mapAmap') },
+          ]}
+          size="sm"
+        />
+        <p className="text-xs text-slate-400 mt-1">{t('settings.geoProviderHint')}</p>
+      </div>
+
+      {/* Amap JS API keys (for map rendering) */}
+      {(provider === 'amap' || geoProvider === 'amap') && (
+        <div className="space-y-3">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.amapWebKey')}</label>
+            <div className="relative">
+              <input
+                type={showAmapKeys ? 'text' : 'password'}
+                value={amapWebKey}
+                onChange={e => setAmapWebKey(e.target.value)}
+                placeholder={settings.amap_web_key ? t('settings.configured') : t('settings.keyPlaceholder')}
+                className="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
+              />
+              <button
+                type="button"
+                onClick={() => setShowAmapKeys(v => !v)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+              >
+                {showAmapKeys ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">{t('settings.amapWebKeyHint')}</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.amapSecurityCode')}</label>
+            <input
+              type={showAmapKeys ? 'text' : 'password'}
+              value={amapSecurityCode}
+              onChange={e => setAmapSecurityCode(e.target.value)}
+              placeholder={settings.amap_security_code ? t('settings.configured') : t('settings.keyPlaceholder')}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
+            />
+            <p className="text-xs text-slate-400 mt-1">{t('settings.amapSecurityCodeHint')}</p>
+          </div>
+        </div>
+      )}
 
       {/* Leaflet settings */}
       {provider === 'leaflet' && (
@@ -320,7 +401,7 @@ export default function MapSettingsTab(): React.ReactElement {
       )}
 
       {/* GL settings */}
-      {provider !== 'leaflet' && (
+      {provider !== 'leaflet' && provider !== 'amap' && (
         <div className="space-y-3">
           {provider === 'mapbox-gl' && (
           <div>

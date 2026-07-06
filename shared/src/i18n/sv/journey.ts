@@ -210,7 +210,7 @@ const journey: TranslationStrings = {
   'journey.public.sharedVia': 'Dela via',
   'journey.public.madeWith': 'Gjord med',
   'journey.pdf.journeyBook': 'Journey bok',
-  'journey.pdf.madeWith': 'Gjord med TREK',
+  'journey.pdf.madeWith': 'Gjord med travelfyp',
   'journey.pdf.day': 'Dag',
   'journey.pdf.theEnd': 'Slut',
   'journey.pdf.saveAsPdf': 'Spara som PDF',
@@ -227,5 +227,11 @@ const journey: TranslationStrings = {
   'journey.picker.noAlbums': 'Inga album hittades',
   'journey.picker.selectDate': 'Välj datum',
   'journey.picker.search': 'Sök',
+  'journey.entryNotFound': 'Entry not found',
+  'journey.photoNotFound': 'Photo not found',
+  'journey.photoNotFoundOrNotAllowed': 'Photo not found or not allowed',
+  'journey.photoIdRequired': 'journey_photo_id required',
+  'journey.entryDateRequired': 'entry_date is required',
+  'journey.addonNotEnabled': 'Journey addon is not enabled',
 };
 export default journey;

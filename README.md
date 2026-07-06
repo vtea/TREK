@@ -11,10 +11,10 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/subtitle-light.png" />
   <source media="(prefers-color-scheme: light)" srcset="docs/subtitle-dark.png" />
-  <img src="docs/subtitle-dark.png" alt="Your trips. Your plan. Your server." height="28" />
+  <img src="docs/subtitle-dark.png" alt="你的行程。你的计划。你的服务器。" height="28" />
 </picture>
 
-A self-hosted, real-time collaborative travel planner — with maps, budgets, packing lists, a journal, and AI built in.
+自托管、实时协作的旅行规划器 — 内置地图、预算、行李清单、旅行日志与 AI 能力。
 
 <br />
 
@@ -41,127 +41,127 @@ A self-hosted, real-time collaborative travel planner — with maps, budgets, pa
 
 <div align="center">
 
-<img src="https://github.com/mauriceboe/trek-media/releases/download/readme-assets/TREK1.gif" alt="TREK — 60-second tour" width="100%" />
+<img src="https://github.com/mauriceboe/trek-media/releases/download/readme-assets/TREK1.gif" alt="TREK — 60 秒导览" width="100%" />
 
 </div>
 
 <br />
 
 <div align="center">
-  <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" alt="Dashboard" width="49%" /></a>
-  <a href="docs/screenshots/trip-planner.png"><img src="docs/screenshots/trip-planner.png" alt="Trip planner · day plan & route" width="49%" /></a>
-  <a href="docs/screenshots/journey.png"><img src="docs/screenshots/journey.png" alt="Journey journal" width="49%" /></a>
-  <a href="docs/screenshots/budget.png"><img src="docs/screenshots/budget.png" alt="Costs · expense splitting" width="49%" /></a>
-  <a href="docs/screenshots/atlas.png"><img src="docs/screenshots/atlas.png" alt="Atlas · visited countries" width="49%" /></a>
-  <a href="docs/screenshots/vacay.png"><img src="docs/screenshots/vacay.png" alt="Vacay planner" width="49%" /></a>
-  <a href="docs/screenshots/collections.png"><img src="docs/screenshots/collections.png" alt="Collections · saved place lists" width="49%" /></a>
-  <a href="docs/screenshots/admin.png"><img src="docs/screenshots/admin.png" alt="Admin panel" width="49%" /></a>
+  <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" alt="仪表盘" width="49%" /></a>
+  <a href="docs/screenshots/trip-planner.png"><img src="docs/screenshots/trip-planner.png" alt="行程规划 · 日程与路线" width="49%" /></a>
+  <a href="docs/screenshots/journey.png"><img src="docs/screenshots/journey.png" alt="旅行日志" width="49%" /></a>
+  <a href="docs/screenshots/budget.png"><img src="docs/screenshots/budget.png" alt="费用 · 分摊结算" width="49%" /></a>
+  <a href="docs/screenshots/atlas.png"><img src="docs/screenshots/atlas.png" alt="地图集 · 到访国家" width="49%" /></a>
+  <a href="docs/screenshots/vacay.png"><img src="docs/screenshots/vacay.png" alt="假期规划" width="49%" /></a>
+  <a href="docs/screenshots/collections.png"><img src="docs/screenshots/collections.png" alt="收藏 · 地点列表" width="49%" /></a>
+  <a href="docs/screenshots/admin.png"><img src="docs/screenshots/admin.png" alt="管理面板" width="49%" /></a>
 </div>
 
 ---
 
-## What you get
+## 功能概览
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/tiles/grid-mobile.svg" />
-  <img src="docs/tiles/grid-desktop.svg" alt="TREK feature tiles" width="100%" />
+  <img src="docs/tiles/grid-desktop.svg" alt="TREK 功能一览" width="100%" />
 </picture>
 
 <details>
-<summary><b>See all features</b></summary>
+<summary><b>查看全部功能</b></summary>
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-#### 🧭 Trip planning
+#### 🧭 行程规划
 
-- **Drag & drop planner** — organise places into day plans with reordering and cross-day moves
-- **Interactive map** — Leaflet or Mapbox GL with 3D buildings, terrain, photo markers, clustering, route visualization
-- **Place search** — Google Places (photos, ratings, hours) or OpenStreetMap (free, no API key)
-- **Place import** — shared Google Maps / Naver Maps lists, plus GPX and KML/KMZ/GeoJSON map files
-- **Day notes** — timestamped, icon-tagged notes with drag-and-drop reordering
-- **Route optimisation** — auto-sort places and export to Google Maps
-- **Weather forecasts** — 16-day via Open-Meteo (no key) + historical climate fallback
-- **Category filter** — show only matching pins on the map
-
-</td>
-<td width="50%" valign="top">
-
-#### 🧳 Travel management
-
-- **Reservations** — flights, accommodations, restaurants with status, confirmation numbers, files; import from booking confirmation emails and PDFs ([KDE Itinerary](https://invent.kde.org/pim/kitinerary))
-- **Costs** — track and split trip expenses (Splitwise-style): per-person / per-day breakdowns, settle-up, multi-currency
-- **Packing lists** — categories, templates, user assignment, progress tracking
-- **Bag tracking** — optional weight tracking with iOS-style distribution
-- **Document manager** — attach docs, tickets, PDFs to trips / places / reservations (≤ 50 MB each)
-- **PDF export** — full trip plan as PDF with cover page, images, notes
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-#### 👥 Collaboration
-
-- **Real-time sync** — WebSocket. Changes appear instantly across all connected users
-- **Multi-user trips** — invite members with role-based access
-- **Invite links** — one-time or reusable links with expiry
-- **SSO (OIDC)** — Google, Apple, Authentik, Keycloak, or any OIDC provider
-- **2FA** — TOTP + backup codes
-- **Passkeys** — passwordless WebAuthn login (fingerprint / face / PIN / security key), admin-toggleable
-- **Collab suite** — group chat, shared notes, polls, day check-ins
+- **拖拽式规划器** — 将地点组织到日程中，支持排序与跨日移动
+- **交互式地图** — Leaflet 或 Mapbox GL，含 3D 建筑、地形、照片标记、聚合与路线可视化
+- **地点搜索** — Google Places（照片、评分、营业时间）或 OpenStreetMap（免费，无需 API Key）
+- **地点导入** — 共享的 Google Maps / Naver Maps 列表，以及 GPX、KML/KMZ/GeoJSON 地图文件
+- **日程笔记** — 带时间戳与图标标签的笔记，支持拖拽排序
+- **路线优化** — 自动排序地点并导出到 Google Maps
+- **天气预报** — 通过 Open-Meteo 提供 16 天预报（无需 Key）+ 历史气候备选
+- **分类筛选** — 地图上仅显示匹配类别的标记
 
 </td>
 <td width="50%" valign="top">
 
-#### 📱 Mobile & PWA
+#### 🧳 旅行管理
 
-- **Installable** — iOS and Android, straight from the browser, no App Store needed
-- **Offline support** — Service Worker caches tiles, API, uploads via Workbox
-- **Native feel** — fullscreen standalone, themed status bar, splash screen
-- **Touch optimised** — mobile-specific layouts with safe-area handling
+- **预订** — 航班、住宿、餐厅，含状态、确认号与附件；可从预订确认邮件和 PDF 导入（[KDE Itinerary](https://invent.kde.org/pim/kitinerary)）
+- **费用** — 跟踪并分摊行程开支（Splitwise 风格）：按人/按日明细、结算、多币种
+- **行李清单** — 分类、模板、成员分配、进度跟踪
+- **行李重量** — 可选重量跟踪，iOS 风格分布图
+- **文档管理** — 为行程 / 地点 / 预订附加文档、票据、PDF（每项 ≤ 50 MB）
+- **PDF 导出** — 完整行程计划 PDF，含封面、图片与笔记
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-#### 🧩 Addons (admin-toggleable)
+#### 👥 协作
 
-- **Lists** — packing lists + to-dos with templates, member assignments, optional bag tracking
-- **Costs** — expense tracker with splits and settle-up (who owes whom), multi-currency
-- **Documents** — file attachments on trips, places, and reservations
-- **Collab** — chat, notes, polls, day-by-day attendance
-- **Vacay** — personal vacation planner with calendar, 100+ country holidays, carry-over tracking
-- **Atlas** — world map of visited countries, bucket list, travel stats, streak tracking, liquid-glass UI
-- **Journey** — magazine-style travel journal with entries, photos (Immich/Synology), maps, moods
-- **AirTrail** — connect a self-hosted AirTrail instance to import and sync flights into reservations
-- **MCP** — expose TREK to AI assistants via OAuth 2.1
+- **实时同步** — WebSocket，所有在线用户的变更即时可见
+- **多人行程** — 邀请成员，基于角色的访问控制
+- **邀请链接** — 一次性或可复用链接，支持过期时间
+- **SSO (OIDC)** — Google、Apple、Authentik、Keycloak 或任意 OIDC 提供商
+- **双因素认证** — TOTP + 备用码
+- **通行密钥** — 无密码 WebAuthn 登录（指纹 / 面容 / PIN / 安全密钥），管理员可开关
+- **协作套件** — 群聊、共享笔记、投票、每日签到
+
+</td>
+<td width="50%" valign="top">
+
+#### 📱 移动端与 PWA
+
+- **可安装** — iOS 与 Android 浏览器直接安装，无需应用商店
+- **离线支持** — Service Worker 通过 Workbox 缓存瓦片、API 与上传内容
+- **原生体验** — 全屏独立运行、主题状态栏、启动画面
+- **触控优化** — 移动端布局，适配安全区域
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+#### 🧩 插件（管理员可开关）
+
+- **Lists** — 行李清单 + 待办，含模板、成员分配、可选行李重量跟踪
+- **Costs** — 费用跟踪与分摊结算（谁欠谁），多币种
+- **Documents** — 行程、地点与预订的文件附件
+- **Collab** — 聊天、笔记、投票、逐日出席
+- **Vacay** — 个人假期规划，含日历、100+ 国节假日、结转跟踪
+- **Atlas** — 到访国家世界地图、愿望清单、旅行统计、连续记录、液态玻璃 UI
+- **Journey** — 杂志风格旅行日志，含条目、照片（Immich/Synology）、地图、心情
+- **AirTrail** — 连接自托管 AirTrail 实例，导入并同步航班到预订
+- **MCP** — 通过 OAuth 2.1 将 TREK 暴露给 AI 助手
 
 </td>
 <td width="50%" valign="top">
 
 #### 🤖 AI / MCP
 
-- **Built-in MCP server** — OAuth 2.1 authenticated. 150+ tools, 30 resources
-- **Granular scopes** — 27 OAuth scopes across 13 permission groups
-- **Full automation** — AI can create trips, plan days, build packing lists, manage budgets, mark countries visited
-- **Pre-built prompts** — `trip-summary`, `packing-list`, `budget-overview`
-- **Addon-aware** — exposes Atlas, Collab, Vacay when those addons are on
+- **内置 MCP 服务器** — OAuth 2.1 认证，150+ 工具、30 个资源
+- **细粒度权限** — 13 个权限组、27 个 OAuth 作用域
+- **全自动化** — AI 可创建行程、规划日程、生成行李清单、管理预算、标记到访国家
+- **预置提示** — `trip-summary`、`packing-list`、`budget-overview`
+- **插件感知** — 启用对应插件时暴露 Atlas、Collab、Vacay
 
 </td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
 
-#### ⚙️ Admin & customisation
+#### ⚙️ 管理与自定义
 
-- **Dashboard views** — card grid or compact list · **Dark mode** — full theme with matching status bar
-- **20 languages** — EN, DE, ES, FR, IT, NL, HU, RU, ZH, ZH-TW, PL, CS, AR (RTL), BR, ID, TR, JA, KO, UK, GR
-- **Admin panel** — users, invites, packing templates, categories, addons, API keys, backups, GitHub history
-- **Notifications** — per-user preferences across email (SMTP), webhook, ntfy, and an in-app notification center
-- **Auto-backups** — scheduled with configurable retention · **Units** — °C/°F, 12h/24h, map tile sources, default coordinates
+- **仪表盘视图** — 卡片网格或紧凑列表 · **深色模式** — 完整主题与匹配状态栏
+- **20 种语言** — EN、DE、ES、FR、IT、NL、HU、RU、ZH、ZH-TW、PL、CS、AR（RTL）、BR、ID、TR、JA、KO、UK、GR
+- **管理面板** — 用户、邀请、行李模板、分类、插件、API Key、备份、GitHub 发布历史
+- **通知** — 按用户偏好配置邮件（SMTP）、Webhook、ntfy 与应用内通知中心
+- **自动备份** — 可配置计划与保留策略 · **单位** — °C/°F、12h/24h、地图瓦片源、默认坐标
 
 </td>
 </tr>
@@ -171,7 +171,7 @@ A self-hosted, real-time collaborative travel planner — with maps, budgets, pa
 
 <br />
 
-## Get started in 30 seconds
+## 30 秒快速开始
 
 ```bash
 ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d -p 3000:3000 \
@@ -179,17 +179,17 @@ ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d -p 3000:3000 \
   -v ./data:/app/data -v ./uploads:/app/uploads mauriceboe/trek
 ```
 
-Open `http://localhost:3000`. On first boot TREK seeds an admin account — if you set `ADMIN_EMAIL`/`ADMIN_PASSWORD` those are used, otherwise the credentials are printed to the container log (`docker logs trek`).
+打开 `http://localhost:3000`。首次启动时 TREK 会创建管理员账户 — 若设置了 `ADMIN_EMAIL`/`ADMIN_PASSWORD` 则使用该凭据，否则密码会打印到容器日志（`docker logs trek`）。
 
 <div align="center">
 
-&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#docker-compose-production">Docker Compose</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#helm-kubernetes">Helm / Kubernetes</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#install-as-app-pwa">Install as PWA</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#reverse-proxy">Reverse Proxy</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#docker-compose-production">Docker Compose</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#helm-kubernetes">Helm / Kubernetes</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#install-as-app-pwa">安装为 PWA</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#reverse-proxy">反向代理</a>&nbsp;&nbsp;·&nbsp;&nbsp;
 
 </div>
 
 <br />
 
-## Tech stack
+## 技术栈
 
 <div align="center">
 
@@ -205,14 +205,14 @@ Open `http://localhost:3000`. On first boot TREK seeds an admin account — if y
 
 </div>
 
-Real-time sync via WebSocket (`ws`). Backend on NestJS 11. State with Zustand. Auth via JWT + OAuth 2.1 + OIDC + Passkeys (WebAuthn) + TOTP MFA. Weather via Open-Meteo (no key required). Maps with Leaflet and Mapbox GL.
+通过 WebSocket（`ws`）实现实时同步。后端 NestJS 11，状态管理 Zustand。认证支持 JWT + OAuth 2.1 + OIDC + 通行密钥（WebAuthn）+ TOTP MFA。天气数据来自 Open-Meteo（无需 Key）。地图使用 Leaflet 与 Mapbox GL。
 
 <br />
 
-<h2 id="docker-compose-production">Docker Compose (production)</h2>
+<h2 id="docker-compose-production">Docker Compose（生产环境）</h2>
 
 <details>
-<summary>Full compose example with secure defaults</summary>
+<summary>完整 Compose 示例（含安全默认配置）</summary>
 
 ```yaml
 services:
@@ -235,12 +235,12 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}   # generate with: openssl rand -hex 32
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}   # 生成方式：openssl rand -hex 32
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
-      - APP_URL=${APP_URL:-}                 # required for OIDC + email links
-      # - FORCE_HTTPS=true                   # behind a TLS-terminating proxy
+      - APP_URL=${APP_URL:-}                 # OIDC 与邮件链接所需
+      # - FORCE_HTTPS=true                   # 置于 TLS 终止型反向代理之后时使用
       # - TRUST_PROXY=1
       # - OIDC_ISSUER=https://auth.example.com
       # - OIDC_CLIENT_ID=trek
@@ -260,19 +260,19 @@ services:
       start_period: 15s
 ```
 
-Then:
+然后执行：
 
 ```bash
 docker compose up -d
 ```
 
-**HTTPS notes:** `FORCE_HTTPS=true` is optional — it adds a 301 redirect, HSTS, CSP upgrade-insecure-requests, and forces the `secure` cookie flag. Only use it behind a TLS-terminating reverse proxy. `TRUST_PROXY=1` tells the server how many proxies sit in front so real client IPs and `X-Forwarded-Proto` work.
+**HTTPS 说明：** `FORCE_HTTPS=true` 为可选项 — 会启用 301 重定向、HSTS、CSP `upgrade-insecure-requests`，并强制 `secure` Cookie 标志。仅在 TLS 终止型反向代理之后使用。`TRUST_PROXY=1` 告知服务端前方代理层数，以便正确读取真实客户端 IP 与 `X-Forwarded-Proto`。
 
 </details>
 
 <br />
 
-<h2 id="helm-kubernetes">Helm (Kubernetes)</h2>
+<h2 id="helm-kubernetes">Helm（Kubernetes）</h2>
 
 ```bash
 helm repo add trek https://mauriceboe.github.io/TREK
@@ -280,29 +280,29 @@ helm repo update
 helm install trek trek/trek
 ```
 
-See [`charts/README.md`](https://github.com/mauriceboe/TREK/blob/main/charts/README.md) for values.
+配置项见 [`charts/README.md`](https://github.com/mauriceboe/TREK/blob/main/charts/README.md)。
 
-<h2 id="install-as-app-pwa">Install as App (PWA)</h2>
+<h2 id="install-as-app-pwa">安装为应用（PWA）</h2>
 
-TREK works as a Progressive Web App — no App Store needed.
+TREK 可作为渐进式 Web 应用使用 — 无需应用商店。
 
-1. Open TREK in the browser (HTTPS required)
-2. **iOS**: Share ▸ *Add to Home Screen*
-3. **Android**: Menu ▸ *Install app* (or *Add to Home Screen*)
+1. 在浏览器中打开 TREK（需要 HTTPS）
+2. **iOS**：分享 ▸ *添加到主屏幕*
+3. **Android**：菜单 ▸ *安装应用*（或 *添加到主屏幕*）
 
-TREK then launches fullscreen with its own icon, just like a native app.
+之后 TREK 将以全屏独立应用形式启动，并显示专属图标，体验接近原生应用。
 
 <br />
 
-## Updating
+## 更新
 
-**Docker Compose:**
+**Docker Compose：**
 
 ```bash
 docker compose pull && docker compose up -d
 ```
 
-**Docker run** — reuse the original volume paths:
+**Docker run** — 复用原有卷路径：
 
 ```bash
 docker pull mauriceboe/trek
@@ -310,26 +310,26 @@ docker rm -f trek
 docker run -d --name trek -p 3000:3000 -v ./data:/app/data -v ./uploads:/app/uploads --restart unless-stopped mauriceboe/trek
 ```
 
-> Not sure which paths you used? `docker inspect trek --format '{{json .Mounts}}'` before removing the container.
+> 不确定使用了哪些路径？删除容器前执行 `docker inspect trek --format '{{json .Mounts}}'`。
 
-Your data stays in the mounted `data` and `uploads` volumes — updates never touch it.
+数据保存在挂载的 `data` 与 `uploads` 卷中 — 更新不会触及这些数据。
 
 > [!IMPORTANT]
-> Mount **only** the data and uploads directories — `-v ./data:/app/data -v ./uploads:/app/uploads`. **Never mount a volume at `/app`.** Doing so hides the application code shipped in the image and the container fails to start with `Cannot find module 'tsconfig-paths/register'`. If you previously mounted `/app`, switch to the two mounts above; your data in `data/` and `uploads/` is preserved.
+> **仅**挂载 data 与 uploads 目录 — `-v ./data:/app/data -v ./uploads:/app/uploads`。**切勿**在 `/app` 挂载卷。否则会覆盖镜像内的应用代码，容器启动失败并报 `Cannot find module 'tsconfig-paths/register'`。若此前挂载了 `/app`，请改为上述两个挂载；`data/` 与 `uploads/` 中的数据会保留。
 
-<h3>Rotating the Encryption Key</h3>
+<h3>轮换加密密钥</h3>
 
-If you need to rotate `ENCRYPTION_KEY` (e.g. upgrading from a version that derived encryption from `JWT_SECRET`):
+如需轮换 `ENCRYPTION_KEY`（例如从依赖 `JWT_SECRET` 派生加密的旧版本升级）：
 
 ```bash
 docker exec -it trek node --import tsx scripts/migrate-encryption.ts
 ```
 
-The script creates a timestamped DB backup before making changes and prompts for old + new keys (input is not echoed).
+脚本会在修改前创建带时间戳的数据库备份，并提示输入旧密钥与新密钥（输入不回显）。
 
-<h2 id="reverse-proxy">Reverse Proxy</h2>
+<h2 id="reverse-proxy">反向代理</h2>
 
-For production, put TREK behind a TLS-terminating reverse proxy. TREK uses WebSockets for real-time sync, so the proxy **must** support WebSocket upgrades on `/ws`.
+生产环境建议将 TREK 置于 TLS 终止型反向代理之后。TREK 使用 WebSocket 实现实时同步，因此代理**必须**在 `/ws` 支持 WebSocket 升级。
 
 <details>
 <summary>Nginx</summary>
@@ -348,7 +348,7 @@ server {
     ssl_certificate     /etc/ssl/fullchain.pem;
     ssl_certificate_key /etc/ssl/privkey.pem;
 
-    # 500 MB covers backup-restore uploads (capped at 500 MB server-side).
+    # 500 MB 以覆盖备份恢复上传（服务端上限 500 MB）。
     client_max_body_size 500m;
 
     location / {
@@ -382,78 +382,76 @@ trek.yourdomain.com {
 }
 ```
 
-Caddy handles TLS and WebSockets automatically.
+Caddy 会自动处理 TLS 与 WebSocket。
 
 </details>
 
 <br />
 
-## Environment variables
+## 环境变量
 
 <details>
-<summary><b>Full reference</b></summary>
+<summary><b>完整参考</b></summary>
 
 <br />
 
-| Variable | Description | Default |
+| 变量 | 说明 | 默认值 |
 |----------|-------------|---------|
-| **Core** | | |
-| `PORT` | Server port | `3000` |
-| `NODE_ENV` | Environment (`production` / `development`) | `production` |
-| `ENCRYPTION_KEY` | At-rest encryption key for stored secrets (API keys, MFA, SMTP, OIDC). Recommended: generate with `openssl rand -hex 32`. If unset, falls back to `data/.jwt_secret` (existing installs) or auto-generates a key (fresh installs). | Auto |
-| `TZ` | Timezone for logs, reminders and cron jobs (e.g. `Europe/Berlin`) | `UTC` |
-| `LOG_LEVEL` | `info` = concise user actions, `debug` = verbose details | `info` |
-| `DEFAULT_LANGUAGE` | Default language on the login page for users with no saved preference. Browser/OS language is auto-detected first; this is the fallback. Supported: `de`, `en`, `es`, `fr`, `hu`, `nl`, `br`, `cs`, `pl`, `ru`, `zh`, `zh-TW`, `it`, `ar`, `id`, `tr`, `ja`, `ko`, `uk`, `gr` | `en` |
-| `ALLOWED_ORIGINS` | Comma-separated origins for CORS and email links | same-origin |
-| `FORCE_HTTPS` | Optional. When `true`: 301-redirects HTTP to HTTPS, sends HSTS, adds CSP `upgrade-insecure-requests`, forces the session cookie `secure` flag. Useful behind a TLS-terminating reverse proxy. Requires `TRUST_PROXY`. | `false` |
-| `HSTS_INCLUDE_SUBDOMAINS` | When `true`: adds the `includeSubDomains` directive to the HSTS header, extending HTTPS enforcement to all subdomains. Only effective when HSTS is active (`FORCE_HTTPS=true` or `NODE_ENV=production`). Leave `false` if you run other services on sibling subdomains over plain HTTP. | `false` |
-| `COOKIE_SECURE` | Controls the `secure` flag on the `trek_session` cookie. Auto-derived: on when `NODE_ENV=production` or `FORCE_HTTPS=true`. Escape hatch: set `false` to allow session cookies over plain HTTP. Not recommended in production. | auto |
-| `SESSION_DURATION` | How long a login session stays valid when **"Remember me" is unchecked** (the default): sets the `trek_session` JWT `exp` and issues a browser-session cookie (cleared when the browser closes). Accepts `ms`-style strings: `1h`, `12h`, `7d`, `30d`, `90d`. Invalid values warn at startup and fall back to the default. | `24h` |
-| `SESSION_DURATION_REMEMBER` | Session length when **"Remember me" is ticked** at login: a longer-lived JWT plus a persistent `trek_session` cookie that survives browser restarts. Same format and startup-fallback behaviour as `SESSION_DURATION`. | `30d` |
-| `TRUST_PROXY` | Number of trusted reverse proxies. Tells the server to read client IP from `X-Forwarded-For` and protocol from `X-Forwarded-Proto`. Defaults to `1` in production; off in dev unless set. | `1` |
-| `ALLOW_INTERNAL_NETWORK` | Allow outbound requests to private/RFC-1918 IPs (e.g. Immich on your LAN). Loopback and link-local addresses remain blocked. | `false` |
-| `APP_URL` | Public base URL of this instance (e.g. `https://trek.example.com`). Required when OIDC is enabled; used as base for email notification links. | — |
+| **核心** | | |
+| `PORT` | 服务端口 | `3000` |
+| `NODE_ENV` | 运行环境（`production` / `development`） | `production` |
+| `ENCRYPTION_KEY` | 静态存储密钥的加密 Key（API Key、MFA、SMTP、OIDC 等）。建议用 `openssl rand -hex 32` 生成。未设置时回退到 `data/.jwt_secret`（已有安装）或自动生成（全新安装）。 | 自动 |
+| `TZ` | 日志、提醒与定时任务的时区（如 `Europe/Berlin`） | `UTC` |
+| `LOG_LEVEL` | `info` = 精简用户操作日志，`debug` = 详细日志 | `info` |
+| `DEFAULT_LANGUAGE` | 无保存偏好时登录页的默认语言。优先自动检测浏览器/系统语言；此为回退值。支持：`de`、`en`、`es`、`fr`、`hu`、`nl`、`br`、`cs`、`pl`、`ru`、`zh`、`zh-TW`、`it`、`ar`、`id`、`tr`、`ja`、`ko`、`uk`、`gr` | `en` |
+| `ALLOWED_ORIGINS` | CORS 与邮件链接的逗号分隔来源 | 同源 |
+| `FORCE_HTTPS` | 可选。为 `true` 时：HTTP 301 重定向到 HTTPS、发送 HSTS、添加 CSP `upgrade-insecure-requests`、强制会话 Cookie 的 `secure` 标志。适用于 TLS 终止型反向代理之后。需要 `TRUST_PROXY`。 | `false` |
+| `HSTS_INCLUDE_SUBDOMAINS` | 为 `true` 时：在 HSTS 头中添加 `includeSubDomains`，将 HTTPS 强制扩展到所有子域。仅在 HSTS 生效时有效（`FORCE_HTTPS=true` 或 `NODE_ENV=production`）。若兄弟子域仍使用 HTTP，请保持 `false`。 | `false` |
+| `COOKIE_SECURE` | 控制 `trek_session` Cookie 的 `secure` 标志。自动推导：`NODE_ENV=production` 或 `FORCE_HTTPS=true` 时启用。应急：设为 `false` 允许纯 HTTP 会话 Cookie。生产环境不推荐。 | 自动 |
+| `SESSION_DURATION` | **未勾选「记住我」**（默认）时会话有效期：设置 `trek_session` JWT 的 `exp` 并发放浏览器会话 Cookie（关闭浏览器即清除）。接受 `ms` 风格字符串：`1h`、`12h`、`7d`、`30d`、`90d`。无效值启动时警告并回退默认。 | `24h` |
+| `SESSION_DURATION_REMEMBER` | **勾选「记住我」**时的会话长度：更长 JWT + 持久 `trek_session` Cookie，浏览器重启后仍有效。格式与回退行为同 `SESSION_DURATION`。 | `30d` |
+| `TRUST_PROXY` | 可信反向代理层数。服务端据此从 `X-Forwarded-For` 读取客户端 IP，从 `X-Forwarded-Proto` 读取协议。生产环境默认 `1`；开发环境未设置时为关闭。 | `1` |
+| `ALLOW_INTERNAL_NETWORK` | 允许出站请求访问私有/RFC-1918 IP（如局域网 Immich）。回环与链路本地地址仍被阻止。 | `false` |
+| `APP_URL` | 实例的公开基础 URL（如 `https://trek.example.com`）。启用 OIDC 时必填；亦用作邮件通知链接的基础 URL。 | — |
 | **OIDC / SSO** | | |
-| `OIDC_ISSUER` | OpenID Connect provider URL | — |
-| `OIDC_CLIENT_ID` | OIDC client ID | — |
-| `OIDC_CLIENT_SECRET` | OIDC client secret | — |
-| `OIDC_DISPLAY_NAME` | Label shown on the SSO login button | `SSO` |
-| `OIDC_ONLY` | Force SSO-only mode: disables password login + registration, regardless of Admin > Settings. The first SSO login becomes admin. | `false` |
-| `OIDC_ADMIN_CLAIM` | OIDC claim used to identify admin users | — |
-| `OIDC_ADMIN_VALUE` | Value of the OIDC claim that grants admin role | — |
-| `OIDC_SCOPE` | Space-separated OIDC scopes. **Fully replaces** the default — always include `openid email profile`. | `openid email profile` |
-| `OIDC_DISCOVERY_URL` | Override the auto-constructed OIDC discovery endpoint (e.g. Authentik: `.../application/o/trek/.well-known/openid-configuration`) | — |
-| **Initial setup** | | |
-| `ADMIN_EMAIL` | Email for the first admin on initial boot. Must be set together with `ADMIN_PASSWORD`. If either is omitted a random password is printed to the server log. No effect once a user exists. | `admin@trek.local` |
-| `ADMIN_PASSWORD` | Password for the first admin on initial boot. Pairs with `ADMIN_EMAIL`. | random |
-| **Other** | | |
-| `DEMO_MODE` | Enable demo mode (hourly data resets) | `false` |
-| `UNSPLASH_ACCESS_KEY` | Optional Unsplash Access Key for trip-cover and place-image search. Without one, TREK uses Unsplash's unauthenticated endpoint, which some datacenter/VPS IPs are blocked from. Get a free key at [unsplash.com/developers](https://unsplash.com/developers). Overrides any per-admin key set in Admin > Settings (where it can also be configured instead). | — |
-| `MCP_RATE_LIMIT` | Max MCP API requests per user per minute | `300` |
-| `MCP_MAX_SESSION_PER_USER` | Max concurrent MCP sessions per user | `20` |
+| `OIDC_ISSUER` | OpenID Connect 提供商 URL | — |
+| `OIDC_CLIENT_ID` | OIDC 客户端 ID | — |
+| `OIDC_CLIENT_SECRET` | OIDC 客户端密钥 | — |
+| `OIDC_DISPLAY_NAME` | SSO 登录按钮显示文字 | `SSO` |
+| `OIDC_ONLY` | 强制仅 SSO 模式：禁用密码登录与注册，不受管理面板设置影响。全新实例首次 SSO 登录成为管理员。 | `false` |
+| `OIDC_ADMIN_CLAIM` | 用于识别管理员的 OIDC Claim | — |
+| `OIDC_ADMIN_VALUE` | 授予管理员角色的 Claim 值 | — |
+| `OIDC_SCOPE` | 空格分隔的 OIDC 作用域。**完全替换**默认值 — 务必包含 `openid email profile`。 | `openid email profile` |
+| `OIDC_DISCOVERY_URL` | 覆盖自动构造的 OIDC Discovery 端点（如 Authentik：`.../application/o/trek/.well-known/openid-configuration`） | — |
+| **初始设置** | | |
+| `ADMIN_EMAIL` | 首次启动时第一个管理员的邮箱。须与 `ADMIN_PASSWORD` 同时设置。任一未设置则随机密码写入服务日志。已有用户后无效。 | `admin@trek.local` |
+| `ADMIN_PASSWORD` | 首次启动时第一个管理员的密码。与 `ADMIN_EMAIL` 配对。 | 随机 |
+| **其他** | | |
+| `DEMO_MODE` | 启用演示模式（每小时重置数据） | `false` |
+| `UNSPLASH_ACCESS_KEY` | 可选 Unsplash Access Key，用于行程封面与地点图片搜索。未设置时使用 Unsplash 未认证端点，部分数据中心/VPS IP 可能被屏蔽。免费 Key：[unsplash.com/developers](https://unsplash.com/developers)。会覆盖管理面板中设置的 Key（亦可在管理面板配置）。 | — |
+| `MCP_RATE_LIMIT` | 每用户每分钟 MCP API 请求上限 | `300` |
+| `MCP_MAX_SESSION_PER_USER` | 每用户最大并发 MCP 会话数 | `20` |
 
 </details>
 
 <br />
 
-## Data & Backups
+## 数据与备份
 
-- **Database** — SQLite, stored in `./data/travel.db`
-- **Uploads** — stored in `./uploads/`
-- **Logs** — `./data/logs/trek.log` (auto-rotated)
-- **Backups** — create and restore via Admin Panel
-- **Auto-Backups** — configurable schedule and retention in Admin Panel
+- **数据库** — SQLite，存储于 `./data/travel.db`
+- **上传文件** — 存储于 `./uploads/`
+- **日志** — `./data/logs/trek.log`（自动轮转）
+- **备份** — 通过管理面板创建与恢复
+- **自动备份** — 在管理面板配置计划与保留策略
 
 <br />
 
-## Data sources
+## 数据来源
 
-The Atlas map's country and sub-national (province/county) boundaries come from
-[**geoBoundaries**](https://www.geoboundaries.org/) (Runfola et al., 2020), licensed
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [NOTICE.md](NOTICE.md)
-for full third-party attributions.
+Atlas 地图的国家与下级（省/县）边界来自
+[**geoBoundaries**](https://www.geoboundaries.org/)（Runfola 等，2020），采用
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。完整第三方归属见 [NOTICE.md](NOTICE.md)。
 
-## License
+## 许可证
 
-TREK is [AGPL v3](LICENSE). Self-host freely for personal or internal company use. If you modify and offer TREK as a network service to third parties, your modifications must be open-sourced under the same licence.
-
+TREK 采用 [AGPL v3](LICENSE) 许可。可自由自托管用于个人或公司内部用途。若修改后向第三方提供网络服务，修改部分须以相同许可证开源。

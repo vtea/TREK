@@ -5,7 +5,7 @@ import { useAuthStore } from '../../store/authStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useAddonStore } from '../../store/addonStore'
 import { useTranslation } from '../../i18n'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { useToast } from '../../components/shared/Toast'
 import type { AdminUser, AdminStats, OidcConfig, UpdateInfo } from './adminModel'
 
@@ -49,7 +49,7 @@ export function useAdmin() {
   useEffect(() => { adminApi.getPlacesDetails().then(d => setPlacesDetailsEnabledState(d.enabled)).catch(() => {}) }, [])
 
   // Collab features
-  const [collabFeatures, setCollabFeatures] = useState<{ chat: boolean; notes: boolean; polls: boolean; whatsnext: boolean }>({ chat: true, notes: true, polls: true, whatsnext: true })
+  const [collabFeatures, setCollabFeatures] = useState<{ chat: boolean; notes: boolean; polls: boolean; whatsnext: boolean; ai: boolean }>({ chat: true, notes: true, polls: true, whatsnext: true, ai: true })
   useEffect(() => { adminApi.getCollabFeatures().then(d => setCollabFeatures(d)).catch(() => {}) }, [])
 
   // OIDC config
@@ -96,6 +96,7 @@ export function useAdmin() {
 
   // API Keys
   const [mapsKey, setMapsKey] = useState<string>('')
+  const [amapKey, setAmapKey] = useState<string>('')
   const [weatherKey, setWeatherKey] = useState<string>('')
   const [unsplashKey, setUnsplashKey] = useState<string>('')
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({})
@@ -166,6 +167,7 @@ export function useAdmin() {
     try {
       const data = await authApi.getSettings()
       setMapsKey(data.settings?.maps_api_key || '')
+      setAmapKey(data.settings?.amap_web_service_key || '')
       setWeatherKey(data.settings?.openweather_api_key || '')
       setUnsplashKey(data.settings?.unsplash_api_key || '')
     } catch (err: unknown) {
@@ -179,7 +181,7 @@ export function useAdmin() {
       await authApi.updateAppSettings({ [key]: value })
     } catch (err: unknown) {
       setter(!value)
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }
 
@@ -191,7 +193,7 @@ export function useAdmin() {
       toast.success(t('common.saved'))
     } catch (err: unknown) {
       setRequireMfa(!value)
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     }
   }
 
@@ -206,7 +208,7 @@ export function useAdmin() {
       await loadAppConfig()
       toast.success(t('common.saved'))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setSavingWebauthn(false)
     }
@@ -221,6 +223,7 @@ export function useAdmin() {
     try {
       await updateApiKeys({
         maps_api_key: mapsKey,
+        amap_web_service_key: amapKey,
         openweather_api_key: weatherKey,
         unsplash_api_key: unsplashKey,
       })
@@ -236,7 +239,7 @@ export function useAdmin() {
     setValidating({ maps: true, weather: true })
     try {
       // Save first so validation uses the current values
-      await updateApiKeys({ maps_api_key: mapsKey, openweather_api_key: weatherKey, unsplash_api_key: unsplashKey })
+      await updateApiKeys({ maps_api_key: mapsKey, amap_web_service_key: amapKey, openweather_api_key: weatherKey, unsplash_api_key: unsplashKey })
       const result = await authApi.validateKeys()
       setValidation(result)
     } catch (err: unknown) {
@@ -250,7 +253,7 @@ export function useAdmin() {
     setValidating(prev => ({ ...prev, [keyType]: true }))
     try {
       // Save first so validation uses the current values
-      await updateApiKeys({ maps_api_key: mapsKey, openweather_api_key: weatherKey, unsplash_api_key: unsplashKey })
+      await updateApiKeys({ maps_api_key: mapsKey, amap_web_service_key: amapKey, openweather_api_key: weatherKey, unsplash_api_key: unsplashKey })
       const result = await authApi.validateKeys()
       setValidation(prev => ({ ...prev, [keyType]: result[keyType] }))
     } catch (err: unknown) {
@@ -276,7 +279,7 @@ export function useAdmin() {
       setCreateForm({ username: '', email: '', password: '', role: 'user' })
       toast.success(t('admin.toast.userCreated'))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('admin.toast.createError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'admin.toast.createError'))
     }
   }
 
@@ -294,7 +297,7 @@ export function useAdmin() {
       const link = `${window.location.origin}/register?invite=${data.invite.token}`
       navigator.clipboard.writeText(link).then(() => toast.success(t('admin.invite.copied')))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('admin.invite.createError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'admin.invite.createError'))
     }
   }
 
@@ -337,7 +340,7 @@ export function useAdmin() {
       setEditingUser(null)
       toast.success(t('admin.toast.userUpdated'))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('admin.toast.updateError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'admin.toast.updateError'))
     }
   }
 
@@ -352,7 +355,7 @@ export function useAdmin() {
       setUsers(prev => prev.filter(u => u.id !== user.id))
       toast.success(t('admin.toast.userDeleted'))
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, t('admin.toast.deleteError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'admin.toast.deleteError'))
     }
   }
 
@@ -381,7 +384,7 @@ export function useAdmin() {
     invites, setInvites, inviteTrips, showCreateInvite, setShowCreateInvite, inviteForm, setInviteForm,
     allowedFileTypes, setAllowedFileTypes, savingFileTypes, setSavingFileTypes,
     smtpValues, setSmtpValues, smtpLoaded,
-    mapsKey, setMapsKey, weatherKey, setWeatherKey, unsplashKey, setUnsplashKey,
+    mapsKey, setMapsKey, amapKey, setAmapKey, weatherKey, setWeatherKey, unsplashKey, setUnsplashKey,
     showKeys, setShowKeys, savingKeys, validating, validation,
     updateInfo, setUpdateInfo, showUpdateModal, setShowUpdateModal,
     showRotateJwtModal, setShowRotateJwtModal, rotatingJwt, setRotatingJwt,

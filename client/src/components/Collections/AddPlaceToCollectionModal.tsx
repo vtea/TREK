@@ -10,7 +10,7 @@ import { collectionsApi } from '../../api/collections'
 import { getCategoryIcon } from '../shared/categoryIcons'
 import { useTranslation } from '../../i18n'
 import { useToast } from '../shared/Toast'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 import { normalizeLinkUrl, STATUS_META, STATUS_ORDER } from '../../pages/collections/collectionsModel'
 import type { Category, TranslationFn } from '../../types'
 import type { CollectionLink, CollectionStatus } from '@trek/shared'
@@ -61,7 +61,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
       const res = await mapsApi.search(query, language)
       setResults((res.places as MapsPlace[]) || [])
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('places.mapsSearchError')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'places.mapsSearchError'))
     } finally {
       setSearching(false)
     }
@@ -97,7 +97,7 @@ export default function AddPlaceToCollectionModal({ isOpen, collectionId, collec
       else { toast.success(t('collections.addedToList', { name: collectionName })); onAdded() }
       reset()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
     } finally {
       setSaving(false)
     }

@@ -21,5 +21,7 @@ const categories: TranslationStrings = {
   'categories.toast.saveError': '保存に失敗しました',
   'categories.toast.deleted': 'カテゴリを削除しました',
   'categories.toast.deleteError': '削除に失敗しました',
+  'categories.categoryRequired': 'A category is required',
+  'categories.tagNotFound': 'Tag not found',
 };
 export default categories;

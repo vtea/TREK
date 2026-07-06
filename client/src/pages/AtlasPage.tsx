@@ -8,9 +8,10 @@ import type { TranslationFn } from '../types'
 import { A2_TO_A3, countryCodeToFlag, type AtlasCountry, type AtlasStats, type AtlasData, type CountryDetail } from './atlas/atlasModel'
 import { continentForCountry } from '@trek/shared'
 import { useAtlas } from './atlas/useAtlas'
-import AtlasCountrySearch from './atlas/AtlasCountrySearch'
+import { AtlasMapAuto } from './atlas/AtlasMapAuto'
+import AtlasSearch from './atlas/AtlasSearch'
 import { useToast } from '../components/shared/Toast'
-import { getApiErrorMessage } from '../types'
+import { getTranslatedApiErrorMessage } from '../types'
 
 function MobileStats({ data, stats, countries, resolveName, t, dark }: { data: AtlasData | null; stats: AtlasStats; countries: AtlasCountry[]; resolveName: (code: string) => string; t: TranslationFn; dark: boolean }): React.ReactElement {
   const tp = dark ? '#f1f5f9' : '#0f172a'
@@ -67,14 +68,14 @@ export default function AtlasPage(): React.ReactElement {
   // only wires that state into JSX and its presentational SidebarContent helper.
   const {
     t, language, navigate, resolveName, dark, loading,
-    mapRef, regionTooltipRef, panelRef, glareRef, borderGlareRef,
+    atlasMapRef, atlasMapProps, regionTooltipRef, panelRef, glareRef, borderGlareRef,
     handlePanelMouseMove, handlePanelMouseLeave,
     data, setData, stats, countries, selectedCountry, countryDetail,
-    loadCountryDetail, handleUnmarkCountry, select_country_from_search,
+    loadCountryDetail, handleUnmarkCountry, select_from_search,
     visitedRegions, setVisitedRegions,
-    atlas_country_search, set_atlas_country_search,
-    atlas_country_results, set_atlas_country_results,
-    atlas_country_open, set_atlas_country_open, atlas_country_options,
+    atlas_country_search, handleAtlasSearchChange,
+    atlas_country_results,
+    atlas_country_open, set_atlas_country_open, atlas_search_loading,
     confirmAction, setConfirmAction, executeConfirmAction,
     bucketMonth, setBucketMonth, bucketYear, setBucketYear,
     bucketList, setBucketList, bucketTab, setBucketTab,
@@ -85,6 +86,20 @@ export default function AtlasPage(): React.ReactElement {
     bucketSearching, bucketSearch, setBucketSearch,
   } = useAtlas()
   const toast = useToast()
+  const mapAreaRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const invalidate = () => { atlasMapRef.current?.invalidateSize() }
+    window.addEventListener('resize', invalidate)
+    const ro = typeof ResizeObserver !== 'undefined' && mapAreaRef.current
+      ? new ResizeObserver(invalidate)
+      : null
+    if (ro && mapAreaRef.current) ro.observe(mapAreaRef.current)
+    return () => {
+      window.removeEventListener('resize', invalidate)
+      ro?.disconnect()
+    }
+  }, [atlasMapRef])
   // Solid surfaces when the user disabled transparency (read at render — the
   // attribute is already set by applyAppearance before navigating here).
   const noTransparency = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-no-transparency')
@@ -103,9 +118,9 @@ export default function AtlasPage(): React.ReactElement {
   return (
     <div className="h-screen overflow-hidden bg-surface">
       <Navbar />
-      <div style={{ position: 'fixed', top: 'var(--nav-h)', left: 0, right: 0, bottom: 'env(safe-area-inset-bottom, 0px)' }}>
-        {/* Map */}
-        <div ref={mapRef} style={{ position: 'absolute', inset: 0, zIndex: 1, background: dark ? '#1a1a2e' : '#f0f0f0' }} />
+      <div ref={mapAreaRef} style={{ position: 'fixed', top: 'var(--nav-h)', left: 0, right: 0, bottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        {/* Map — provider follows Settings → Map (Leaflet / GL / Amap) */}
+        <AtlasMapAuto ref={atlasMapRef} {...atlasMapProps} />
 
         {/* Region tooltip (custom, always on top, ref-controlled to avoid re-renders) */}
         <div ref={regionTooltipRef} style={{
@@ -118,17 +133,16 @@ export default function AtlasPage(): React.ReactElement {
           border: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
           fontSize: 'calc(12px * var(--fs-scale-body, 1))', minWidth: 120,
         }} />
-        <AtlasCountrySearch
+        <AtlasSearch
           dark={dark}
           t={t}
           search={atlas_country_search}
-          setSearch={set_atlas_country_search}
+          onSearchChange={handleAtlasSearchChange}
           results={atlas_country_results}
-          setResults={set_atlas_country_results}
           open={atlas_country_open}
           setOpen={set_atlas_country_open}
-          options={atlas_country_options}
-          onSelect={select_country_from_search}
+          loading={atlas_search_loading}
+          onSelect={select_from_search}
         />
 
         {/* Mobile: Bottom bar */}
@@ -202,12 +216,35 @@ export default function AtlasPage(): React.ReactElement {
           onClick={() => setConfirmAction(null)}>
           <div className="bg-surface-card" style={{ borderRadius: 16, padding: 24, maxWidth: 340, width: '100%', boxShadow: '0 16px 48px rgba(0,0,0,0.2)', textAlign: 'center' }}
             onClick={e => e.stopPropagation()}>
-            {confirmAction.code.length === 2 ? (
+            {confirmAction.type === 'choose-city' ? (
+              <div style={{ fontSize: 'calc(36px * var(--fs-scale-title, 1))', marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
+                <MapPin size={36} className="text-content" />
+              </div>
+            ) : confirmAction.code.length === 2 ? (
               <img src={`https://flagcdn.com/w80/${confirmAction.code.toLowerCase()}.png`} alt={confirmAction.code} style={{ width: 48, height: 34, borderRadius: 6, objectFit: 'cover', marginBottom: 12, display: 'inline-block' }} />
             ) : (
               <div style={{ fontSize: 'calc(36px * var(--fs-scale-title, 1))', marginBottom: 12 }}>{countryCodeToFlag(confirmAction.code)}</div>
             )}
             <h3 className="text-content" style={{ margin: '0 0 16px', fontSize: 'calc(16px * var(--fs-scale-subtitle, 1))', fontWeight: 700 }}>{confirmAction.name}</h3>
+            {confirmAction.type === 'choose-city' && confirmAction.address && (
+              <p className="text-content-muted" style={{ margin: '-8px 0 16px', fontSize: 'calc(12px * var(--fs-scale-body, 1))' }}>{confirmAction.address}</p>
+            )}
+
+            {confirmAction.type === 'choose-city' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <button onClick={() => setConfirmAction({ ...confirmAction, type: 'bucket' })}
+                  className="border border-edge"
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 16px', borderRadius: 12, background: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', transition: 'background 0.12s' }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-secondary)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'none'}>
+                  <Star size={18} className="text-[#fbbf24]" style={{ flexShrink: 0 }} />
+                  <div>
+                    <div className="text-content" style={{ fontSize: 'calc(13px * var(--fs-scale-body, 1))', fontWeight: 600 }}>{t('atlas.addToBucket')}</div>
+                    <div className="text-content-muted" style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', marginTop: 1 }}>{t('atlas.addToBucketHint')}</div>
+                  </div>
+                </button>
+              </div>
+            )}
 
             {confirmAction.type === 'choose' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -220,7 +257,7 @@ export default function AtlasPage(): React.ReactElement {
                       return { ...prev, countries: [...prev.countries, { code: confirmAction.code, placeCount: 0, tripCount: 0, firstVisit: null, lastVisit: null }], stats: { ...prev.stats, totalCountries: prev.stats.totalCountries + 1 }, continents: { ...prev.continents, [cont]: (prev.continents?.[cont] || 0) + 1 } }
                     })
                   } catch (err) {
-                    toast.error(getApiErrorMessage(err, t('common.error')))
+                    toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                   }
                   setConfirmAction(null)
                 }}
@@ -269,7 +306,7 @@ export default function AtlasPage(): React.ReactElement {
                       return { ...prev, countries: [...prev.countries, { code: countryCode, placeCount: 0, tripCount: 0, firstVisit: null, lastVisit: null }], stats: { ...prev.stats, totalCountries: prev.stats.totalCountries + 1 }, continents: { ...prev.continents, [cont]: (prev.continents?.[cont] || 0) + 1 } }
                     })
                   } catch (err) {
-                    toast.error(getApiErrorMessage(err, t('common.error')))
+                    toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                   }
                   setConfirmAction(null)
                 }}
@@ -354,7 +391,7 @@ export default function AtlasPage(): React.ReactElement {
                         }
                       })
                     } catch (err) {
-                      toast.error(getApiErrorMessage(err, t('common.error')))
+                      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                     }
                     setConfirmAction(null)
                   }}
@@ -396,7 +433,10 @@ export default function AtlasPage(): React.ReactElement {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button onClick={() => setConfirmAction({ ...confirmAction, type: confirmAction.regionCode ? 'choose-region' : 'choose' })}
+                  <button onClick={() => setConfirmAction({
+                    ...confirmAction,
+                    type: confirmAction.regionCode ? 'choose-region' : confirmAction.lat != null ? 'choose-city' : 'choose',
+                  })}
                     className="border border-edge text-content-muted"
                     style={{ padding: '8px 20px', borderRadius: 10, background: 'none', fontSize: 'calc(13px * var(--fs-scale-body, 1))', cursor: 'pointer', fontFamily: 'inherit' }}>
                     {t('common.back')}
@@ -404,10 +444,17 @@ export default function AtlasPage(): React.ReactElement {
                   <button onClick={async () => {
                     const targetDate = bucketMonth > 0 && bucketYear > 0 ? `${bucketYear}-${String(bucketMonth).padStart(2, '0')}` : null
                     try {
-                      const r = await apiClient.post('/addons/atlas/bucket-list', { name: confirmAction.name, country_code: confirmAction.code, target_date: targetDate })
+                      const payload: Record<string, unknown> = { name: confirmAction.name, target_date: targetDate }
+                      if (confirmAction.lat != null && confirmAction.lng != null) {
+                        payload.lat = confirmAction.lat
+                        payload.lng = confirmAction.lng
+                      } else {
+                        payload.country_code = confirmAction.code
+                      }
+                      const r = await apiClient.post('/addons/atlas/bucket-list', payload)
                       setBucketList(prev => [r.data.item, ...prev])
                     } catch (err) {
-                      toast.error(getApiErrorMessage(err, t('common.error')))
+                      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
                     }
                     setBucketMonth(0); setBucketYear(0)
                     setConfirmAction(null)

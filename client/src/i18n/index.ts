@@ -9,3 +9,4 @@ export {
 } from './TranslationContext'
 export { TransHtml } from './TransHtml'
 export { translateApiError } from './translateApiError'
+export { getTranslatedApiErrorMessage } from '../utils/apiError'

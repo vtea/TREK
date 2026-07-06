@@ -16,14 +16,18 @@ export interface CompassMap {
  * so its height and transparency match the POI pill exactly.
  */
 export function MapCompassPill({ map }: { map: CompassMap }) {
-  const [bearing, setBearing] = useState(() => map.getBearing())
+  const canUseCompass = typeof map?.getBearing === 'function'
+  const [bearing, setBearing] = useState(() => (canUseCompass ? map.getBearing() : 0))
 
   useEffect(() => {
+    if (!canUseCompass) return
     const update = () => setBearing(map.getBearing())
     update()
     map.on('rotate', update)
     return () => { map.off('rotate', update) }
-  }, [map])
+  }, [map, canUseCompass])
+
+  if (!canUseCompass) return null
 
   return (
     <div style={{

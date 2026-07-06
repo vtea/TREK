@@ -22,10 +22,10 @@ export class PhotosController {
   private requireAccess(user: User, rawId: string): number {
     const photoId = Number(rawId);
     if (!Number.isFinite(photoId)) {
-      throw new HttpException({ error: 'Invalid photo ID' }, 400);
+      throw new HttpException({ error: 'common.invalidPhotoId' }, 400);
     }
     if (!this.photos.canAccess(user.id, photoId)) {
-      throw new HttpException({ error: 'Forbidden' }, 403);
+      throw new HttpException({ error: 'common.forbidden' }, 403);
     }
     return photoId;
   }

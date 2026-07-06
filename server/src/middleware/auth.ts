@@ -55,13 +55,13 @@ const authenticate = (req: Request, res: Response, next: NextFunction): void => 
   const token = extractToken(req);
 
   if (!token) {
-    res.status(401).json({ error: 'Access token required', code: 'AUTH_REQUIRED' });
+    res.status(401).json({ error: 'common.accessTokenRequired', code: 'AUTH_REQUIRED' });
     return;
   }
 
   const user = verifyJwtAndLoadUser(token);
   if (!user) {
-    res.status(401).json({ error: 'Invalid or expired token', code: 'AUTH_REQUIRED' });
+    res.status(401).json({ error: 'common.invalidOrExpiredToken', code: 'AUTH_REQUIRED' });
     return;
   }
   (req as AuthRequest).user = user;
@@ -74,12 +74,12 @@ const authenticate = (req: Request, res: Response, next: NextFunction): void => 
 const requireCookieAuth = (req: Request, res: Response, next: NextFunction): void => {
   const cookieToken = (req as any).cookies?.trek_session;
   if (!cookieToken) {
-    res.status(401).json({ error: 'Cookie session required for this endpoint', code: 'COOKIE_AUTH_REQUIRED' });
+    res.status(401).json({ error: 'auth.cookieSessionRequired', code: 'COOKIE_AUTH_REQUIRED' });
     return;
   }
   const user = verifyJwtAndLoadUser(cookieToken);
   if (!user) {
-    res.status(401).json({ error: 'Invalid or expired session', code: 'AUTH_REQUIRED' });
+    res.status(401).json({ error: 'common.invalidOrExpiredSession', code: 'AUTH_REQUIRED' });
     return;
   }
   (req as AuthRequest).user = user;
@@ -101,7 +101,7 @@ const optionalAuth = (req: Request, res: Response, next: NextFunction): void => 
 const adminOnly = (req: Request, res: Response, next: NextFunction): void => {
   const authReq = req as AuthRequest;
   if (!authReq.user || authReq.user.role !== 'admin') {
-    res.status(403).json({ error: 'Admin access required' });
+    res.status(403).json({ error: 'auth.adminAccessRequired' });
     return;
   }
   next();
@@ -110,7 +110,7 @@ const adminOnly = (req: Request, res: Response, next: NextFunction): void => {
 const demoUploadBlock = (req: Request, res: Response, next: NextFunction): void => {
   const authReq = req as AuthRequest;
   if (process.env.DEMO_MODE?.toLowerCase() === 'true' && isDemoEmail(authReq.user?.email)) {
-    res.status(403).json({ error: 'Uploads are disabled in demo mode. Self-host TREK for full functionality.' });
+    res.status(403).json({ error: 'common.demoUploadsDisabled' });
     return;
   }
   next();

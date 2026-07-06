@@ -5,7 +5,7 @@ import { Download, Trash2, Plus, RefreshCw, RotateCcw, Upload, Clock, Check, Har
 import { useTranslation } from '../../i18n'
 import { useSettingsStore } from '../../store/settingsStore'
 import CustomSelect from '../shared/CustomSelect'
-import { getApiErrorMessage } from '../../types'
+import { getTranslatedApiErrorMessage } from '../../types'
 
 const INTERVAL_OPTIONS = [
   { value: 'hourly',  labelKey: 'backup.interval.hourly' },
@@ -111,7 +111,7 @@ export default function BackupPanel() {
         toast.success(t('backup.toast.restored'))
         setTimeout(() => window.location.reload(), 1500)
       } catch (err: unknown) {
-        toast.error(getApiErrorMessage(err, t('backup.toast.restoreError')))
+        toast.error(getTranslatedApiErrorMessage(t, err, 'backup.toast.restoreError'))
         setRestoringFile(null)
       }
     } else {
@@ -121,7 +121,7 @@ export default function BackupPanel() {
         toast.success(t('backup.toast.restored'))
         setTimeout(() => window.location.reload(), 1500)
       } catch (err: unknown) {
-        toast.error(getApiErrorMessage(err, t('backup.toast.uploadError')))
+        toast.error(getTranslatedApiErrorMessage(t, err, 'backup.toast.uploadError'))
         setIsUploading(false)
       }
     }

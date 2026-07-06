@@ -195,5 +195,14 @@ const packing: TranslationStrings = {
   'packing.alsoBring': '我也可以帶',
   'packing.alsoBringingStop': '我不帶了',
   'packing.cloneToMine': '複製到我的清單',
+  'packing.error.addItem': 'Failed to add item',
+  'packing.error.updateItem': 'Failed to update item',
+  'packing.error.deleteItem': 'Failed to delete item',
+  'packing.error.reorder': 'Failed to reorder items',
+  'packing.error.sharing': 'Failed to update sharing',
+  'packing.error.copy': 'Failed to copy item',
+  'packing.error.join': 'Failed to join item',
+  'packing.error.leave': 'Failed to leave item',
+  'packing.bagNotFound': 'Bag not found',
 };
 export default packing;

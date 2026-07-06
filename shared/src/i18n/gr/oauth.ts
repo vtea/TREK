@@ -77,10 +77,10 @@ const oauth: TranslationStrings = {
   'oauth.authorize.loading': 'Loading…', // en-fallback
   'oauth.authorize.errorTitle': 'Authorization Error', // en-fallback
   'oauth.authorize.loginTitle': 'Sign in to continue', // en-fallback
-  'oauth.authorize.loginDescription': '{client} wants access to your TREK account. Please sign in first.', // en-fallback
-  'oauth.authorize.loginButton': 'Sign in to TREK', // en-fallback
+  'oauth.authorize.loginDescription': '{client} wants access to your travelfyp account. Please sign in first.', // en-fallback
+  'oauth.authorize.loginButton': 'Sign in to travelfyp', // en-fallback
   'oauth.authorize.requestLabel': 'Authorization Request', // en-fallback
-  'oauth.authorize.requestDescription': 'This application is requesting access to your TREK account.', // en-fallback
+  'oauth.authorize.requestDescription': 'This application is requesting access to your travelfyp account.', // en-fallback
   'oauth.authorize.trustNote': 'Only grant access to applications you trust. Your data stays on your server.', // en-fallback
   'oauth.authorize.selectScope': 'Select at least one scope', // en-fallback
   'oauth.authorize.approveOneScope': 'Approve ({count} scope)', // en-fallback
@@ -92,5 +92,79 @@ const oauth: TranslationStrings = {
   'oauth.authorize.alwaysIncluded': 'Always included', // en-fallback
   'oauth.authorize.alwaysTool.listTrips': 'List your trips so the AI can discover trip IDs', // en-fallback
   'oauth.authorize.alwaysTool.getTripSummary': 'Read a trip overview needed to use any other tool', // en-fallback
+  'oauth.mcpNotEnabled': 'MCP is not enabled',
+  'oauth.internalMcpError': 'Internal MCP error',
+  'oauth.missingMcpSessionId': 'Missing mcp-session-id header',
+  'oauth.sessionDifferentUser': 'Session belongs to a different user',
+  'oauth.sessionDifferentClient': 'Session was created with a different OAuth client',
+  'oauth.sessionLimitReached': 'Session limit reached. Close an existing session before opening a new one.',
+  'oauth.insufficientScope': 'Insufficient OAuth scope to access this resource',
+  'oauth.clientNotFound': 'Client not found',
+  'oauth.publicClientNoSecret': 'Public clients do not use a client secret',
+  'oauth.nameMaxLength': 'Name must be 100 characters or less',
+  'oauth.redirectUriRequired': 'At least one redirect URI is required',
+  'oauth.maxRedirectUris': 'Maximum 10 redirect URIs per client',
+  'oauth.scopeRequired': 'At least one scope is required',
+  'oauth.maxClientsPerUser': 'Maximum of 10 OAuth clients per user',
+  'oauth.ssoLoginDisabled': 'SSO login is disabled.',
+  'oauth.oidcNotConfigured': 'OIDC not configured',
+  'oauth.oidcIssuerHttpsRequired': 'OIDC issuer must use HTTPS in production',
+  'oauth.appUrlNotConfigured': 'APP_URL is not configured. OIDC cannot be used.',
+  'oauth.oidcLoginFailed': 'OIDC login failed',
+  'oauth.noMatchingKey': 'No matching key',
+  'oauth.invalidRedirectUri': 'Invalid redirect URI: {uri}',
+  'oauth.redirectUriHttpsRequired': 'Redirect URI must use HTTPS (localhost exempt): {uri}',
+  'oauth.invalidScopes': 'Invalid scopes: {scopes}',
+  'oauth.mcpDisabled': 'MCP is not enabled on this server',
+  'oauth.unsupportedResponseType': 'Only response_type=code is supported',
+  'oauth.pkceRequired': 'PKCE with code_challenge_method=S256 is required (OAuth 2.1)',
+  'oauth.codeChallengeInvalid': 'code_challenge must be 43 base64url characters (S256)',
+  'oauth.clientIdRequired': 'client_id is required',
+  'oauth.unknownClientId': 'Unknown client_id',
+  'oauth.redirectUriMismatch': 'redirect_uri does not match any registered URI',
+  'oauth.invalidTarget': 'Requested resource must be the travelfyp MCP endpoint',
+  'oauth.scopeNotPermitted': 'None of the requested scopes are permitted for this client',
+  'oauth.invalidClient': 'invalid_client',
+  'oauth.invalidGrant': 'invalid_grant',
+  'oauth.invalidRequest': 'invalid_request',
+  'oauth.invalidToken': 'invalid_token',
+  'oauth.unauthorizedClient': 'unauthorized_client',
+  'oauth.unsupportedGrantType': 'unsupported_grant_type',
+  'oauth.invalidRedirectUriCode': 'invalid_redirect_uri',
+  'oauth.invalidScopeCode': 'invalid_scope',
+  'oauth.invalidTargetCode': 'invalid_target',
+  'oauth.mcpDisabledCode': 'mcp_disabled',
+  'oauth.unsupportedResponseTypeCode': 'unsupported_response_type',
+  'oauth.tooManyRequestsCode': 'too_many_requests',
+  'oauth.serverErrorCode': 'server_error',
+  'oauth.codeRedirectVerifierRequired': 'code, redirect_uri, and code_verifier are required',
+  'oauth.refreshTokenRequired': 'refresh_token is required',
+  'oauth.unsupportedGrantTypeMessage': 'Unsupported grant_type',
+  'oauth.jwksFetchFailed': 'jwks_fetch_failed',
+  'oauth.keyImportFailed': 'key_import_failed',
+  'oauth.noJwksUri': 'no_jwks_uri',
+  'oauth.malformedToken': 'malformed_token',
+  'oauth.unsupportedAlg': 'unsupported_alg',
+  'oauth.badHeader': 'bad_header',
+  'oauth.signatureMismatch': 'signature_or_claim_mismatch',
+  'oauth.jwtIssuerInvalid': 'signature_or_claim_mismatch: jwt issuer invalid. expected: {issuer}',
+  'oauth.signatureMismatchDetail': 'signature_or_claim_mismatch: {detail}',
+  'oauth.notOwner': 'not_owner',
+  'oauth.closed': 'closed',
+  'oauth.conflict': 'conflict',
+  'oauth.replyNotFound': 'reply_not_found',
+  'oauth.invalidIndex': 'invalid_index',
+  'oauth.noForecast': 'no_forecast',
+  'oauth.authorizationGrantInvalid': 'Authorization grant is invalid.',
+  'oauth.invalidClientCredentials': 'Invalid client credentials',
+  'oauth.clientSecretRequired': 'client_secret is required for client_credentials grant',
+  'oauth.unauthorizedClientCredentials': 'This client is not authorized for the client_credentials grant',
+  'oauth.tokenAndClientIdRequired': 'token and client_id are required',
+  'oauth.invalidAuthorizationRequest': 'Invalid authorization request',
+  'oauth.authorizationServerUnavailable': 'Authorization server is temporarily unavailable',
+  'oauth.refreshTokenInvalid': 'Refresh token is invalid or expired',
+  'oauth.scopesNotAllowed': 'Scopes not allowed for this client: {scopes}',
+  'oauth.unsupportedGrantTypeWithType': 'Unsupported grant_type: {grantType}',
+  'oauth.userDeniedAuthorization': 'User denied the authorization request',
 };
 export default oauth;
