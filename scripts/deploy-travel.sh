@@ -846,9 +846,23 @@ def patch(text):
             "      sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true; \\\n"
             "    fi && \\\n    apt-get update", 1)
         text = text.replace("libkitinerary-bin &&", "libkitinerary-bin gosu &&", 1)
-    if 'ln -sf "$(command -v gosu)"' not in text:
+    if 'gosu-built' not in text:
         text = text.replace("COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n",
-            "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\nRUN if command -v gosu >/dev/null 2>&1; then ln -sf \"$(command -v gosu)\" /usr/local/bin/gosu; fi\n", 1)
+            "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built\n"
+            "RUN if [ \"$SKIP_GOSU_BUILD\" = \"1\" ]; then \\\n"
+            "      cp -f /usr/bin/gosu /usr/local/bin/gosu && chmod +x /usr/local/bin/gosu; \\\n"
+            "    else \\\n"
+            "      mv /usr/local/bin/gosu-built /usr/local/bin/gosu; \\\n"
+            "    fi && rm -f /usr/local/bin/gosu-built\n", 1)
+    text = re.sub(
+        r'COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\nRUN if \[ "\$SKIP_GOSU_BUILD" = "1" \].*?ln -sf.*?fi\n',
+        "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built\n"
+        "RUN if [ \"$SKIP_GOSU_BUILD\" = \"1\" ]; then \\\n"
+        "      cp -f /usr/bin/gosu /usr/local/bin/gosu && chmod +x /usr/local/bin/gosu; \\\n"
+        "    else \\\n"
+        "      mv /usr/local/bin/gosu-built /usr/local/bin/gosu; \\\n"
+        "    fi && rm -f /usr/local/bin/gosu-built\n",
+        text, count=1, flags=re.DOTALL)
     if not text.startswith("# trek-cn-patched"):
         text = "# trek-cn-patched — auto-applied by deploy-travel.sh for CN builds\n" + text
     return text

@@ -67,16 +67,35 @@ def patch(text: str) -> str:
         )
         text = text.replace("libkitinerary-bin &&", "libkitinerary-bin gosu &&", 1)
 
-    if 'ln -sf "$(command -v gosu)"' not in text:
+    if 'gosu-built' not in text and 'COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n' in text:
         text = text.replace(
             "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n",
             (
-                "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n"
-                "RUN if command -v gosu >/dev/null 2>&1; then "
-                'ln -sf "$(command -v gosu)" /usr/local/bin/gosu; fi\n'
+                "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built\n"
+                "RUN if [ \"$SKIP_GOSU_BUILD\" = \"1\" ]; then \\\n"
+                "      cp -f /usr/bin/gosu /usr/local/bin/gosu && chmod +x /usr/local/bin/gosu; \\\n"
+                "    else \\\n"
+                "      mv /usr/local/bin/gosu-built /usr/local/bin/gosu; \\\n"
+                "    fi && rm -f /usr/local/bin/gosu-built\n"
             ),
             1,
         )
+    # Fix broken self-symlink pattern from older CN patches
+    text = re.sub(
+        r'COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n'
+        r'RUN if \[ "\$SKIP_GOSU_BUILD" = "1" \].*?ln -sf.*?/usr/local/bin/gosu;.*?fi\n',
+        (
+            "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built\n"
+            "RUN if [ \"$SKIP_GOSU_BUILD\" = \"1\" ]; then \\\n"
+            "      cp -f /usr/bin/gosu /usr/local/bin/gosu && chmod +x /usr/local/bin/gosu; \\\n"
+            "    else \\\n"
+            "      mv /usr/local/bin/gosu-built /usr/local/bin/gosu; \\\n"
+            "    fi && rm -f /usr/local/bin/gosu-built\n"
+        ),
+        text,
+        count=1,
+        flags=re.DOTALL,
+    )
 
     if not text.startswith("# trek-cn-patched"):
         text = "# trek-cn-patched — auto-applied by deploy-travel.sh for CN builds\n" + text

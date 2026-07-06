@@ -80,11 +80,13 @@ RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi 
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-# gosu rebuilt with a current Go toolchain (stage 0) — used by CMD to drop to node.
-COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
-RUN if [ "$SKIP_GOSU_BUILD" = "1" ] && command -v gosu >/dev/null 2>&1; then \
-      ln -sf "$(command -v gosu)" /usr/local/bin/gosu; \
-    fi
+# gosu: compiled in stage 0, or from apt when SKIP_GOSU_BUILD=1 (CN builds).
+COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built
+RUN if [ "$SKIP_GOSU_BUILD" = "1" ]; then \
+      cp -f /usr/bin/gosu /usr/local/bin/gosu && chmod +x /usr/local/bin/gosu; \
+    else \
+      mv /usr/local/bin/gosu-built /usr/local/bin/gosu; \
+    fi && rm -f /usr/local/bin/gosu-built
 
 ENV XDG_CACHE_HOME=/tmp/kf6-cache
 # Prevent Qt from probing for a display in headless containers.
