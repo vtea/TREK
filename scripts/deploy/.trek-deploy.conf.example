@@ -1,0 +1,4 @@
+# Git source for deploy-travel.sh
+# Copy to your deploy directory as .trek-deploy.conf and edit URLs.
+TREK_GIT_REMOTE=https://github.com/vtea/TREK.git
+TREK_GIT_BRANCH=travel

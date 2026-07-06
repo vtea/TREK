@@ -294,6 +294,31 @@ TREK 可作为渐进式 Web 应用使用 — 无需应用商店。
 
 <br />
 
+## 从 travel 分支本地构建部署
+
+若需跟踪 `travel` 开发分支并在本地构建镜像（而非拉取 Docker Hub 上的 release 镜像），可使用部署脚本。数据与源码分离，默认部署目录为 `~/trek-deploy`：
+
+```bash
+# 默认拉取 vtea/TREK 的 travel 分支；git 失败时自动改 zip 下载
+./scripts/deploy-travel.sh --deploy-dir ~/trek-deploy
+
+# 日常更新
+./scripts/deploy-travel.sh
+
+# 仅重启容器
+./scripts/deploy-travel.sh --skip-build
+```
+
+默认 Git 源已写死为 `https://github.com/vtea/TREK.git` 的 `travel` 分支。拉代码顺序：**git clone → git fetch → GitHub zip**。
+
+国内 VPS 构建会自动启用 `TREK_CN_BUILD=1`（默认）：Docker Hub 镜像加速、Go `goproxy.cn`、npm `npmmirror`、Debian `mirrors.aliyun.com`，并跳过编译 gosu（改用 apt 安装）。关闭：`TREK_CN_BUILD=0`
+
+若本机未安装 Docker，脚本会尝试自动安装并启动：先检测网络可达性，再依次尝试官方源、阿里云镜像、`apt install docker.io`（适用于国内 VPS 无法访问 download.docker.com 的情况）。如需禁用：`--no-install-docker`。
+
+更多参数：`./scripts/deploy-travel.sh --help`
+
+<br />
+
 ## 更新
 
 **Docker Compose：**
