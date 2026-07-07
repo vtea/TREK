@@ -1,9 +1,12 @@
 /**
  * Admin recovery — reset (or create) an admin account when you are locked out.
  *
- * Usage inside the container:
- *   docker exec -it trek node server/reset-admin.js
- *   docker exec -it -e RESET_ADMIN_EMAIL=me@example.com -e RESET_ADMIN_PASSWORD=secret trek node server/reset-admin.js
+ * Usage inside the container (must run as uid 1000 / user node, with explicit DB path):
+ *   docker exec -it -u node -e TREK_DB_FILE=/app/data/travel.db trek node server/reset-admin.js
+ *   docker exec -it -u node -e TREK_DB_FILE=/app/data/travel.db \
+ *     -e RESET_ADMIN_EMAIL=me@example.com -e RESET_ADMIN_PASSWORD=secret trek node server/reset-admin.js
+ *
+ * On the host, prefer scripts/reset-admin-docker.sh — it fixes volume ownership first.
  *
  * Defaults to admin@trek.local with a generated password (printed below). The
  * account is flagged must_change_password, so you are prompted to set a new one

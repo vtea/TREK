@@ -13,13 +13,18 @@ function isOidcOnlyConfigured(): boolean {
   return !!(process.env.OIDC_ISSUER && process.env.OIDC_CLIENT_ID);
 }
 
+// trek-bot is a collab system user inserted by migration — must not block the
+// first-run admin seed on fresh installs where migrations run before seeds.
+const FIRST_RUN_USER_COUNT_SQL =
+  "SELECT COUNT(*) as count FROM users WHERE username != 'trek-bot' AND COALESCE(is_guest, 0) = 0";
+
 function seedAdminAccount(db: Database.Database): void {
   try {
     const env_admin_email = process.env.ADMIN_EMAIL;
     const env_admin_pw = process.env.ADMIN_PASSWORD;
     const adminEnvProvided = !!(env_admin_email || env_admin_pw);
 
-    const userCount = (db.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number }).count;
+    const userCount = (db.prepare(FIRST_RUN_USER_COUNT_SQL).get() as { count: number }).count;
     if (userCount > 0) {
       // ADMIN_EMAIL/ADMIN_PASSWORD only take effect on the first run (empty database). Once a
       // user exists they are silently ignored — a common trip-up: people add the vars after the
