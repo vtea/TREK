@@ -7,6 +7,7 @@ import { useToast } from '../shared/Toast'
 import CustomSelect from '../shared/CustomSelect'
 import { MapView } from '../Map/MapView'
 import GlMapPreview from './MapboxPreview'
+import AmapMapPreview from './AmapMapPreview'
 import Section from './Section'
 import ToggleSwitch from './ToggleSwitch'
 import type { Place } from '../../types'
@@ -508,7 +509,16 @@ export default function MapSettingsTab(): React.ReactElement {
 
       <div>
         <div style={{ position: 'relative', inset: 0, height: '200px', width: '100%' }}>
-          {provider !== 'leaflet' ? (
+          {provider === 'amap' ? (
+            <AmapMapPreview
+              amapWebKey={amapWebKey}
+              amapSecurityCode={amapSecurityCode}
+              lat={parseFloat(String(defaultLat)) || 48.8566}
+              lng={parseFloat(String(defaultLng)) || 2.3522}
+              zoom={parseInt(String(defaultZoom)) || 10}
+              onClick={(ll) => { setDefaultLat(ll.lat); setDefaultLng(ll.lng) }}
+            />
+          ) : provider === 'mapbox-gl' || provider === 'maplibre-gl' ? (
             <GlMapPreview
               provider={provider}
               token={mapboxToken}

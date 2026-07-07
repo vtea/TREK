@@ -6,6 +6,8 @@ import { useToast } from '../shared/Toast'
 import Section from '../Settings/Section'
 import CustomSelect from '../shared/CustomSelect'
 import { MapView } from '../Map/MapView'
+import GlMapPreview from '../Settings/MapboxPreview'
+import AmapMapPreview from '../Settings/AmapMapPreview'
 import { CURRENCIES, SYMBOLS } from '../Budget/BudgetPanel.constants'
 import type { DistanceUnit, Place } from '../../types'
 import { getTranslatedApiErrorMessage } from '../../types'
@@ -41,6 +43,8 @@ type Defaults = {
   maplibre_style?: string
   mapbox_3d_enabled?: boolean
   mapbox_quality_mode?: boolean
+  amap_web_key?: string
+  amap_security_code?: string
 }
 
 type MapProvider = 'leaflet' | GlMapProvider | 'amap'
@@ -51,7 +55,7 @@ function normalizeProvider(value: unknown): MapProvider {
 }
 
 function styleForProvider(provider: MapProvider, style?: string | null): string {
-  if (provider === 'leaflet') return style || MAPBOX_DEFAULT_STYLE
+  if (provider === 'leaflet' || provider === 'amap') return style || MAPBOX_DEFAULT_STYLE
   if (provider === 'mapbox-gl' && isOpenFreeMapStyle(style)) return MAPBOX_DEFAULT_STYLE
   return normalizeStyleForProvider(provider, style)
 }
@@ -111,6 +115,8 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
   const [mapTileUrl, setMapTileUrl] = useState('')
   const [mapboxToken, setMapboxToken] = useState('')
   const [mapboxStyle, setMapboxStyle] = useState('')
+  const [amapWebKey, setAmapWebKey] = useState('')
+  const [amapSecurityCode, setAmapSecurityCode] = useState('')
 
   useEffect(() => {
     adminApi.getDefaultUserSettings().then((data: Defaults) => {
@@ -119,6 +125,8 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
       setMapTileUrl(data.map_tile_url || '')
       setMapboxToken(data.mapbox_access_token || '')
       setMapboxStyle(provider === 'leaflet' ? (data.mapbox_style || '') : styleForProvider(provider, provider === 'maplibre-gl' ? data.maplibre_style : data.mapbox_style))
+      setAmapWebKey(data.amap_web_key || '')
+      setAmapSecurityCode(data.amap_security_code || '')
       setLoaded(true)
     }).catch(() => setLoaded(true))
   }, [])
@@ -139,9 +147,11 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
       setDefaults(updated)
       if (key === 'map_tile_url') setMapTileUrl('')
       if (key === 'mapbox_access_token') setMapboxToken('')
+      if (key === 'amap_web_key') setAmapWebKey('')
+      if (key === 'amap_security_code') setAmapSecurityCode('')
       if (key === 'mapbox_style' || key === 'maplibre_style') {
         const provider = normalizeProvider(defaults.map_provider)
-        setMapboxStyle(provider === 'leaflet' ? '' : defaultStyleForProvider(provider))
+        setMapboxStyle(provider === 'leaflet' || provider === 'amap' ? '' : defaultStyleForProvider(provider))
       }
       toast.success(t('admin.defaultSettings.reset'))
     } catch (err: unknown) {
@@ -193,11 +203,15 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
 
   const darkMode = defaults.dark_mode
   const mapProvider = normalizeProvider(defaults.map_provider)
-  const glStylePresets = mapProvider === 'leaflet' ? [] : getStylePresets(mapProvider)
+  const glStylePresets = mapProvider === 'maplibre-gl'
+    ? getStylePresets('maplibre-gl')
+    : mapProvider === 'mapbox-gl'
+      ? getStylePresets('mapbox-gl')
+      : []
   const styleKey: keyof Defaults = mapProvider === 'maplibre-gl' ? 'maplibre_style' : 'mapbox_style'
   const saveMapProvider = (nextProvider: MapProvider) => {
     const patch: Partial<Defaults> = { map_provider: nextProvider }
-    if (nextProvider !== 'leaflet') {
+    if (nextProvider === 'mapbox-gl' || nextProvider === 'maplibre-gl') {
       // Load + save the new provider's own style slot so the other provider's style is kept.
       const slot = nextProvider === 'maplibre-gl' ? defaults.maplibre_style : defaults.mapbox_style
       const nextStyle = styleForProvider(nextProvider, slot)
@@ -335,8 +349,28 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
         />
         <p className="text-xs mt-1 text-content-faint">{t('settings.mapDefaultHint')}</p>
         <div style={{ position: 'relative', height: '200px', width: '100%', marginTop: 12 }}>
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {React.createElement(MapView as any, {
+          {mapProvider === 'amap' ? (
+            <AmapMapPreview
+              amapWebKey={amapWebKey}
+              amapSecurityCode={amapSecurityCode}
+              lat={48.8566}
+              lng={2.3522}
+              zoom={10}
+            />
+          ) : mapProvider === 'mapbox-gl' || mapProvider === 'maplibre-gl' ? (
+            <GlMapPreview
+              provider={mapProvider}
+              token={mapboxToken}
+              style={mapboxStyle}
+              lat={48.8566}
+              lng={2.3522}
+              zoom={16}
+              enable3d={mapProvider === 'mapbox-gl' && (defaults.mapbox_3d_enabled ?? true)}
+              quality={mapProvider === 'mapbox-gl' && (defaults.mapbox_quality_mode ?? false)}
+            />
+          ) : (
+          /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+          React.createElement(MapView as any, {
             places: mapPreviewPlaces,
             dayPlaces: [],
             route: null,
@@ -353,7 +387,8 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
             leftWidth: 0,
             rightWidth: 0,
             hasInspector: false,
-          })}
+          })
+          )}
         </div>
       </div>
 
@@ -367,6 +402,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
             { value: 'leaflet', label: t('admin.defaultSettings.providerLeaflet') },
             { value: 'mapbox-gl', label: t('admin.defaultSettings.providerMapbox') },
             { value: 'maplibre-gl', label: t('admin.defaultSettings.providerMapLibre') },
+            { value: 'amap', label: t('settings.mapAmap') },
           ] as const).map(opt => (
             <OptionButton
               key={opt.value}
@@ -378,7 +414,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
           ))}
         </OptionRow>
 
-        {mapProvider !== 'leaflet' && (
+        {(mapProvider === 'mapbox-gl' || mapProvider === 'maplibre-gl') && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 18 }}>
             {mapProvider === 'mapbox-gl' && (
             <div>
@@ -452,6 +488,45 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
             </OptionRow>
             </>
             )}
+          </div>
+        )}
+
+        {mapProvider === 'amap' && (
+          <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div>
+              <label className="block text-sm font-medium mb-1.5 text-content-secondary">
+                {t('settings.amapWebKey')}
+                <ResetButton field="amap_web_key" />
+              </label>
+              <input
+                type="text"
+                value={amapWebKey}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmapWebKey(e.target.value)}
+                onBlur={() => save({ amap_web_key: amapWebKey })}
+                placeholder={t('settings.keyPlaceholder')}
+                spellCheck={false}
+                autoComplete="off"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
+              />
+              <p className="text-xs mt-1 text-content-faint">{t('settings.amapWebKeyHint')}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5 text-content-secondary">
+                {t('settings.amapSecurityCode')}
+                <ResetButton field="amap_security_code" />
+              </label>
+              <input
+                type="text"
+                value={amapSecurityCode}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmapSecurityCode(e.target.value)}
+                onBlur={() => save({ amap_security_code: amapSecurityCode })}
+                placeholder={t('settings.keyPlaceholder')}
+                spellCheck={false}
+                autoComplete="off"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
+              />
+              <p className="text-xs mt-1 text-content-faint">{t('settings.amapSecurityCodeHint')}</p>
+            </div>
           </div>
         )}
       </div>

@@ -102,8 +102,16 @@ export function applyGlobalMiddleware(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'wasm-unsafe-eval'", "'unsafe-eval'"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
+        // Amap JS API 2.x loads JSONP scripts from restapi/mapplugin subdomains (script-src, not connect-src).
+        // 'unsafe-inline' is required for the SDK's watchSize javascript: URL trick.
+        scriptSrc: [
+          "'self'", "'wasm-unsafe-eval'", "'unsafe-eval'", "'unsafe-inline'",
+          "https://webapi.amap.com",
+          "https://restapi.amap.com",
+          "https://mapplugin.amap.com",
+          "https://*.amap.com",
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://webapi.amap.com"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         connectSrc: [
           "'self'", "ws:", "wss:",
@@ -111,11 +119,12 @@ export function applyGlobalMiddleware(
           "https://places.googleapis.com", "https://api.openweathermap.org",
           "https://en.wikipedia.org", "https://commons.wikimedia.org",
           "https://*.basemaps.cartocdn.com", "https://*.tile.openstreetmap.org",
-          "https://unpkg.com", "https://open-meteo.com", "https://api.open-meteo.com",
+          "https://open-meteo.com", "https://api.open-meteo.com",
           "https://geocoding-api.open-meteo.com", "https://api.frankfurter.dev",
           "https://router.project-osrm.org/route/v1/", "https://routing.openstreetmap.de/",
           "https://api.mapbox.com", "https://*.tiles.mapbox.com", "https://events.mapbox.com",
-          "https://tiles.openfreemap.org"
+          "https://tiles.openfreemap.org",
+          "https://webapi.amap.com", "https://restapi.amap.com", "https://*.amap.com", "https://*.is.autonavi.com"
         ],
         workerSrc: ["'self'", "blob:"],
         childSrc: ["'self'", "blob:"],

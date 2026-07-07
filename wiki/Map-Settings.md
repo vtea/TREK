@@ -97,6 +97,20 @@ Independent from the map renderer — controls place search, geocoding, POI expl
 
 > **Note:** Apply for **Web端** and **Web服务** platform keys at [lbs.amap.com](https://lbs.amap.com). HarmonyOS / Android / iOS keys cannot be used for the web app.
 
+### Content Security Policy (production)
+
+When using Amap as the map provider, the server CSP must allow Amap script and API hosts. TREK's Helmet config (see [Security-Hardening](Security-Hardening)) whitelists:
+
+| CSP directive | Amap-related hosts |
+|---------------|-------------------|
+| `script-src` | `webapi.amap.com`, `restapi.amap.com`, `mapplugin.amap.com`, `*.amap.com` (plus `'unsafe-eval'` and `'unsafe-inline'` required by the SDK) |
+| `connect-src` | `webapi.amap.com`, `restapi.amap.com`, `*.amap.com`, `*.is.autonavi.com` |
+| `style-src` | `webapi.amap.com` |
+
+After changing CSP, **redeploy the Node server** — frontend-only updates are not enough.
+
+The Settings map preview uses the same provider as your selection (Amap preview loads the JS API; it no longer falls back to Mapbox when Amap is selected).
+
 ## Default map center
 
 Set the default latitude, longitude, and zoom level for the map. You can also click on the map preview to move the center pin.

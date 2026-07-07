@@ -58,11 +58,16 @@ These limits are per source IP. If TREK is behind a reverse proxy, set `TRUST_PR
 Helmet applies a strict CSP on all responses. Key directives:
 
 - `default-src 'self'`
-- `script-src 'self' 'wasm-unsafe-eval'` (no `unsafe-inline`)
-- `object-src 'none'`
-- `frame-src 'none'`
-- `frameAncestors 'self'` (prevents clickjacking from external frames)
+- `script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' 'unsafe-inline'` plus `https://webapi.amap.com`, `https://restapi.amap.com`, `https://mapplugin.amap.com`, and `https://*.amap.com` (Amap JS API 2.x loads JSONP scripts from multiple subdomains)
+- `connect-src` includes Mapbox (`api.mapbox.com`, `*.tiles.mapbox.com`, `events.mapbox.com`), OpenFreeMap, OSM/Nominatim routing hosts, and Amap (`webapi.amap.com`, `restapi.amap.com`, `*.amap.com`, `*.is.autonavi.com`)
+- `style-src 'self' 'unsafe-inline'` plus Google Fonts and `https://webapi.amap.com`
+- `img-src 'self' data: blob: https:` (Leaflet raster tiles and map markers)
+- `object-src 'self'` (same-origin PDF previews)
+- `frame-src 'self'` (sandboxed plugin iframes at `/plugin-frame/*`)
+- `frame-ancestors 'self'` (prevents clickjacking from external frames)
 - `upgrade-insecure-requests` (added automatically when `FORCE_HTTPS=true`)
+
+Map renderers bundled in the app (Leaflet, Mapbox GL, MapLibre GL) load from `'self'`. Only Amap pulls external scripts at runtime, which is why its domains appear in `script-src`.
 
 ## Backups
 
