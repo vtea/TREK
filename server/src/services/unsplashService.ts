@@ -44,6 +44,12 @@ export function getUnsplashKey(userId: number): string | null {
   return decrypt_api_key(admin?.unsplash_api_key) || null;
 }
 
+/** Map upstream HTTP statuses to a safe API status — never 401/403 (SPA auth). */
+function unsplashUpstreamStatus(httpStatus: number): number {
+  if (httpStatus === 401 || httpStatus === 403) return 502;
+  return httpStatus >= 400 ? httpStatus : 502;
+}
+
 export async function searchUnsplashPhotos(query: string, perPage = 9, accessKey?: string | null) {
   const trimmed = query.trim();
   if (!trimmed) {
@@ -80,11 +86,14 @@ export async function searchUnsplashPhotos(query: string, perPage = 9, accessKey
   try {
     data = await response.json() as UnsplashSearchResponse;
   } catch {
-    return { error: 'trips.unsplashSearchUnavailable', status: response.ok ? 502 : response.status };
+    return { error: 'trips.unsplashSearchUnavailable', status: unsplashUpstreamStatus(response.status) };
   }
 
   if (!response.ok) {
-    return { error: data.errors?.[0] || data.error || 'Unsplash search unavailable', status: response.status };
+    return {
+      error: data.errors?.[0] || data.error || 'trips.unsplashSearchUnavailable',
+      status: unsplashUpstreamStatus(response.status),
+    };
   }
 
   const photos: UnsplashPhoto[] = (data.results || [])

@@ -38,6 +38,7 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
   const toast = useToast()
   const { t } = useTranslation()
   const currentUser = useAuthStore(s => s.user)
+  const isAuthenticated = useAuthStore(s => s.isAuthenticated)
   const tripRemindersEnabled = useAuthStore(s => s.tripRemindersEnabled)
   const setTripRemindersEnabled = useAuthStore(s => s.setTripRemindersEnabled)
   const can = useCanDo()
@@ -212,6 +213,10 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
   }
 
   const handleCoverSearch = async () => {
+    if (!isAuthenticated) {
+      toast.error(t('common.invalidOrExpiredSession'))
+      return
+    }
     const query = coverSearchQuery.trim() || formData.title.trim()
     if (!query) {
       setCoverSearchError(t('dashboard.unsplashQueryRequired'))

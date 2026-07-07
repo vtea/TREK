@@ -117,11 +117,11 @@ export default function App() {
 
   useEffect(() => {
     if (!location.pathname.startsWith('/shared/') && !location.pathname.startsWith('/public/') && !location.pathname.startsWith('/login')) {
-      // If the persist snapshot already has an authenticated user, validate
-      // silently so the PWA shell renders immediately without a spinner.
+      // If the persist snapshot already has an authenticated user, revalidate
+      // silently. Keep isLoading true until loadUser finishes so protected API
+      // calls (e.g. cover-image search) are not fired with a stale session.
       const alreadyAuthenticated = useAuthStore.getState().isAuthenticated
       if (alreadyAuthenticated) {
-        useAuthStore.setState({ isLoading: false })
         loadUser({ silent: true })
       } else {
         loadUser()
