@@ -324,12 +324,55 @@ export function saveDemoBaseline(): { error?: string; status?: number; message?:
 
 // ── GitHub Integration ─────────────────────────────────────────────────────
 
+const DEFAULT_GITHUB_REPO = 'mauriceboe/TREK';
+const GITHUB_API_HEADERS = { Accept: 'application/vnd.github.v3+json', 'User-Agent': 'TREK-Server' };
+
+/** Resolve the GitHub repo used for release/version checks (owner/repo). */
+export function getGithubRepo(): string {
+  const raw = process.env.TREK_GITHUB_REPO?.trim();
+  if (raw && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(raw)) return raw;
+  return DEFAULT_GITHUB_REPO;
+}
+
+/** Strip a leading v/V so semver comparisons and UI formatting stay consistent. */
+export function stripVersionPrefix(v: string): string {
+  return v.replace(/^[vV]/, '');
+}
+
+function isVersionCheckDisabled(): boolean {
+  const v = process.env.TREK_VERSION_CHECK?.trim().toLowerCase();
+  return v === 'false' || v === '0' || v === 'off' || v === 'no';
+}
+
+async function githubFetch(path: string): Promise<Response> {
+  return fetch(`https://api.github.com/repos/${getGithubRepo()}${path}`, { headers: GITHUB_API_HEADERS });
+}
+
+async function getLatestFromTags(): Promise<{ latest: string; release_url: string } | null> {
+  try {
+    const resp = await githubFetch('/tags?per_page=100');
+    if (!resp.ok) return null;
+    const data = await resp.json() as Array<{ name?: string }>;
+    if (!Array.isArray(data) || !data.length) return null;
+    const repo = getGithubRepo();
+    const tagged = data
+      .map(t => ({ name: t.name || '', v: stripVersionPrefix(t.name || '') }))
+      .filter(t => t.v);
+    if (!tagged.length) return null;
+    tagged.sort((a, b) => compareVersions(b.v, a.v));
+    const best = tagged[0];
+    return {
+      latest: best.v,
+      release_url: `https://github.com/${repo}/releases/tag/${best.name}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getGithubReleases(perPage: string = '10', page: string = '1') {
   try {
-    const resp = await fetch(
-      `https://api.github.com/repos/mauriceboe/TREK/releases?per_page=${perPage}&page=${page}`,
-      { headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'TREK-Server' } }
-    );
+    const resp = await githubFetch(`/releases?per_page=${perPage}&page=${page}`);
     if (!resp.ok) return [];
     const data = await resp.json();
     return Array.isArray(data) ? data : [];
@@ -345,6 +388,7 @@ interface VersionInfo {
   release_url?: string;
   is_docker: boolean;
   is_prerelease: boolean;
+  github_repo?: string;
 }
 
 const VERSION_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
@@ -360,17 +404,28 @@ export async function checkVersion(): Promise<VersionInfo> {
     return _versionCache.data;
   }
 
-  const currentVersion: string = process.env.APP_VERSION || require('../../package.json').version;
+  const rawVersion: string = process.env.APP_VERSION || require('../../package.json').version;
+  const currentVersion = stripVersionPrefix(rawVersion);
+  const githubRepo = getGithubRepo();
   const isPrerelease = currentVersion.includes('-pre.');
-  const fallback: VersionInfo = { current: currentVersion, latest: currentVersion, update_available: false, is_docker: isDocker, is_prerelease: isPrerelease };
+  const fallback: VersionInfo = {
+    current: currentVersion,
+    latest: currentVersion,
+    update_available: false,
+    is_docker: isDocker,
+    is_prerelease: isPrerelease,
+    github_repo: githubRepo,
+  };
+
+  if (isVersionCheckDisabled()) {
+    return fallback;
+  }
+
   let result: VersionInfo;
   try {
     if (isPrerelease) {
       // Fetch release list and find the newest prerelease
-      const resp = await fetch(
-        'https://api.github.com/repos/mauriceboe/TREK/releases?per_page=100',
-        { headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'TREK-Server' } }
-      );
+      const resp = await githubFetch('/releases?per_page=100');
       if (!resp.ok) {
         return fallback;
       }
@@ -380,23 +435,45 @@ export async function checkVersion(): Promise<VersionInfo> {
         return fallback;
       }
       // Pre-compute stripped versions, then sort descending
-      const tagged = prereleases.map(r => ({ r, v: (r.tag_name || '').replace(/^v/, '') }));
+      const tagged = prereleases.map(r => ({ r, v: stripVersionPrefix(r.tag_name || '') }));
       tagged.sort((a, b) => compareVersions(b.v, a.v));
       const latest = tagged[0].v;
       const update_available = !!latest && latest !== currentVersion && compareVersions(latest, currentVersion) > 0;
-      result = { current: currentVersion, latest, update_available, release_url: tagged[0].r.html_url || '', is_docker: isDocker, is_prerelease: true };
+      result = {
+        current: currentVersion,
+        latest,
+        update_available,
+        release_url: tagged[0].r.html_url || '',
+        is_docker: isDocker,
+        is_prerelease: true,
+        github_repo: githubRepo,
+      };
     } else {
-      const resp = await fetch(
-        'https://api.github.com/repos/mauriceboe/TREK/releases/latest',
-        { headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'TREK-Server' } }
-      );
-      if (!resp.ok) {
-        return fallback;
+      const resp = await githubFetch('/releases/latest');
+      let latest: string;
+      let release_url: string;
+      if (resp.ok) {
+        const data = await resp.json() as { tag_name?: string; html_url?: string };
+        latest = stripVersionPrefix(data.tag_name || '');
+        release_url = data.html_url || '';
+      } else {
+        const tags = await getLatestFromTags();
+        if (!tags) {
+          return fallback;
+        }
+        latest = tags.latest;
+        release_url = tags.release_url;
       }
-      const data = await resp.json() as { tag_name?: string; html_url?: string };
-      const latest = (data.tag_name || '').replace(/^v/, '');
       const update_available = !!latest && latest !== currentVersion && compareVersions(latest, currentVersion) > 0;
-      result = { current: currentVersion, latest, update_available, release_url: data.html_url || '', is_docker: isDocker, is_prerelease: false };
+      result = {
+        current: currentVersion,
+        latest,
+        update_available,
+        release_url,
+        is_docker: isDocker,
+        is_prerelease: false,
+        github_repo: githubRepo,
+      };
     }
   } catch {
     return fallback;

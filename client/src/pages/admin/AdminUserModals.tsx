@@ -4,6 +4,7 @@ import Modal from '../../components/shared/Modal'
 import CustomSelect from '../../components/shared/CustomSelect'
 import { CheckCircle, ArrowUpCircle, ExternalLink, RefreshCw, AlertTriangle, Fingerprint, Eye, EyeOff } from 'lucide-react'
 import type { TranslationFn } from '../../types'
+import { formatVersion } from '../../utils/formatters'
 import type { useAdmin } from './useAdmin'
 
 interface AdminUserModalsProps {
@@ -24,6 +25,7 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
   } = admin
   const [showCreatePw, setShowCreatePw] = React.useState(false)
   const [showEditPw, setShowEditPw] = React.useState(false)
+  const githubRepo = updateInfo?.github_repo || 'mauriceboe/TREK'
 
   return (
     <>
@@ -222,19 +224,19 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
               <div>
                 <h3 className="text-white" style={{ margin: 0, fontSize: 'calc(16px * var(--fs-scale-subtitle, 1))', fontWeight: 700 }}>{t('admin.update.howTo')}</h3>
                 <p className="text-[rgba(255,255,255,0.8)]" style={{ margin: '2px 0 0', fontSize: 'calc(12px * var(--fs-scale-body, 1))' }}>
-                  v{updateInfo?.current} → v{updateInfo?.latest}
+                  {formatVersion(updateInfo?.current)} → {formatVersion(updateInfo?.latest)}
                 </p>
               </div>
             </div>
 
             <div style={{ padding: '20px 24px' }}>
               <p className="text-gray-700 dark:text-gray-300" style={{ fontSize: 'calc(13px * var(--fs-scale-body, 1))', lineHeight: 1.6, margin: 0 }}>
-                {(updateInfo?.is_docker === false ? t('admin.update.nonDockerText') : t('admin.update.dockerText')).replace('{version}', `v${updateInfo?.latest ?? ''}`)}
+                {(updateInfo?.is_docker === false ? t('admin.update.nonDockerText') : t('admin.update.dockerText')).replace('{version}', formatVersion(updateInfo?.latest))}
               </p>
 
               {updateInfo?.is_docker === false ? (
                 <a
-                  href="https://github.com/mauriceboe/TREK/wiki/Updating"
+                  href={`https://github.com/${githubRepo}/wiki/Updating`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ marginTop: 14, padding: '12px 14px', borderRadius: 10, fontSize: 'calc(13px * var(--fs-scale-body, 1))', lineHeight: 1.5, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}
@@ -247,14 +249,7 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
                 <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 10, fontSize: 'calc(12px * var(--fs-scale-body, 1))', lineHeight: 1.8, fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
                   className="bg-gray-900 dark:bg-gray-950 text-gray-100 border border-gray-700"
                 >
-{`docker pull mauriceboe/trek:latest
-docker stop trek && docker rm trek
-docker run -d --name trek \\
-  -p 3000:3000 \\
-  -v /opt/trek/data:/app/data \\
-  -v /opt/trek/uploads:/app/uploads \\
-  --restart unless-stopped \\
-  mauriceboe/trek:latest`}
+{`docker compose pull && docker compose up -d`}
                 </div>
               )}
 

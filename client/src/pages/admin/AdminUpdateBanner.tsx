@@ -1,6 +1,7 @@
 import React from 'react'
 import { ArrowUpCircle, ExternalLink, Download } from 'lucide-react'
 import type { TranslationFn } from '../../types'
+import { formatVersion } from '../../utils/formatters'
 import type { UpdateInfo } from './adminModel'
 
 interface AdminUpdateBannerProps {
@@ -21,7 +22,7 @@ export default function AdminUpdateBanner({ updateInfo, t, onHowTo }: AdminUpdat
         <div>
           <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">{t('admin.update.available')}</p>
           <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-            {t('admin.update.text').replace('{version}', `v${updateInfo.latest}`).replace('{current}', `v${updateInfo.current}`)}
+            {t('admin.update.text').replace('{version}', formatVersion(updateInfo.latest)).replace('{current}', formatVersion(updateInfo.current))}
           </p>
         </div>
       </div>

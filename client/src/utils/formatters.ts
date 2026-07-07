@@ -35,6 +35,12 @@ export function formatLocationName(raw: string | null | undefined): string {
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK', 'HUF'])
 
+/** Normalize a version string for display (single leading v, no vV duplication). */
+export function formatVersion(v: string | null | undefined): string {
+  if (!v) return ''
+  return `v${String(v).replace(/^[vV]/, '')}`
+}
+
 export function currencyDecimals(currency: string): number {
   return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 0 : 2
 }

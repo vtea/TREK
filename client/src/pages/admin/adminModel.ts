@@ -35,4 +35,5 @@ export interface UpdateInfo {
   release_url?: string
   is_docker?: boolean
   is_prerelease?: boolean
+  github_repo?: string
 }

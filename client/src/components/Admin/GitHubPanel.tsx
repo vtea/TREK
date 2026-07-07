@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Tag, Calendar, ExternalLink, ChevronDown, ChevronUp, Loader2, Bug, Lightbulb, BookOpen } from 'lucide-react'
 import { getLocaleForLanguage, useTranslation } from '../../i18n'
-import apiClient from '../../api/client'
+import apiClient, { adminApi } from '../../api/client'
 
-const REPO = 'mauriceboe/TREK'
+const DEFAULT_REPO = 'mauriceboe/TREK'
 const PER_PAGE = 10
 
 interface GithubRelease {
@@ -20,6 +20,7 @@ interface GithubRelease {
 
 export default function GitHubPanel({ isPrerelease = false }: { isPrerelease?: boolean }) {
   const { t, language } = useTranslation()
+  const [repo, setRepo] = useState(DEFAULT_REPO)
   const [releases, setReleases] = useState<GithubRelease[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -38,6 +39,12 @@ export default function GitHubPanel({ isPrerelease = false }: { isPrerelease?: b
       setError(err instanceof Error ? err.message : 'Unknown error')
     }
   }
+
+  useEffect(() => {
+    adminApi.checkVersion()
+      .then(data => { if (data.github_repo) setRepo(data.github_repo) })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     setLoading(true)
@@ -153,7 +160,7 @@ export default function GitHubPanel({ isPrerelease = false }: { isPrerelease?: b
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <a
-          href="https://github.com/mauriceboe/TREK/issues/new?template=bug_report.yml"
+          href={`https://github.com/${repo}/issues/new?template=bug_report.yml`}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-xl border overflow-hidden flex items-center gap-4 px-5 py-4 transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] bg-surface-card border-edge no-underline"
@@ -170,7 +177,7 @@ export default function GitHubPanel({ isPrerelease = false }: { isPrerelease?: b
           <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
         </a>
         <a
-          href="https://github.com/mauriceboe/TREK/discussions/new?category=feature-requests"
+          href={`https://github.com/${repo}/discussions/new?category=feature-requests`}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-xl border overflow-hidden flex items-center gap-4 px-5 py-4 transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] bg-surface-card border-edge no-underline"
@@ -187,7 +194,7 @@ export default function GitHubPanel({ isPrerelease = false }: { isPrerelease?: b
           <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
         </a>
         <a
-          href="https://github.com/mauriceboe/TREK/wiki"
+          href={`https://github.com/${repo}/wiki`}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-xl border overflow-hidden flex items-center gap-4 px-5 py-4 transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] bg-surface-card border-edge no-underline"
@@ -224,10 +231,10 @@ export default function GitHubPanel({ isPrerelease = false }: { isPrerelease?: b
         <div className="px-5 py-4 border-b flex items-center justify-between border-edge-secondary">
           <div>
             <h2 className="font-semibold text-content">{t('admin.github.title')}</h2>
-            <p className="text-xs mt-0.5 text-content-faint">{t('admin.github.subtitle').replace('{repo}', REPO)}</p>
+            <p className="text-xs mt-0.5 text-content-faint">{t('admin.github.subtitle').replace('{repo}', repo)}</p>
           </div>
           <a
-            href={`https://github.com/${REPO}/releases`}
+            href={`https://github.com/${repo}/releases`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-surface-secondary text-content-muted"
