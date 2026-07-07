@@ -24,6 +24,7 @@ NO_PULL=0
 SKIP_BUILD=0
 BUILD_ONLY=0
 FRESH_CLONE=0
+SOURCE_DIR=""
 NO_INSTALL_DOCKER=0
 NO_DOCKER_MIRROR=0
 
@@ -66,6 +67,7 @@ Options:
   --branch NAME       Git branch (default: travel)
   --image TAG         Local image tag for compose (default: trek:travel-local)
   --no-pull           Skip git update; rebuild from existing .build/repo
+  --source-dir PATH   Build from a local checkout (rsync) instead of git/zip
   --skip-build        Skip docker build; only compose up (quick restart)
   --build-only        Build image only; do not start containers
   --fresh-clone       Delete .build/repo and clone again
@@ -151,6 +153,7 @@ parse_args() {
       --remote)       REMOTE="$2"; shift 2 ;;
       --image)        IMAGE_TAG="$2"; shift 2 ;;
       --no-pull)      NO_PULL=1; shift ;;
+      --source-dir)   SOURCE_DIR="$2"; shift 2 ;;
       --skip-build)   SKIP_BUILD=1; shift ;;
       --build-only)   BUILD_ONLY=1; shift ;;
       --fresh-clone)  FRESH_CLONE=1; shift ;;
@@ -550,6 +553,16 @@ preflight() {
 
   mkdir -p "${DEPLOY_DIR}/data" "${DEPLOY_DIR}/uploads" "${DEPLOY_DIR}/.build"
   DEPLOY_DIR="$(cd "${DEPLOY_DIR}" && pwd)"
+  # Compose runs the app as uid 1000 (node) on a read_only rootfs; bind mounts
+  # must be writable on the host or SQLite fails with SQLITE_READONLY.
+  if chown -R 1000:1000 "${DEPLOY_DIR}/data" "${DEPLOY_DIR}/uploads" 2>/dev/null; then
+    :
+  elif command -v sudo >/dev/null 2>&1 && sudo chown -R 1000:1000 "${DEPLOY_DIR}/data" "${DEPLOY_DIR}/uploads"; then
+    :
+  else
+    warn "Could not chown data/uploads to uid 1000 — run: sudo chown -R 1000:1000 ${DEPLOY_DIR}/data ${DEPLOY_DIR}/uploads"
+    warn "Without this, admin reset (reset-admin-docker.sh) and DB writes may fail."
+  fi
   log "Deploy directory: ${DEPLOY_DIR}"
 }
 
@@ -592,6 +605,8 @@ ensure_env() {
   fi
 
   local key=""
+  local github_slug
+  github_slug="$(github_slug_from_remote "${REMOTE:-$DEFAULT_GIT_REMOTE}")"
   if command -v openssl >/dev/null 2>&1; then
     key="$(openssl rand -hex 32)"
   else
@@ -602,8 +617,10 @@ ensure_env() {
     cp "${TEMPLATE_DIR}/.env.example" "$env_file"
     if [[ "$(uname -s)" == "Darwin" ]]; then
       sed -i '' "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=${key}|" "$env_file"
+      sed -i '' "s|^TREK_GITHUB_REPO=.*|TREK_GITHUB_REPO=${github_slug}|" "$env_file"
     else
       sed -i "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=${key}|" "$env_file"
+      sed -i "s|^TREK_GITHUB_REPO=.*|TREK_GITHUB_REPO=${github_slug}|" "$env_file"
     fi
   else
     cat > "$env_file" <<EOF
@@ -611,6 +628,7 @@ ENCRYPTION_KEY=${key}
 TZ=UTC
 ALLOWED_ORIGINS=
 APP_URL=
+TREK_GITHUB_REPO=${github_slug}
 EOF
   fi
   log "Created ${env_file} with a new ENCRYPTION_KEY"
@@ -702,6 +720,39 @@ sync_repo_via_zip() {
   return 0
 }
 
+sync_repo_via_local() {
+  local repo src
+  repo="$(repo_dir)"
+  src="$(cd "$SOURCE_DIR" && pwd)"
+  [[ -f "${src}/Dockerfile" ]] || die "--source-dir must point at a TREK repo root (missing Dockerfile): ${src}"
+
+  mkdir -p "$(dirname "$repo")"
+  rm -rf "$repo"
+  mkdir -p "$repo"
+
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --delete \
+      --exclude node_modules \
+      --exclude .git \
+      --exclude data \
+      --exclude uploads \
+      --exclude client/dist \
+      --exclude '*/dist' \
+      --exclude .build \
+      "${src}/" "${repo}/"
+  else
+    die "rsync is required for --source-dir (install rsync and retry)"
+  fi
+
+  if command -v git >/dev/null 2>&1 && git -C "$src" rev-parse --short HEAD >/dev/null 2>&1; then
+    GIT_SHA="local-$(git -C "$src" rev-parse --short HEAD)"
+  else
+    GIT_SHA="local-$(date -u +%Y%m%d-%H%M)"
+  fi
+  printf '%s\n' "$GIT_SHA" > "${repo}/.source-sha"
+  log "Source synced from local directory: ${src} (${GIT_SHA})"
+}
+
 sync_repo() {
   local repo
   repo="$(repo_dir)"
@@ -709,6 +760,11 @@ sync_repo() {
   if [[ "$FRESH_CLONE" -eq 1 && -d "$repo" ]]; then
     log "Removing existing build cache: ${repo}"
     rm -rf "$repo"
+  fi
+
+  if [[ -n "$SOURCE_DIR" ]]; then
+    sync_repo_via_local
+    return
   fi
 
   if [[ "$NO_PULL" -eq 1 ]]; then
@@ -1002,11 +1058,11 @@ ensure_docker_registry_mirror() {
 DOCKERFILE_CN_PATCHED=0
 
 docker_build_once() {
-  local repo="$1" version_tag="$2"
+  local repo="$1" app_version="$2" image_tag="$3"
   local -a args=(
     -t "${IMAGE_TAG}"
-    -t "trek:${version_tag}"
-    --build-arg "APP_VERSION=${version_tag}"
+    -t "trek:${image_tag}"
+    --build-arg "APP_VERSION=${app_version}"
     -f "${repo}/Dockerfile"
   )
   if should_use_cn_build; then
@@ -1024,7 +1080,9 @@ docker_build_once() {
 build_image() {
   local repo
   repo="$(repo_dir)"
-  local version_tag="travel-${GIT_SHA}"
+  local pkg_version image_tag
+  pkg_version="$(node -p "require('${repo}/package.json').version")"
+  image_tag="travel-${GIT_SHA}"
 
   export DOCKER_BUILDKIT=1
   ensure_docker_registry_mirror
@@ -1043,9 +1101,9 @@ build_image() {
     log "Verified: Dockerfile will NOT call proxy.golang.org for gosu"
   fi
 
-  log "Building image ${IMAGE_TAG} (APP_VERSION=${version_tag}) — this may take several minutes"
-  if docker_build_once "$repo" "$version_tag"; then
-    log "Built ${IMAGE_TAG} and trek:${version_tag}"
+  log "Building image ${IMAGE_TAG} (APP_VERSION=${pkg_version}, tag=${image_tag}) — this may take several minutes"
+  if docker_build_once "$repo" "$pkg_version" "$image_tag"; then
+    log "Built ${IMAGE_TAG} and trek:${image_tag}"
     return 0
   fi
 
@@ -1055,8 +1113,8 @@ build_image() {
 
   warn "docker build failed (often Docker Hub timeout on CN networks) — applying mirrors and retrying..."
   configure_docker_registry_mirrors
-  docker_build_once "$repo" "$version_tag" || die "docker build failed after registry mirror retry — check network or set TREK_CN_BUILD=1"
-  log "Built ${IMAGE_TAG} and trek:${version_tag}"
+  docker_build_once "$repo" "$pkg_version" "$image_tag" || die "docker build failed after registry mirror retry — check network or set TREK_CN_BUILD=1"
+  log "Built ${IMAGE_TAG} and trek:${image_tag}"
 }
 
 compose_up() {

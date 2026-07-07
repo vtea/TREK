@@ -19,6 +19,60 @@ environment:
 
 ---
 
+## Amap map blocked by Content-Security-Policy
+
+**Symptoms:** Browser console shows `Loading the script 'https://webapi.amap.com/...' violates the following Content Security Policy directive: "script-src ..."`. Atlas or Settings map preview stays blank; `[AtlasMapAmap] Failed to load`.
+
+**Cause:** The Node server sends CSP via Helmet ([`server/src/middleware/globalMiddleware.ts`](../server/src/middleware/globalMiddleware.ts)). Amap JS API 2.x needs extra hosts in **`script-src`** (not only `connect-src`): `webapi.amap.com`, `restapi.amap.com`, `mapplugin.amap.com`, and `'unsafe-inline'` for SDK internals.
+
+**Fix:**
+
+1. Deploy a build that includes the updated CSP (rebuild Docker image and restart).
+2. Verify the response header:
+
+   ```bash
+   curl -sI https://your-trek-host/ | grep -i content-security-policy
+   ```
+
+   `script-src` should include `https://webapi.amap.com`, `https://restapi.amap.com`, `https://mapplugin.amap.com`, and `'unsafe-inline'`.
+
+3. In Settings, set **Amap Web Key** and **security key**; whitelist your domain in the Amap console.
+
+See also [Map-Settings](Map-Settings) and [Security-Hardening](Security-Hardening).
+
+---
+
+## unpkg.com Leaflet CSS / Service Worker opaque response
+
+**Symptoms:** `GET https://unpkg.com/leaflet@1.9.4/dist/leaflet.css net::ERR_FAILED` and `FetchEvent ... an "opaque" response was used for a request whose type is not no-cors`.
+
+**Cause:** Older TREK builds loaded Leaflet CSS from unpkg and cached it in a Workbox bucket named `cdn-libs`. After upgrading, a stale service worker may still intercept that URL.
+
+**Fix:**
+
+1. Deploy the current client (Leaflet is bundled locally; `index.html` no longer links unpkg).
+2. Clear site data once: DevTools → Application → Service Workers → **Unregister**; delete **cdn-libs** and old **workbox-precache-*** caches; hard refresh.
+3. Current builds run early migration in `/theme-boot.js` (delete `cdn-libs`, nudge SW update) and again in `leafletSetup.ts` on app load.
+
+---
+
+## `/api/auth/ws-token` returns 502 Bad Gateway
+
+**Symptoms:** Console shows `POST .../api/auth/ws-token 502`. Real-time sync/notifications may not connect.
+
+**Cause:** nginx (or another reverse proxy) cannot reach the TREK Node process — container stopped, wrong upstream port, or crash on startup.
+
+**Fix:**
+
+1. Check health: `curl -s https://your-trek-host/api/health` (expect `{"status":"ok"}`).
+2. On the host: `docker compose ps` and `docker compose logs --tail=100 trek`.
+3. Confirm nginx `proxy_pass` matches the compose port (see [`scripts/deploy/nginx-trek.site.conf.template`](../scripts/deploy/nginx-trek.site.conf.template)).
+4. Restart after deploy: `docker compose up -d --build`.
+
+502 on this endpoint is unrelated to map CSP; fix the backend first.
+
+---
+
 ## Can't log in after setup / ADMIN_EMAIL and ADMIN_PASSWORD seem ignored
 
 **Cause:** The initial admin account is seeded **only on the first boot, when the database has no users yet.** Three things follow from that, and each trips people up:
@@ -39,11 +93,18 @@ Log in with what it shows; you will be asked to set a new password.
 
 **Reset the admin without losing data** (locked-out, existing install):
 
+The compose file uses `read_only: true` and the app runs as uid 1000 (`node`). Host `data/` / `uploads/` must be owned by **1000:1000**, and the reset command must run as the same user — otherwise SQLite returns `SQLITE_READONLY`.
+
 ```bash
-docker exec -it trek node server/reset-admin.js
+# Recommended — fixes volume ownership, lists users, then resets:
+bash scripts/reset-admin-docker.sh
+
+# Or manually:
+sudo chown -R 1000:1000 ./data ./uploads
+docker exec -it -u node -e TREK_DB_FILE=/app/data/travel.db trek node server/reset-admin.js
 ```
 
-This resets (or creates) `admin@trek.local` and prints a generated password. Override with `-e RESET_ADMIN_EMAIL=you@example.com -e RESET_ADMIN_PASSWORD=yourpass`. You will be asked to change it on first login.
+Override with `RESET_ADMIN_EMAIL=you@example.com RESET_ADMIN_PASSWORD=yourpass` (or `-e` on `docker exec`). You will be asked to change it on first login.
 
 **Start over with chosen credentials** (fresh install, no data to keep):
 

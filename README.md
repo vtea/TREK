@@ -211,6 +211,8 @@ ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d -p 3000:3000 \
 
 <h2 id="docker-compose-production">Docker Compose（生产环境）</h2>
 
+完整分步说明见 **[docs/docker-compose-deploy.md](docs/docker-compose-deploy.md)**（官方镜像、本地构建、部署脚本、运维与排障）。
+
 <details>
 <summary>完整 Compose 示例（含安全默认配置）</summary>
 
@@ -355,6 +357,8 @@ docker exec -it trek node --import tsx scripts/migrate-encryption.ts
 <h2 id="reverse-proxy">反向代理</h2>
 
 生产环境建议将 TREK 置于 TLS 终止型反向代理之后。TREK 使用 WebSocket 实现实时同步，因此代理**必须**在 `/ws` 支持 WebSocket 升级。
+
+Linux VPS 上一键配置 Nginx + Let's Encrypt 自动续签：[`scripts/setup-nginx-ssl.sh`](scripts/setup-nginx-ssl.sh)（说明见 [docs/docker-compose-deploy.md §8.1](docs/docker-compose-deploy.md#81-一键-nginx--ssl-脚本)）。
 
 <details>
 <summary>Nginx</summary>
