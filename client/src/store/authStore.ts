@@ -198,6 +198,7 @@ export const useAuthStore = create<AuthState>()(
       await Promise.all([
         caches.delete('api-data').catch(() => {}),
         caches.delete('user-uploads').catch(() => {}),
+        caches.delete('cdn-libs').catch(() => {}),
       ])
     }
     // 6. Delete this user's scoped IndexedDB and return to the anonymous DB.

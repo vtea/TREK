@@ -10,6 +10,21 @@
  * It must never throw — any failure silently falls back to the default look.
  */
 (function () {
+  // Legacy PWA migration: drop the old unpkg Leaflet cache bucket and nudge the
+  // service worker to update before React mounts (cdn-libs SW rule was removed).
+  try {
+    if ('caches' in window) {
+      caches.delete('cdn-libs').catch(function () {});
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { r.update(); });
+      }).catch(function () {});
+    }
+  } catch (e) {
+    /* never block boot */
+  }
+
   try {
     var raw = localStorage.getItem('trek_appearance');
     if (!raw) return;
