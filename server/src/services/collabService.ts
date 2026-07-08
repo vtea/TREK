@@ -392,6 +392,14 @@ function visibilityClause(viewerUserId?: number, visibilityFilter?: 'team' | 'pr
   return ` AND (COALESCE(m.visibility, 'team') = 'team' OR m.ai_requester_id = ?)`;
 }
 
+/** Extra bind params for visibilityClause — must stay in sync with its branches. */
+export function visibilityBindParams(viewerUserId?: number, visibilityFilter?: 'team' | 'private'): number[] {
+  if (visibilityFilter === 'private' && viewerUserId != null) return [viewerUserId];
+  if (visibilityFilter === 'team') return [];
+  if (viewerUserId == null) return [];
+  return [viewerUserId];
+}
+
 function fetchMessageById(id: number | bigint): ReturnType<typeof formatMessage> {
   const message = db.prepare(`${MESSAGE_SELECT} WHERE m.id = ?`).get(id) as CollabMessage;
   return formatMessage(message, groupReactions(loadReactions(message.id)));
@@ -416,13 +424,9 @@ export function listMessages(
     LIMIT 100
   `;
 
-  const messages = before
-    ? (viewerUserId != null
-      ? db.prepare(query).all(tripId, viewerUserId, before)
-      : db.prepare(query).all(tripId, before)) as CollabMessage[]
-    : (viewerUserId != null
-      ? db.prepare(query).all(tripId, viewerUserId)
-      : db.prepare(query).all(tripId)) as CollabMessage[];
+  const params: (string | number)[] = [tripId, ...visibilityBindParams(viewerUserId, visibilityFilter)];
+  if (before) params.push(before);
+  const messages = db.prepare(query).all(...params) as CollabMessage[];
 
   messages.reverse();
 
@@ -544,4 +548,11 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreviewResult> 
   } catch {
     return fallback;
   }
+}
+
+// ponytail: regression guard — listMessages bind count must match visibilityClause placeholders
+if (process.env.NODE_ENV !== 'production') {
+  const assert = (cond: boolean, msg: string) => { if (!cond) throw new Error(msg); };
+  assert(JSON.stringify(visibilityBindParams(3, 'team')) === '[]', 'team filter binds no extra params');
+  assert(JSON.stringify(visibilityBindParams(3)) === '[3]', 'unfiltered viewer binds ai_requester_id');
 }
