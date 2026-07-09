@@ -3,6 +3,8 @@ import { db } from '../../db/database';
 import { ADDON_IDS } from '../../addons';
 import {
   decryptLlmApiKey,
+  isHtmlLlmResponse,
+  LLM_BAD_BASE_URL,
   MASKED_VALUE,
   normalizeOpenAiBaseUrl,
   type LlmProvider,
@@ -142,6 +144,15 @@ export class LlmTestService {
             : res.status === 404 ? 'collab.ai.badBaseUrl'
               : 'admin.llm.test.failed';
         return { ok: false, latencyMs: Date.now() - start, error: errKey, detail: detail.slice(0, 200) || undefined };
+      }
+      const raw = await res.text();
+      if (isHtmlLlmResponse(res.headers.get('content-type'), raw)) {
+        return { ok: false, latencyMs: Date.now() - start, error: LLM_BAD_BASE_URL };
+      }
+      try {
+        JSON.parse(raw);
+      } catch {
+        return { ok: false, latencyMs: Date.now() - start, error: LLM_BAD_BASE_URL };
       }
       return { ok: true, latencyMs: Date.now() - start };
     } catch {

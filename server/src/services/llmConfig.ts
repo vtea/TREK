@@ -41,6 +41,14 @@ export interface LlmAddonConfig {
 
 export const LLM_PROVIDERS: LlmProvider[] = ['local', 'openai', 'anthropic'];
 export const MASKED_VALUE = '••••••••';
+export const LLM_BAD_BASE_URL = 'collab.ai.badBaseUrl';
+
+/** Gateway root URLs often return HTML 200 instead of JSON — misconfigured baseUrl. */
+export function isHtmlLlmResponse(contentType: string | null | undefined, bodyStart: string): boolean {
+  if (contentType?.toLowerCase().includes('text/html')) return true;
+  const s = bodyStart.trimStart().slice(0, 20).toLowerCase();
+  return s.startsWith('<!doctype') || s.startsWith('<html');
+}
 
 /**
  * Prepare an admin config blob for persistence: encrypt a freshly-entered apiKey,

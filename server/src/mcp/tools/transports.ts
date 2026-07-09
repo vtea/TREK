@@ -8,7 +8,10 @@ import {
 } from '../../services/reservationService';
 import { linkBudgetItemToReservation } from '../../services/budgetService';
 import { getDay } from '../../services/dayService';
-import { findByIata } from '../../services/airportService';
+import {
+  resolveEndpointCoords,
+  type TransportEndpointInput,
+} from '../../services/transportImportHelpers';
 import {
   safeBroadcast, TOOL_ANNOTATIONS_DELETE, TOOL_ANNOTATIONS_NON_IDEMPOTENT,
   TOOL_ANNOTATIONS_WRITE, demoDenied, noAccess, ok, hasTripPermission, permissionDenied,
@@ -31,42 +34,6 @@ const endpointObjectSchema = z.object({
 const endpointSchema = z.array(endpointObjectSchema).optional();
 
 type Endpoint = z.infer<typeof endpointObjectSchema>;
-
-/**
- * Endpoint coordinates are stored NOT NULL. Callers may supply a flight endpoint
- * with only an IATA `code` (the tool description encourages this), so fill missing
- * lat/lng/timezone from the airport database. Returns an error string for the first
- * endpoint that can't be resolved rather than letting the NOT NULL bind throw.
- *
- * Normalizes to the service's EndpointInput shape (nullable fields coerced from the
- * schema's optionals), so lat/lng are guaranteed present before the insert.
- */
-function resolveEndpointCoords(endpoints: Endpoint[] | undefined): { endpoints: EndpointInput[] } | { error: string } {
-  if (!endpoints) return { endpoints: [] };
-  const out: EndpointInput[] = [];
-  for (const e of endpoints) {
-    const base = {
-      role: e.role,
-      sequence: e.sequence,
-      name: e.name,
-      code: e.code ?? null,
-      timezone: e.timezone ?? null,
-      local_time: e.local_time ?? null,
-      local_date: e.local_date ?? null,
-    };
-    if (e.lat != null && e.lng != null) { out.push({ ...base, lat: e.lat, lng: e.lng }); continue; }
-    if (e.code) {
-      const airport = findByIata(e.code);
-      if (airport) {
-        out.push({ ...base, lat: airport.lat, lng: airport.lng, timezone: e.timezone ?? airport.tz });
-        continue;
-      }
-      return { error: `Airport code could not be resolved: ${e.code}` };
-    }
-    return { error: `Endpoint "${e.name}" is missing coordinates` };
-  }
-  return { endpoints: out };
-}
 
 export function registerTransportTools(server: McpServer, userId: number, scopes: string[] | null): void {
   if (!canWrite(scopes, 'reservations')) return;
@@ -104,7 +71,7 @@ export function registerTransportTools(server: McpServer, userId: number, scopes
       if (end_day_id && !getDay(end_day_id, tripId))
         return { content: [{ type: 'text' as const, text: 'end_day_id does not belong to this trip.' }], isError: true };
 
-      const resolved = resolveEndpointCoords(endpoints);
+      const resolved = resolveEndpointCoords(endpoints as TransportEndpointInput[] | undefined);
       if ('error' in resolved) return { content: [{ type: 'text' as const, text: resolved.error }], isError: true };
 
       const meta: Record<string, string> = { ...(metadata ?? {}) };
@@ -182,7 +149,7 @@ export function registerTransportTools(server: McpServer, userId: number, scopes
       // Only resolve when endpoints are explicitly provided; undefined leaves them untouched.
       let resolvedEndpoints: EndpointInput[] | undefined;
       if (endpoints !== undefined) {
-        const resolved = resolveEndpointCoords(endpoints);
+        const resolved = resolveEndpointCoords(endpoints as TransportEndpointInput[] | undefined);
         if ('error' in resolved) return { content: [{ type: 'text' as const, text: resolved.error }], isError: true };
         resolvedEndpoints = resolved.endpoints;
       }

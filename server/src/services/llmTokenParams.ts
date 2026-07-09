@@ -5,7 +5,10 @@ export const LLM_MAX_TOKENS_DEFAULTS = {
   test: 64,
   collab: 2048,
   parse: 4096,
+  travelPlan: 16384,
 } as const;
+
+export type LlmTokenScenario = keyof typeof LLM_MAX_TOKENS_DEFAULTS;
 
 /** gpt-5 / o-series and similar reasoning models expect max_completion_tokens. */
 export function isReasoningModel(model: string): boolean {
@@ -29,6 +32,7 @@ export function defaultMaxTokensForModel(
   scenario: keyof typeof LLM_MAX_TOKENS_DEFAULTS,
 ): number {
   if (scenario === 'collab' && isReasoningModel(model)) return 8192;
+  if (scenario === 'travelPlan' && isReasoningModel(model)) return 16384;
   return LLM_MAX_TOKENS_DEFAULTS[scenario];
 }
 

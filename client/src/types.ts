@@ -27,6 +27,7 @@ import type {
   Category,
   AppearanceConfig,
 } from '@trek/shared'
+import type { AmapStyleId } from './components/Map/amapStyles'
 
 export type {
   Trip,
@@ -124,6 +125,7 @@ export interface Settings {
   geo_provider?: 'auto' | 'google' | 'osm' | 'amap'
   amap_web_key?: string
   amap_security_code?: string
+  amap_style?: AmapStyleId
   mapbox_access_token?: string
   mapbox_style?: string
   maplibre_style?: string

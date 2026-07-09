@@ -23,6 +23,7 @@ export const DEFAULTABLE_USER_SETTING_KEYS = [
   'geo_provider',
   'amap_web_key',
   'amap_security_code',
+  'amap_style',
   'mapbox_access_token',
   'mapbox_style',
   'maplibre_style',
@@ -47,6 +48,7 @@ const VALID_VALUES: Partial<Record<DefaultableKey, unknown[]>> = {
   dark_mode: [true, false, 'light', 'dark', 'auto'],
   map_provider: ['leaflet', 'mapbox-gl', 'maplibre-gl', 'amap'],
   geo_provider: ['auto', 'google', 'osm', 'amap'],
+  amap_style: ['normal', 'satellite', 'satellite_road', 'dark', 'light', 'whitesmoke'],
   llm_provider: ['local', 'openai', 'anthropic'],
 };
 
@@ -151,7 +153,20 @@ function serializeValue(key: string, value: unknown): string {
   return raw;
 }
 
+function validateUserSetting(key: string, value: unknown): void {
+  if (value === null || value === undefined) return;
+  const typedKey = key as DefaultableKey;
+  if (BOOLEAN_KEYS.has(typedKey) && typeof value !== 'boolean') {
+    throw new Error(`Setting ${key} must be a boolean`);
+  }
+  const allowed = VALID_VALUES[typedKey];
+  if (allowed && !allowed.includes(value)) {
+    throw new Error(`Invalid value for ${key}: ${value}`);
+  }
+}
+
 export function upsertSetting(userId: number, key: string, value: unknown) {
+  validateUserSetting(key, value);
   db.prepare(`
     INSERT INTO settings (user_id, key, value) VALUES (?, ?, ?)
     ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value
@@ -166,6 +181,7 @@ export function bulkUpsertSettings(userId: number, settings: Record<string, unkn
   db.exec('BEGIN');
   try {
     for (const [key, value] of Object.entries(settings)) {
+      validateUserSetting(key, value);
       upsert.run(userId, key, serializeValue(key, value));
     }
     db.exec('COMMIT');

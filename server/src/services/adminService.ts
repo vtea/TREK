@@ -634,6 +634,21 @@ export function isCollabAiEnabled(): boolean {
     && getCollabFeatures().ai;
 }
 
+export function isTravelPlanAiEnabled(): boolean {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'ai_travel_planning_enabled'").get() as { value: string } | undefined;
+  return isAddonEnabled(ADDON_IDS.LLM_PARSING) && row?.value !== 'false';
+}
+
+export function getTravelPlanAiEnabled(): boolean {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'ai_travel_planning_enabled'").get() as { value: string } | undefined;
+  return row?.value !== 'false';
+}
+
+export function updateTravelPlanAiEnabled(enabled: boolean) {
+  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('ai_travel_planning_enabled', ?)").run(enabled ? 'true' : 'false');
+  return { enabled: !!enabled };
+}
+
 export function updateCollabFeatures(features: { chat?: boolean; notes?: boolean; polls?: boolean; whatsnext?: boolean; ai?: boolean }) {
   const mapping: Record<string, string> = {
     chat: 'collab_chat_enabled',

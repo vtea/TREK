@@ -7,6 +7,7 @@ import { authApi, oauthApi } from '../../api/client'
 import { useAddonStore } from '../../store/addonStore'
 import PhotoProvidersSection from './PhotoProvidersSection'
 import AirTrailConnectionSection from './AirTrailConnectionSection'
+import AiPlanningMcpSection from './AiPlanningMcpSection'
 import LlmConnectionSection from './LlmConnectionSection'
 import { ALL_SCOPES } from '../../api/oauthScopes'
 import ScopeGroupPicker from '../OAuth/ScopeGroupPicker'
@@ -18,6 +19,8 @@ interface OAuthPreset {
   uris: string
   scopes: string[]
 }
+
+const MCP_REMOTE_REDIRECT_URI = 'http://localhost/oauth/callback\nhttp://127.0.0.1/oauth/callback'
 
 const OAUTH_PRESETS: OAuthPreset[] = [
   {
@@ -31,35 +34,35 @@ const OAUTH_PRESETS: OAuthPreset[] = [
     id: 'claude-desktop',
     label: 'Claude Desktop',
     name: 'Claude Desktop',
-    uris: 'http://localhost',
+    uris: MCP_REMOTE_REDIRECT_URI,
     scopes: ALL_SCOPES.filter(s => !s.includes(':delete')),
   },
   {
     id: 'cursor',
     label: 'Cursor',
     name: 'Cursor',
-    uris: 'http://localhost',
+    uris: MCP_REMOTE_REDIRECT_URI,
     scopes: ALL_SCOPES.filter(s => !s.includes(':delete')),
   },
   {
     id: 'vscode',
     label: 'VS Code',
     name: 'VS Code / Copilot',
-    uris: 'http://localhost',
+    uris: MCP_REMOTE_REDIRECT_URI,
     scopes: ALL_SCOPES.filter(s => s.endsWith(':read')),
   },
   {
     id: 'windsurf',
     label: 'Windsurf',
     name: 'Windsurf',
-    uris: 'http://localhost',
+    uris: MCP_REMOTE_REDIRECT_URI,
     scopes: ALL_SCOPES.filter(s => !s.includes(':delete')),
   },
   {
     id: 'zed',
     label: 'Zed',
     name: 'Zed',
-    uris: 'http://localhost',
+    uris: MCP_REMOTE_REDIRECT_URI,
     scopes: ALL_SCOPES.filter(s => !s.includes(':delete')),
   },
 ]
@@ -101,6 +104,7 @@ export default function IntegrationsTab(): React.ReactElement {
       <PhotoProvidersSection />
       {S.airtrailEnabled && <AirTrailConnectionSection />}
       {S.llmEnabled && <LlmConnectionSection />}
+      {S.llmEnabled && <AiPlanningMcpSection />}
       {S.mcpEnabled && <IntegrationsMcpSection {...S} />}
       <McpTokenModals {...S} />
       <OAuthClientModals {...S} />
@@ -165,6 +169,7 @@ function useIntegrations() {
       "args": [
         "mcp-remote",
         "${mcpEndpoint}",
+        "3334",
         "--static-oauth-client-info",
         "{\\"client_id\\": \\"<your_client_id>\\", \\"client_secret\\": \\"<your_client_secret>\\"}"
       ]
@@ -259,9 +264,13 @@ function useIntegrations() {
   }
 
   const handleDeleteOAuthClient = async (id: string) => {
+    const client = oauthClients.find(c => c.id === id)
     try {
       await oauthApi.clients.delete(id)
       setOauthClients(prev => prev.filter(c => c.id !== id))
+      if (client) {
+        setOauthSessions(prev => prev.filter(s => s.client_id !== client.client_id))
+      }
       setOauthDeleteId(null)
       toast.success(t('settings.oauth.toast.deleted'))
     } catch {
@@ -299,7 +308,7 @@ function useIntegrations() {
   }
 }
 
-function IntegrationsMcpSection(props: any) {
+function IntegrationsMcpSection(props: ReturnType<typeof useIntegrations>) {
   const {
     t, locale, toast, mcpEnabled, oauthClients, setOauthClients, oauthSessions, setOauthSessions, oauthCreateOpen, setOauthCreateOpen, oauthNewName, setOauthNewName, oauthNewUris, setOauthNewUris, oauthNewScopes, setOauthNewScopes, oauthCreating, oauthCreatedClient, setOauthCreatedClient, oauthDeleteId, setOauthDeleteId, oauthRevokeId, setOauthRevokeId, oauthRotateId, setOauthRotateId, oauthRotatedSecret, setOauthRotatedSecret, oauthRotating, oauthScopesExpanded, setOauthScopesExpanded, oauthIsMachine, setOauthIsMachine, activeMcpTab, setActiveMcpTab, configOpenOAuth, setConfigOpenOAuth, configOpenToken, setConfigOpenToken, mcpTokens, setMcpTokens, mcpModalOpen, setMcpModalOpen, mcpNewName, setMcpNewName, mcpCreatedToken, setMcpCreatedToken, mcpCreating, mcpDeleteId, setMcpDeleteId, copiedKey, mcpEndpoint, mcpJsonConfigOAuth, mcpJsonConfig, handleCreateMcpToken, handleDeleteMcpToken, handleCopy, handleCreateOAuthClient, handleDeleteOAuthClient, handleRotateSecret, handleRevokeSession,
   } = props
@@ -533,7 +542,7 @@ function IntegrationsMcpSection(props: any) {
   )
 }
 
-function McpTokenModals(props: any) {
+function McpTokenModals(props: ReturnType<typeof useIntegrations>) {
   const {
     t, locale, toast, mcpEnabled, oauthClients, setOauthClients, oauthSessions, setOauthSessions, oauthCreateOpen, setOauthCreateOpen, oauthNewName, setOauthNewName, oauthNewUris, setOauthNewUris, oauthNewScopes, setOauthNewScopes, oauthCreating, oauthCreatedClient, setOauthCreatedClient, oauthDeleteId, setOauthDeleteId, oauthRevokeId, setOauthRevokeId, oauthRotateId, setOauthRotateId, oauthRotatedSecret, setOauthRotatedSecret, oauthRotating, oauthScopesExpanded, setOauthScopesExpanded, oauthIsMachine, setOauthIsMachine, activeMcpTab, setActiveMcpTab, configOpenOAuth, setConfigOpenOAuth, configOpenToken, setConfigOpenToken, mcpTokens, setMcpTokens, mcpModalOpen, setMcpModalOpen, mcpNewName, setMcpNewName, mcpCreatedToken, setMcpCreatedToken, mcpCreating, mcpDeleteId, setMcpDeleteId, copiedKey, mcpEndpoint, mcpJsonConfigOAuth, mcpJsonConfig, handleCreateMcpToken, handleDeleteMcpToken, handleCopy, handleCreateOAuthClient, handleDeleteOAuthClient, handleRotateSecret, handleRevokeSession,
   } = props
@@ -620,7 +629,7 @@ function McpTokenModals(props: any) {
   )
 }
 
-function OAuthClientModals(props: any) {
+function OAuthClientModals(props: ReturnType<typeof useIntegrations>) {
   const {
     t, locale, toast, mcpEnabled, oauthClients, setOauthClients, oauthSessions, setOauthSessions, oauthCreateOpen, setOauthCreateOpen, oauthNewName, setOauthNewName, oauthNewUris, setOauthNewUris, oauthNewScopes, setOauthNewScopes, oauthCreating, oauthCreatedClient, setOauthCreatedClient, oauthDeleteId, setOauthDeleteId, oauthRevokeId, setOauthRevokeId, oauthRotateId, setOauthRotateId, oauthRotatedSecret, setOauthRotatedSecret, oauthRotating, oauthScopesExpanded, setOauthScopesExpanded, oauthIsMachine, setOauthIsMachine, activeMcpTab, setActiveMcpTab, configOpenOAuth, setConfigOpenOAuth, configOpenToken, setConfigOpenToken, mcpTokens, setMcpTokens, mcpModalOpen, setMcpModalOpen, mcpNewName, setMcpNewName, mcpCreatedToken, setMcpCreatedToken, mcpCreating, mcpDeleteId, setMcpDeleteId, copiedKey, mcpEndpoint, mcpJsonConfigOAuth, mcpJsonConfig, handleCreateMcpToken, handleDeleteMcpToken, handleCopy, handleCreateOAuthClient, handleDeleteOAuthClient, handleRotateSecret, handleRevokeSession,
   } = props
@@ -646,6 +655,7 @@ function OAuthClientModals(props: any) {
                           setOauthNewName(preset.name)
                           setOauthNewUris(preset.uris)
                           setOauthNewScopes(preset.scopes)
+                          setOauthIsMachine(false)
                         }}
                         className="px-2.5 py-1 rounded-md text-xs font-medium border transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 border-edge text-content-secondary bg-surface-secondary">
                         {preset.label}
@@ -694,7 +704,7 @@ function OAuthClientModals(props: any) {
                     {t('common.cancel')}
                   </button>
                   <button onClick={handleCreateOAuthClient}
-                    disabled={!oauthNewName.trim() || (!oauthIsMachine && !oauthNewUris.trim()) || oauthCreating}
+                    disabled={!oauthNewName.trim() || oauthNewScopes.length === 0 || (!oauthIsMachine && !oauthNewUris.trim()) || oauthCreating}
                     className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-slate-900 hover:bg-slate-700 disabled:opacity-50">
                     {oauthCreating ? t('settings.oauth.modal.creating') : t('settings.oauth.modal.create')}
                   </button>

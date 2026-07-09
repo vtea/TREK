@@ -43,7 +43,8 @@ Clients that support `mcp-remote` can connect in one of two ways.
       "command": "npx",
       "args": [
         "mcp-remote",
-        "https://<your-trek-instance>/mcp"
+        "https://<your-trek-instance>/mcp",
+        "3334"
       ]
     }
   }
@@ -54,7 +55,7 @@ When the client starts, it fetches TREK's OAuth discovery document (`/.well-know
 
 **Option 2 — pre-created OAuth client:**
 
-Create a client in TREK using the appropriate preset (Cursor, VS Code, Windsurf, or Zed — all use `http://localhost` as redirect URI), then pass the credentials via `--static-oauth-client-info`:
+Create a client in TREK using the appropriate preset (Cursor, VS Code, Windsurf, or Zed). The preset redirect URI is `http://localhost/oauth/callback` (mcp-remote uses this path; the port may vary — pin `3334` below for a fixed port). Pass the credentials via `--static-oauth-client-info`:
 
 ```json
 {
@@ -64,6 +65,7 @@ Create a client in TREK using the appropriate preset (Cursor, VS Code, Windsurf,
       "args": [
         "mcp-remote",
         "https://<your-trek-instance>/mcp",
+        "3334",
         "--static-oauth-client-info",
         "{\"client_id\": \"<your_client_id>\", \"client_secret\": \"<your_client_secret>\"}"
       ]

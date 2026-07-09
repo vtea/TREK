@@ -38,6 +38,7 @@ import stats from './stats';
 import system_notice from './system_notice';
 import todo from './todo';
 import transport from './transport';
+import travelPlan from './travelPlan';
 import trip from './trip';
 import trips from './trips';
 import undo from './undo';
@@ -87,6 +88,7 @@ const locale = {
   ...oauth,
   ...system_notice,
   ...transport,
+  ...travelPlan,
   ...help,
 };
 export default locale;

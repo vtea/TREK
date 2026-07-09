@@ -45,7 +45,12 @@ import {
   type BookingImportPreviewResponse,
   type BookingImportConfirmResponse,
   type BookingImportMode,
+  type TravelPlanChatRequest,
+  type TravelPlanConfirmRequest,
+  type TravelPlanConfirmResponse,
+  type AiPlanningMcpConfig,
 } from '@trek/shared'
+import { parseSseStream } from '../utils/sse'
 import { getSocketId } from './websocket'
 import { probeNow } from '../sync/connectivity'
 
@@ -762,9 +767,50 @@ export const reservationsApi = {
 }
 
 export const healthApi = {
-  features: (): Promise<{ bookingImport: boolean; aiParsing: boolean; collabAi: boolean }> => apiClient.get('/health/features').then(r => r.data),
-  featuresMe: (): Promise<{ collabAi: boolean; collabAiConfigured: boolean; aiParsingConfigured: boolean }> =>
-    apiClient.get('/health/features/me').then(r => r.data),
+  features: (): Promise<{ bookingImport: boolean; aiParsing: boolean; collabAi: boolean; travelPlanAi: boolean }> =>
+    apiClient.get('/health/features').then(r => r.data),
+  featuresMe: (): Promise<{
+    collabAi: boolean; collabAiConfigured: boolean; aiParsingConfigured: boolean;
+    travelPlanAi: boolean; travelPlanAiConfigured: boolean; aiPlanningMcpConfigured: boolean;
+  }> => apiClient.get('/health/features/me').then(r => r.data),
+}
+
+export const travelPlanApi = {
+  available: (): Promise<{ enabled: boolean; configured: boolean; llmConfigured: boolean; mcpConfigured: boolean }> =>
+    apiClient.get('/travel-plan/available').then(r => r.data),
+  chat: async function* (
+    data: TravelPlanChatRequest,
+    signal?: AbortSignal,
+  ): AsyncGenerator<Record<string, unknown>> {
+    const res = await fetch('/api/travel-plan/chat', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      signal,
+    })
+    if (!res.ok) {
+      let err = 'common.error'
+      try {
+        const j = await res.json()
+        err = j.error || err
+      } catch { /* ignore */ }
+      throw new Error(err)
+    }
+    if (!res.body) throw new Error('common.error')
+    yield* parseSseStream(res.body)
+  },
+  // No client timeout: per-item POI geocoding routinely exceeds the global 8s default.
+  confirm: (data: TravelPlanConfirmRequest): Promise<TravelPlanConfirmResponse> =>
+    apiClient.post('/travel-plan/confirm', data, { timeout: 0 }).then(r => r.data),
+}
+
+export const aiPlanningMcpApi = {
+  get: (): Promise<AiPlanningMcpConfig> => apiClient.get('/settings/ai-planning-mcp').then(r => r.data),
+  save: (config: AiPlanningMcpConfig): Promise<AiPlanningMcpConfig> =>
+    apiClient.put('/settings/ai-planning-mcp', config).then(r => r.data),
+  test: (serverId: string): Promise<{ ok: boolean; tools: string[] }> =>
+    apiClient.post('/settings/ai-planning-mcp/test', { serverId }).then(r => r.data),
 }
 
 export const weatherApi = {
@@ -861,38 +907,7 @@ export const collabApi = {
       throw new Error(err)
     }
     if (!res.body) throw new Error('common.error')
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    const flushBuffer = (buf: string) => {
-      const events: Record<string, unknown>[] = []
-      const parts = buf.split('\n\n')
-      const remainder = parts.pop() || ''
-      for (const part of parts) {
-        const line = part.split('\n').find(l => l.startsWith('data:'))
-        if (!line) continue
-        try {
-          events.push(JSON.parse(line.slice(5).trim()))
-        } catch { /* ignore */ }
-      }
-      return { events, remainder }
-    }
-    try {
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        const { events, remainder } = flushBuffer(buffer)
-        buffer = remainder
-        for (const ev of events) yield ev
-      }
-      if (buffer.trim()) {
-        const { events } = flushBuffer(buffer + '\n\n')
-        for (const ev of events) yield ev
-      }
-    } finally {
-      reader.releaseLock()
-    }
+    yield* parseSseStream(res.body)
   },
 }
 

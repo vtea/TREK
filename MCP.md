@@ -43,7 +43,8 @@ management required — just provide the server URL:
       "command": "npx",
       "args": [
         "mcp-remote",
-        "https://your-trek-instance.com/mcp"
+        "https://your-trek-instance.com/mcp",
+        "3334"
       ]
     }
   }

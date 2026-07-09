@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Modal from '../shared/Modal'
-import { Calendar, Camera, Search, X, UserPlus, Bell } from 'lucide-react'
-import { tripsApi, authApi } from '../../api/client'
+import ConfirmDialog from '../shared/ConfirmDialog'
+import { Calendar, Camera, Search, X, UserPlus, Bell, Sparkles } from 'lucide-react'
+import { tripsApi, authApi, travelPlanApi } from '../../api/client'
 import CustomSelect from '../shared/CustomSelect'
 import { useAuthStore } from '../../store/authStore'
 import { useCanDo } from '../../store/permissionsStore'
@@ -10,16 +12,16 @@ import { useTranslation } from '../../i18n'
 import { CustomDatePicker } from '../shared/CustomDateTimePicker'
 import { normalizeImageFile } from '../../utils/convertHeic'
 import { getTranslatedApiErrorMessage, type Trip } from '../../types'
-import type { TripCreateRequest } from '@trek/shared'
+import type { TrekPlan, TripCreateRequest } from '@trek/shared'
+import AiTripCreatePanel, { type AiTripCreatePanelHandle } from './AiTripCreatePanel'
 
 interface TripFormModalProps {
   isOpen: boolean
   onClose: () => void
-  // Create returns the new trip (so we can attach members / upload the cover);
-  // update resolves without a payload.
   onSave: (data: TripCreateRequest) => Promise<{ trip?: Trip } | void> | void
   trip: Trip | null
   onCoverUpdate?: (tripId: number, coverUrl: string | null) => void
+  onAiTripCreated?: (trip: Trip) => void
 }
 
 interface CoverSearchPhoto {
@@ -31,8 +33,9 @@ interface CoverSearchPhoto {
   link?: string | null
 }
 
-export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUpdate }: TripFormModalProps) {
+export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUpdate, onAiTripCreated }: TripFormModalProps) {
   const isEditing = !!trip
+  const navigate = useNavigate()
   const fileRef = useRef(null)
   const coverSearchSeq = useRef(0)
   const toast = useToast()
@@ -68,6 +71,28 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
   const [selectedMembers, setSelectedMembers] = useState<number[]>([])
   const [existingMembers, setExistingMembers] = useState<{ id: number; username: string }[]>([])
   const [memberSelectValue, setMemberSelectValue] = useState('')
+  const [createTab, setCreateTab] = useState<'manual' | 'ai'>('manual')
+  const [aiPlanAvailable, setAiPlanAvailable] = useState(false)
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
+  const [aiConfirming, setAiConfirming] = useState(false)
+  const [duplicateAck, setDuplicateAck] = useState(false)
+  const [aiDraftPlan, setAiDraftPlan] = useState<TrekPlan | null>(null)
+  const aiPanelRef = useRef<AiTripCreatePanelHandle>(null)
+
+  useEffect(() => {
+    if (!isOpen || isEditing) return
+    travelPlanApi.available()
+      .then(r => setAiPlanAvailable(r.configured))
+      .catch(() => setAiPlanAvailable(false))
+  }, [isOpen, isEditing])
+
+  useEffect(() => {
+    if (!isOpen) {
+      setCreateTab('manual')
+      setAiDraftPlan(null)
+      setDuplicateAck(false)
+    }
+  }, [isOpen])
 
   useEffect(() => {
     if (trip) {
@@ -311,15 +336,68 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
     return next
   })
 
+  const handleRequestClose = () => {
+    if (!isEditing && createTab === 'ai' && aiDraftPlan) {
+      setConfirmCloseOpen(true)
+      return
+    }
+    onClose()
+  }
+
+  const handleAiConfirm = async () => {
+    if (!aiDraftPlan || aiConfirming) return
+    setAiConfirming(true)
+    try {
+      const rd = tripRemindersEnabled ? 3 : 0
+      const result = await travelPlanApi.confirm({
+        plan: aiDraftPlan,
+        reminder_days: rd,
+        duplicateAcknowledged: duplicateAck || undefined,
+      })
+      const tripData = result.trip as unknown as Trip
+      onAiTripCreated?.(tripData)
+      toast.success(t('travelPlan.created'))
+      onClose()
+      navigate(`/trips/${result.tripId}`)
+    } catch (err: unknown) {
+      const ax = err as { response?: { status?: number; data?: { error?: string } } }
+      if (ax.response?.status === 409) {
+        setDuplicateAck(true)
+        toast.error(t('travelPlan.duplicateTitle'))
+        return
+      }
+      toast.error(getTranslatedApiErrorMessage(t, err, 'travelPlan.createFailed'))
+    } finally {
+      setAiConfirming(false)
+    }
+  }
+
   const inputCls = "w-full px-3 py-2.5 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:border-transparent text-sm"
+  const isAiMode = !isEditing && createTab === 'ai'
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title={isEditing ? t('dashboard.editTrip') : t('dashboard.createTrip')}
-      size="md"
+      size={isAiMode ? '2xl' : 'md'}
       footer={
+        isAiMode ? (
+          <div className="flex gap-3 justify-end">
+            <button type="button" onClick={handleRequestClose}
+              className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
+              {t('common.cancel')}
+            </button>
+            <button type="button" onClick={handleAiConfirm}
+              disabled={!aiDraftPlan || aiConfirming}
+              className="px-4 py-2 text-sm bg-slate-900 hover:bg-slate-700 disabled:bg-slate-400 text-white rounded-lg transition-colors flex items-center gap-2">
+              {aiConfirming
+                ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />{t('common.saving')}</>
+                : duplicateAck ? t('travelPlan.confirmCreateAnyway') : t('travelPlan.confirmCreate')}
+            </button>
+          </div>
+        ) : (
         <div className="flex gap-3 justify-end">
           <button type="button" onClick={onClose}
             className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
@@ -332,8 +410,34 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
               : isEditing ? t('common.update') : t('dashboard.createTrip')}
           </button>
         </div>
+        )
       }
     >
+      {!isEditing && (
+        <div className="flex gap-2 mb-4 border-b border-edge pb-3">
+          <button
+            type="button"
+            onClick={() => { setCreateTab('manual'); setAiDraftPlan(null) }}
+            className={`px-3 py-1.5 rounded-lg text-sm ${createTab === 'manual' ? 'bg-slate-900 text-white' : 'text-content-muted border border-edge'}`}
+          >
+            {t('travelPlan.tab.manual')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCreateTab('ai')}
+            disabled={!aiPlanAvailable}
+            title={!aiPlanAvailable ? t('travelPlan.unavailable') : undefined}
+            className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 disabled:opacity-40 ${createTab === 'ai' ? 'bg-slate-900 text-white' : 'text-content-muted border border-edge'}`}
+          >
+            <Sparkles size={14} />
+            {t('travelPlan.tab.ai')}
+          </button>
+        </div>
+      )}
+
+      {isAiMode ? (
+        <AiTripCreatePanel ref={aiPanelRef} onDraftPlanChange={setAiDraftPlan} />
+      ) : (
       <form onSubmit={handleSubmit} className="space-y-4" onPaste={handlePaste}>
         {error && (
           <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">{error}</div>
@@ -586,6 +690,16 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
         )}
 
       </form>
+      )}
     </Modal>
+    <ConfirmDialog
+      isOpen={confirmCloseOpen}
+      title={t('travelPlan.discardDraft')}
+      confirmLabel={t('common.discard')}
+      onConfirm={() => { setConfirmCloseOpen(false); onClose() }}
+      onClose={() => setConfirmCloseOpen(false)}
+      danger
+    />
+    </>
   )
 }

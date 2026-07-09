@@ -20,6 +20,7 @@ import {
   styleSettingKey,
   type GlMapProvider,
 } from '../Map/glProviders'
+import { AMAP_STYLE_PRESETS, normalizeAmapStyle } from '../Map/amapStyles'
 
 const MAP_PRESETS = [
   { name: 'OpenStreetMap', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png' },
@@ -45,6 +46,7 @@ type Defaults = {
   mapbox_quality_mode?: boolean
   amap_web_key?: string
   amap_security_code?: string
+  amap_style?: string
 }
 
 type MapProvider = 'leaflet' | GlMapProvider | 'amap'
@@ -117,6 +119,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
   const [mapboxStyle, setMapboxStyle] = useState('')
   const [amapWebKey, setAmapWebKey] = useState('')
   const [amapSecurityCode, setAmapSecurityCode] = useState('')
+  const [amapStyle, setAmapStyle] = useState('normal')
 
   useEffect(() => {
     adminApi.getDefaultUserSettings().then((data: Defaults) => {
@@ -127,6 +130,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
       setMapboxStyle(provider === 'leaflet' ? (data.mapbox_style || '') : styleForProvider(provider, provider === 'maplibre-gl' ? data.maplibre_style : data.mapbox_style))
       setAmapWebKey(data.amap_web_key || '')
       setAmapSecurityCode(data.amap_security_code || '')
+      setAmapStyle(normalizeAmapStyle(data.amap_style))
       setLoaded(true)
     }).catch(() => setLoaded(true))
   }, [])
@@ -149,6 +153,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
       if (key === 'mapbox_access_token') setMapboxToken('')
       if (key === 'amap_web_key') setAmapWebKey('')
       if (key === 'amap_security_code') setAmapSecurityCode('')
+      if (key === 'amap_style') setAmapStyle(normalizeAmapStyle(updated.amap_style))
       if (key === 'mapbox_style' || key === 'maplibre_style') {
         const provider = normalizeProvider(defaults.map_provider)
         setMapboxStyle(provider === 'leaflet' || provider === 'amap' ? '' : defaultStyleForProvider(provider))
@@ -351,14 +356,17 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
         <div style={{ position: 'relative', height: '200px', width: '100%', marginTop: 12 }}>
           {mapProvider === 'amap' ? (
             <AmapMapPreview
+              key="amap"
               amapWebKey={amapWebKey}
               amapSecurityCode={amapSecurityCode}
+              style={amapStyle}
               lat={48.8566}
               lng={2.3522}
               zoom={10}
             />
           ) : mapProvider === 'mapbox-gl' || mapProvider === 'maplibre-gl' ? (
             <GlMapPreview
+              key={mapProvider}
               provider={mapProvider}
               token={mapboxToken}
               style={mapboxStyle}
@@ -371,6 +379,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
           ) : (
           /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
           React.createElement(MapView as any, {
+            key: 'leaflet',
             places: mapPreviewPlaces,
             dayPlaces: [],
             route: null,
@@ -526,6 +535,22 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
               />
               <p className="text-xs mt-1 text-content-faint">{t('settings.amapSecurityCodeHint')}</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5 text-content-secondary">
+                {t('settings.amapStyle')}
+                <ResetButton field="amap_style" />
+              </label>
+              <CustomSelect
+                value={amapStyle}
+                onChange={(value: string) => {
+                  const next = normalizeAmapStyle(value)
+                  setAmapStyle(next)
+                  save({ amap_style: next })
+                }}
+                options={AMAP_STYLE_PRESETS.map(p => ({ value: p.id, label: t(p.nameKey) }))}
+                size="sm"
+              />
             </div>
           </div>
         )}

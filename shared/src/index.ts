@@ -46,6 +46,13 @@ export * from './oidc/oidc.schema';
 export * from './oauth/oauth.schema';
 export * from './admin/admin.schema';
 export * from './llm/llmBaseUrl';
+export * from './ai-planning/trek-plan.schema';
+export * from './ai-planning/ai-planning-mcp.schema';
+export * from './ai-planning/travel-plan-api.schema';
+export * from './ai-planning/travel-plan-prompt';
+export * from './ai-planning/trek-plan-validation';
+export * from './ai-planning/render-travel-plan-html';
+export * from './ai-planning/render-travel-plan-markdown';
 
 // Sanitisation helpers — used by the client today, scoped here so the server
 // has them ready if rich-text input ever ships.
