@@ -59,26 +59,66 @@ FROM node:24-trixie-slim
 WORKDIR /app
 
 # Workspace manifests only — source never enters this stage.
-COPY package.json package-lock.json ./
-COPY shared/package.json ./shared/
-COPY server/package.json ./server/
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node shared/package.json ./shared/
+COPY --chown=node:node server/package.json ./server/
 
 ARG USE_CN_MIRROR=0
 ARG SKIP_GOSU_BUILD=0
 ARG NPM_REGISTRY=
-RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi && \
+ARG TARGETARCH
+# Pin the amd64 static extractor release (KDE CDN). Override to pick up a newer build.
+ARG KITINERARY_STATIC_URL=https://cdn.kde.org/ci-builds/pim/kitinerary/release-26.04/linux/kitinerary-extractor-x86_64-26.04.3.tgz
+RUN arch="${TARGETARCH:-amd64}" && \
+    if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi && \
     if [ "$USE_CN_MIRROR" = "1" ]; then \
       sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
       sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true; \
     fi && \
     apt-get update && \
     apt-get install -y --no-install-recommends tzdata dumb-init wget ca-certificates python3 build-essential \
-    libkitinerary-bin $(if [ "$SKIP_GOSU_BUILD" = "1" ]; then echo gosu; fi) && \
+      $(if [ "$arch" = "arm64" ]; then echo libkitinerary-bin; fi) \
+      $(if [ "$SKIP_GOSU_BUILD" = "1" ]; then echo gosu; fi) && \
     npm ci --workspace=server --omit=dev && \
-    ln -sf "$(find /usr/lib -name kitinerary-extractor -type f | head -1)" /usr/local/bin/kitinerary-extractor; \
+    # Drop wrong-arch / unused native optional deps pulled in by pdfjs → canvas.
+    # Keep the host-arch gnu binary: PDFParse.getText fails without @napi-rs/canvas.
+    case "$arch" in arm64) keep=canvas-linux-arm64-gnu ;; *) keep=canvas-linux-x64-gnu ;; esac && \
+    if [ -d node_modules/@napi-rs ]; then \
+      find node_modules/@napi-rs -maxdepth 1 -type d -name 'canvas-*' ! -name "$keep" -exec rm -rf {} +; \
+    fi && \
+    # pdfjs: text extract uses the modern build only — drop legacy/browser/type trees.
+    rm -rf node_modules/pdfjs-dist/legacy \
+           node_modules/pdfjs-dist/web \
+           node_modules/pdfjs-dist/types \
+           node_modules/pdfjs-dist/image_decoders \
+           node_modules/pdfjs-dist/wasm && \
+    # swagger-ui: source maps are unused at runtime.
+    find node_modules/swagger-ui-dist -name '*.map' -delete 2>/dev/null || true && \
+    # better-sqlite3: native .node is already built; drop compile inputs.
+    rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src && \
+    # Strip docs / yarn / node headers that ship with the base image.
+    rm -rf /usr/local/include /opt/yarn-v1.22.22 \
+           /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack && \
+    find node_modules -type f \( -name '*.md' -o -name 'CHANGELOG*' -o -name 'LICENSE*' \) -delete 2>/dev/null || true && \
+    if [ "$arch" = "arm64" ]; then \
+      ln -sf "$(find /usr/lib -name kitinerary-extractor -type f | head -1)" /usr/local/bin/kitinerary-extractor; \
+    else \
+      if wget -qO /tmp/kitinerary.tgz "$KITINERARY_STATIC_URL" \
+        && mkdir -p /tmp/kitinerary \
+        && tar -xzf /tmp/kitinerary.tgz -C /tmp/kitinerary \
+        && install -m 755 /tmp/kitinerary/bin/kitinerary-extractor /usr/local/bin/kitinerary-extractor; then \
+        rm -rf /tmp/kitinerary /tmp/kitinerary.tgz; \
+      else \
+        echo "WARN: static kitinerary download failed — falling back to apt libkitinerary-bin"; \
+        rm -rf /tmp/kitinerary /tmp/kitinerary.tgz; \
+        apt-get install -y --no-install-recommends libkitinerary-bin && \
+        ln -sf "$(find /usr/lib -name kitinerary-extractor -type f | head -1)" /usr/local/bin/kitinerary-extractor; \
+      fi; \
+    fi && \
     apt-get purge -y python3 build-essential && \
     apt-get autoremove -y && \
-    rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+    rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
+    chown -R node:node /app/node_modules /app/package.json /app/package-lock.json /app/shared /app/server
 
 # gosu: compiled in stage 0, or from apt when SKIP_GOSU_BUILD=1 (CN builds).
 COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built
@@ -89,34 +129,32 @@ RUN if [ "$SKIP_GOSU_BUILD" = "1" ]; then \
     fi && rm -f /usr/local/bin/gosu-built
 
 ENV XDG_CACHE_HOME=/tmp/kf6-cache
-# Prevent Qt from probing for a display in headless containers.
+# Prevent Qt from probing for a display in headless containers (arm64 apt binary).
 ENV QT_QPA_PLATFORM=offscreen
 # Fixed path for both amd64 (static binary) and arm64 (symlink to apt binary).
 # Override with KITINERARY_EXTRACTOR_PATH if you install it elsewhere.
 ENV KITINERARY_EXTRACTOR_PATH=/usr/local/bin/kitinerary-extractor
 
-COPY --from=server-builder /app/server/dist ./server/dist
+# Includes compiled migrate-encryption.js under dist/scripts (no tsx at runtime).
+COPY --chown=node:node --from=server-builder /app/server/dist ./server/dist
 # Runtime data assets read from server/assets at runtime: airports.json (flight
 # transport search) and atlas/*.geojson.gz (Atlas country/region map). The build
 # only emits dist, so these must be copied explicitly or the features silently
 # degrade to empty in the image.
-COPY --from=server-builder /app/server/assets ./server/assets
+COPY --chown=node:node --from=server-builder /app/server/assets ./server/assets
 # tsconfig-paths/register reads this at runtime to resolve MCP SDK paths.
-COPY server/tsconfig.json ./server/
-# Encryption-key rotation is run on demand via tsx (a prod dep) straight from the
-# raw .ts source — it never enters dist, so it must be copied in explicitly or
-# `node --import tsx scripts/migrate-encryption.ts` fails with module-not-found.
-COPY server/scripts/migrate-encryption.ts ./server/scripts/migrate-encryption.ts
+COPY --chown=node:node server/tsconfig.json ./server/
 # Admin recovery script (node server/reset-admin.js) for locked-out installs.
-COPY server/reset-admin.js ./server/reset-admin.js
-COPY --from=shared-builder /app/shared/dist ./shared/dist
-COPY --from=client-builder /app/client/dist ./server/public
-COPY --from=client-builder /app/client/public/fonts ./server/public/fonts
+COPY --chown=node:node server/reset-admin.js ./server/reset-admin.js
+COPY --chown=node:node --from=shared-builder /app/shared/dist ./shared/dist
+COPY --chown=node:node --from=client-builder /app/client/dist ./server/public
+COPY --chown=node:node --from=client-builder /app/client/public/fonts ./server/public/fonts
 
+# Only chown the writable runtime dirs — never chown -R /app (that duplicates ~400MB of layers).
 RUN mkdir -p /app/data/logs /app/uploads/files /app/uploads/covers /app/uploads/avatars /app/uploads/photos && \
     ln -s /app/uploads /app/server/uploads && \
     ln -s /app/data /app/server/data && \
-    chown -R node:node /app
+    chown -R node:node /app/data /app/uploads
 
 ENV NODE_ENV=production
 ENV PORT=3000

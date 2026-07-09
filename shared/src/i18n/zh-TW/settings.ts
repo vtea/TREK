@@ -171,7 +171,9 @@ const settings: TranslationStrings = {
   'settings.oauth.modal.clientNamePlaceholder': '例如 Claude Web、我的 MCP 應用程式',
   'settings.oauth.modal.redirectUris': '重新導向 URI',
   'settings.oauth.modal.redirectUrisPlaceholder': 'https://your-app.com/callback\nhttps://your-app.com/auth',
-  'settings.oauth.modal.redirectUrisHint': '每行一個 URI。需要 HTTPS（localhost 除外）。需要完全符合。',
+  'settings.oauth.modal.redirectUrisHint':
+    '每行一個 URI。需要 HTTPS（localhost / 127.0.0.1 除外）。主機與路徑必須一致；loopback URI 可使用任意連接埠（RFC 8252）。',
+  'settings.oauth.noRedirectUris': '無（機器用戶端）',
   'settings.oauth.modal.scopes': '允許的授權範圍',
   'settings.oauth.modal.scopesHint':
     'list_trips 和 get_trip_summary 始終可用——不需要授權範圍。它們可幫助 AI 找到所需的行程 ID。',

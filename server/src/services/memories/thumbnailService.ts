@@ -1,4 +1,4 @@
-import { Jimp } from 'jimp'
+import { Jimp } from '../../utils/jimpLite'
 import path from 'path'
 import fs from 'fs/promises'
 import crypto from 'crypto'

@@ -901,7 +901,11 @@ def patch(text):
             "      sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \\\n"
             "      sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true; \\\n"
             "    fi && \\\n    apt-get update", 1)
-        text = text.replace("libkitinerary-bin &&", "libkitinerary-bin gosu &&", 1)
+        # Legacy Dockerfiles installed libkitinerary-bin unconditionally; ensure
+        # apt gosu is present when SKIP_GOSU_BUILD=1. Current Dockerfile already
+        # installs gosu via $(if [ "$SKIP_GOSU_BUILD" = "1" ]; then echo gosu; fi).
+        if "SKIP_GOSU_BUILD" not in text or 'echo gosu' not in text:
+            text = text.replace("libkitinerary-bin &&", "libkitinerary-bin gosu &&", 1)
     if 'gosu-built' not in text:
         text = text.replace("COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n",
             "COPY --from=gosu-build /out/gosu /usr/local/bin/gosu-built\n"

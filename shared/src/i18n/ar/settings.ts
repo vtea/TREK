@@ -167,7 +167,9 @@ const settings: TranslationStrings = {
   'settings.oauth.modal.clientName': 'اسم التطبيق',
   'settings.oauth.modal.clientNamePlaceholder': 'مثال: Claude Web، تطبيق MCP الخاص بي',
   'settings.oauth.modal.redirectUris': 'عناوين URI لإعادة التوجيه',
-  'settings.oauth.modal.redirectUrisHint': 'عنوان URI واحد لكل سطر. يُطلب HTTPS (localhost مستثنى). يُطبق تطابق دقيق.',
+  'settings.oauth.modal.redirectUrisHint':
+    'عنوان URI واحد لكل سطر. يُطلب HTTPS (localhost / 127.0.0.1 مستثنى). يجب تطابق المضيف والمسار؛ يمكن لـ URI الخاص بـ loopback استخدام أي منفذ (RFC 8252).',
+  'settings.oauth.noRedirectUris': 'لا يوجد (عميل آلة)',
   'settings.oauth.modal.scopes': 'النطاقات المسموح بها',
   'settings.oauth.modal.scopesHint':
     'list_trips وget_trip_summary متاحان دائماً — لا يُطلب نطاق. يساعدان الذكاء الاصطناعي في اكتشاف معرّفات الرحلات.',

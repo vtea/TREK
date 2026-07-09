@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom'
 import { Download, Eye, FileText, X } from 'lucide-react'
 import { renderTravelPlanHtml, renderTravelPlanMarkdown } from '@trek/shared'
@@ -25,17 +25,6 @@ function downloadText(content: string, filename: string, mime: string) {
   setTimeout(() => { URL.revokeObjectURL(url); a.remove() }, 100)
 }
 
-function useHtmlBlobUrl(html: string): string | null {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-    const next = URL.createObjectURL(blob)
-    setUrl(next)
-    return () => URL.revokeObjectURL(next)
-  }, [html])
-  return url
-}
-
 function TravelPlanPreviewModal({
   title,
   html,
@@ -47,7 +36,6 @@ function TravelPlanPreviewModal({
 }) {
   const { t } = useTranslation()
   const iframeRef = useRef<HTMLIFrameElement>(null)
-  const blobUrl = useHtmlBlobUrl(html)
 
   return ReactDOM.createPortal(
     <div
@@ -84,7 +72,8 @@ function TravelPlanPreviewModal({
         <iframe
           ref={iframeRef}
           title={title}
-          src={blobUrl ?? undefined}
+          srcDoc={html}
+          sandbox="allow-same-origin allow-modals"
           className="flex-1 w-full border-none bg-white"
         />
       </div>
@@ -103,7 +92,6 @@ export default function TravelPlanHtmlPreview({ plan, compact }: TravelPlanHtmlP
   const fullHtml = useMemo(() => renderTravelPlanHtml(plan), [plan])
   const markdown = useMemo(() => renderTravelPlanMarkdown(plan), [plan])
   const slug = useMemo(() => slugifyTitle(plan.trip.title), [plan.trip.title])
-  const blobUrl = useHtmlBlobUrl(html)
 
   const handleDownloadMd = () => {
     downloadText(markdown, `${slug}.md`, 'text/markdown;charset=utf-8')
@@ -139,7 +127,8 @@ export default function TravelPlanHtmlPreview({ plan, compact }: TravelPlanHtmlP
       </div>
       <iframe
         title={plan.trip.title}
-        src={blobUrl ?? undefined}
+        srcDoc={html}
+        sandbox="allow-same-origin allow-modals"
         className={`w-full border border-edge rounded-lg bg-white ${compact ? 'flex-1 min-h-0' : 'flex-1 min-h-[400px]'}`}
       />
       {modalOpen && (

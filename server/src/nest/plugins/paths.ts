@@ -73,7 +73,7 @@ export function pluginDbFile(id: string): string {
  * Prod/dev run the tsc output, so the sibling `runtime/plugin-host-entry.js`
  * exists and forks as plain node. Under vitest the code runs from `src` as TS,
  * so no `.js` sibling exists — fall back to the `.ts` source loaded via tsx (a
- * prod dependency). This keeps the fork path identical in tests and production.
+ * devDependency). This keeps the fork path identical in tests and production.
  */
 export function resolveChildEntry(): { entry: string; execArgv: string[]; forkCwd?: string; jsMode: boolean } {
   const js = path.join(__dirname, 'runtime', 'plugin-host-entry.js');

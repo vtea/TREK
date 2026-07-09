@@ -1,6 +1,6 @@
 import { db } from '../db/database';
 
-import { Jimp, JimpMime } from 'jimp';
+import { Jimp, JimpMime } from '../utils/jimpLite';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';

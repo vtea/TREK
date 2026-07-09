@@ -402,7 +402,7 @@ docker exec -it -u node \
 ### 9.6 加密密钥轮换
 
 ```bash
-docker exec -it trek node --import tsx scripts/migrate-encryption.ts
+docker exec -it trek node /app/server/dist/scripts/migrate-encryption.js
 ```
 
 ---

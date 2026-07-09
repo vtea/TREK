@@ -195,7 +195,9 @@ const settings: TranslationStrings = {
   'settings.oauth.modal.clientNamePlaceholder': 'e.g. Claude Web, My MCP App',
   'settings.oauth.modal.redirectUris': 'Redirect URIs',
   'settings.oauth.modal.redirectUrisPlaceholder': 'https://your-app.com/callback\nhttps://your-app.com/auth',
-  'settings.oauth.modal.redirectUrisHint': 'One URI per line. HTTPS required (localhost exempt). Exact match enforced.',
+  'settings.oauth.modal.redirectUrisHint':
+    'One URI per line. HTTPS required (localhost / 127.0.0.1 exempt). Host and path must match; loopback URIs may use any port (RFC 8252).',
+  'settings.oauth.noRedirectUris': 'none (machine client)',
   'settings.oauth.modal.scopes': 'Allowed Scopes',
   'settings.oauth.modal.scopesHint':
     'list_trips and get_trip_summary are always available — no scope required. They let the AI discover trip IDs needed to use any other tool.',

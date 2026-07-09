@@ -407,9 +407,26 @@ function IntegrationsMcpSection(props: ReturnType<typeof useIntegrations>) {
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                              {t('settings.oauth.clientId')}: {client.client_id}
-                              <span className="ml-3 font-sans">{t('settings.mcp.tokenCreatedAt')} {new Date(client.created_at).toLocaleDateString(locale)}</span>
+                            <div className="flex items-start gap-1.5 mt-0.5">
+                              <p className="text-xs font-mono break-all min-w-0" style={{ color: 'var(--text-tertiary)' }}>
+                                {t('settings.oauth.clientId')}: {client.client_id}
+                                <span className="ml-3 font-sans whitespace-nowrap">{t('settings.mcp.tokenCreatedAt')} {new Date(client.created_at).toLocaleDateString(locale)}</span>
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(client.client_id, `list-client-id-${client.id}`)}
+                                className="p-0.5 rounded flex-shrink-0 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700"
+                                title={t('settings.mcp.copy')}>
+                                {copiedKey === `list-client-id-${client.id}`
+                                  ? <Check className="w-3.5 h-3.5 text-green-500" />
+                                  : <Copy className="w-3.5 h-3.5" style={{ color: 'var(--text-tertiary)' }} />}
+                              </button>
+                            </div>
+                            <p className="text-xs font-mono break-all mt-1" style={{ color: 'var(--text-tertiary)' }}>
+                              {t('settings.oauth.modal.redirectUris')}:{' '}
+                              {client.allows_client_credentials || client.redirect_uris.length === 0
+                                ? t('settings.oauth.noRedirectUris')
+                                : client.redirect_uris.join(', ')}
                             </p>
                             <div className="flex flex-wrap gap-1 mt-1.5">
                               {(oauthScopesExpanded[client.id] ? client.allowed_scopes : client.allowed_scopes.slice(0, 5)).map(s => (
@@ -722,7 +739,7 @@ function OAuthClientModals(props: ReturnType<typeof useIntegrations>) {
                   <div>
                     <label className="block text-xs font-medium mb-1 text-content-secondary">{t('settings.oauth.clientId')}</label>
                     <div className="flex items-center gap-2">
-                      <code className="flex-1 px-3 py-2 rounded-lg text-xs font-mono border bg-surface-secondary border-edge text-content">
+                      <code className="flex-1 px-3 py-2 rounded-lg text-xs font-mono border break-all bg-surface-secondary border-edge text-content">
                         {oauthCreatedClient.client_id}
                       </code>
                       <button onClick={() => handleCopy(oauthCreatedClient.client_id, 'new-client-id')}

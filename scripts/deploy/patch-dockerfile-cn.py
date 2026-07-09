@@ -65,7 +65,17 @@ def patch(text: str) -> str:
             ),
             1,
         )
-        text = text.replace("libkitinerary-bin &&", "libkitinerary-bin gosu &&", 1)
+        # Legacy Dockerfiles installed libkitinerary-bin unconditionally; ensure
+        # apt gosu is present when SKIP_GOSU_BUILD=1. Current Dockerfile already
+        # installs gosu via $(if [ "$SKIP_GOSU_BUILD" = "1" ]; then echo gosu; fi).
+        if "SKIP_GOSU_BUILD" not in text or 'echo gosu' not in text:
+            text = text.replace("libkitinerary-bin &&", "libkitinerary-bin gosu &&", 1)
+            text = text.replace(
+                'echo libkitinerary-bin; fi) \\\n',
+                'echo libkitinerary-bin; fi) \\\n'
+                '      $(if [ "$SKIP_GOSU_BUILD" = "1" ]; then echo gosu; fi) \\\n',
+                1,
+            )
 
     if 'gosu-built' not in text and 'COPY --from=gosu-build /out/gosu /usr/local/bin/gosu\n' in text:
         text = text.replace(

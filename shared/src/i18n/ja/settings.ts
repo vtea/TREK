@@ -169,7 +169,9 @@ const settings: TranslationStrings = {
   'settings.oauth.modal.clientNamePlaceholder': '例：Claude Web',
   'settings.oauth.modal.redirectUris': 'リダイレクトURI',
   'settings.oauth.modal.redirectUrisPlaceholder': 'https://your-app.com/callback',
-  'settings.oauth.modal.redirectUrisHint': '1行につき1つ。HTTPS必須。',
+  'settings.oauth.modal.redirectUrisHint':
+    '1行につき1つ。HTTPS必須（localhost / 127.0.0.1 は例外）。ホストとパスは一致が必要。loopback URI は任意のポート可（RFC 8252）。',
+  'settings.oauth.noRedirectUris': 'なし（マシンクライアント）',
   'settings.oauth.modal.scopes': '許可スコープ',
   'settings.oauth.modal.scopesHint': 'list_trips と get_trip_summary は常に利用可能です。',
   'settings.oauth.modal.selectAll': 'すべて選択',
