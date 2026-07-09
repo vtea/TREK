@@ -38,29 +38,33 @@ export interface ChatMessagesProps {
   isEmojiOnly: (txt: string) => boolean
   streamingAi: { text: string; actions: { tool: string; label: string; success: boolean }[] } | null
   pendingTools: string[]
+  pendingUserText: string | null
 }
 
 export function ChatMessages({
   currentUser, tripId, t, is12h, can, trip, canEdit, messages,
   hasMore, loadingMore, replyTo, setReplyTo, hoveredId, setHoveredId, setReactMenu,
   deletingIds, scrollRef, scrollToBottom, checkAtBottom, handleLoadMore,
-  handleDelete, handleReact, isOwn, isEmojiOnly, streamingAi, pendingTools,
+  handleDelete, handleReact, isOwn, isEmojiOnly, streamingAi, pendingTools, pendingUserText,
 }: ChatMessagesProps) {
+  const showEmpty = messages.length === 0 && !streamingAi && !pendingUserText
+
   return (
     <>
-      {/* Messages */}
-      {messages.length === 0 ? (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--text-faint)', padding: 32, textAlign: 'center' }}>
-          <MessageCircle size={40} strokeWidth={1.2} style={{ opacity: 0.4 }} />
-          <span style={{ fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600 }}>{t('collab.chat.empty')}</span>
-          <span style={{ fontSize: 'calc(12px * var(--fs-scale-body, 1))', opacity: 0.6, fontFamily: 'var(--font-subtext)' }}>{t('collab.chat.emptyDesc') || ''}</span>
-        </div>
-      ) : (
-        <div ref={scrollRef} onScroll={checkAtBottom} className="chat-scroll" style={{
-          flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 14px 4px', WebkitOverflowScrolling: 'touch',
-          display: 'flex', flexDirection: 'column', gap: 1,
-        }}>
-          {hasMore && (
+      <div ref={scrollRef} onScroll={checkAtBottom} className="chat-scroll" style={{
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 14px 4px', WebkitOverflowScrolling: 'touch',
+        display: 'flex', flexDirection: 'column', gap: 1,
+        ...(showEmpty ? { justifyContent: 'center' } : {}),
+      }}>
+        {showEmpty && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, color: 'var(--text-faint)', padding: 32, textAlign: 'center' }}>
+            <MessageCircle size={40} strokeWidth={1.2} style={{ opacity: 0.4 }} />
+            <span style={{ fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600 }}>{t('collab.chat.empty')}</span>
+            <span style={{ fontSize: 'calc(12px * var(--fs-scale-body, 1))', opacity: 0.6, fontFamily: 'var(--font-subtext)' }}>{t('collab.chat.emptyDesc') || ''}</span>
+          </div>
+        )}
+
+        {!showEmpty && hasMore && (
             <div style={{ display: 'flex', justifyContent: 'center', padding: '4px 0 10px' }}>
               <button onClick={handleLoadMore} disabled={loadingMore} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'calc(11px * var(--fs-scale-caption, 1))', fontWeight: 600,
@@ -212,7 +216,7 @@ export function ChatMessages({
                             </div>
                           )}
                           {ai ? (
-                            <CollabChatAiContent text={msg.text} actions={msg.ai_actions} />
+                            <CollabChatAiContent text={msg.text} actions={msg.ai_actions} thinkingLabel={t('collab.ai.thinking')} />
                           ) : hasReply ? (
                             <div style={{ padding: '0 10px 4px' }}><MessageText text={msg.text} /></div>
                           ) : <MessageText text={msg.text} />}
@@ -295,35 +299,50 @@ export function ChatMessages({
             )
           })}
 
-          {streamingAi && (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 10, paddingRight: 40 }}>
+        {pendingUserText && (
+          <div style={{
+            display: 'flex', alignItems: 'flex-end', flexDirection: 'row-reverse',
+            gap: 6, marginTop: 10, paddingLeft: 40,
+          }}>
+            <div style={{ maxWidth: '78%' }}>
               <div style={{
-                width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                background: 'linear-gradient(135deg, #007AFF, #5856D6)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: '#007AFF', color: '#fff', borderRadius: '18px 18px 4px 18px',
+                padding: '8px 14px', fontSize: 'calc(14px * var(--fs-scale-body, 1))', lineHeight: 1.4,
+                wordBreak: 'break-word', whiteSpace: 'pre-wrap', opacity: 0.92,
               }}>
-                <Sparkles size={14} color="#fff" />
-              </div>
-              <div style={{ maxWidth: '78%' }}>
-                <span style={{ fontSize: 10, fontWeight: 600, color: '#5856D6', paddingLeft: 4 }}>AI</span>
-                <div style={{
-                  marginTop: 2, padding: '8px 14px', borderRadius: '18px 18px 18px 4px',
-                  background: 'linear-gradient(135deg, rgba(0,122,255,0.08), rgba(88,86,214,0.08))',
-                  border: '1px solid rgba(88,86,214,0.2)',
-                }}>
-                  <CollabChatAiContent text={streamingAi.text} actions={streamingAi.actions} streaming />
-                  {pendingTools?.length > 0 && (
-                    <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                      {t('collab.ai.toolRunning', { tool: pendingTools[pendingTools.length - 1] })}
-                    </div>
-                  )}
-                </div>
+                <MessageText text={pendingUserText} />
               </div>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
+        {streamingAi && (
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 10, paddingRight: 40 }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+              background: 'linear-gradient(135deg, #007AFF, #5856D6)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Sparkles size={14} color="#fff" />
+            </div>
+            <div style={{ maxWidth: '78%' }}>
+              <span style={{ fontSize: 10, fontWeight: 600, color: '#5856D6', paddingLeft: 4 }}>AI</span>
+              <div style={{
+                marginTop: 2, padding: '8px 14px', borderRadius: '18px 18px 18px 4px',
+                background: 'linear-gradient(135deg, rgba(0,122,255,0.08), rgba(88,86,214,0.08))',
+                border: '1px solid rgba(88,86,214,0.2)',
+              }}>
+                <CollabChatAiContent text={streamingAi.text} actions={streamingAi.actions} streaming thinkingLabel={t('collab.ai.thinking')} />
+                {pendingTools?.length > 0 && (
+                  <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    {t('collab.ai.toolRunning', { tool: pendingTools[pendingTools.length - 1] })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </>
   )
 }

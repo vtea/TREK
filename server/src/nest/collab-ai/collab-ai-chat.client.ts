@@ -1,9 +1,10 @@
-import { normalizeOpenAiBaseUrl, type ResolvedLlmConfig } from '../../services/llmConfig';
+import { normalizeOpenAiBaseUrl, isHtmlLlmResponse, LLM_BAD_BASE_URL, type ResolvedLlmConfig } from '../../services/llmConfig';
 import {
   buildChatCompletionExtras,
   buildOutputTokenParams,
   defaultMaxTokensForModel,
   resolveMaxTokens,
+  type LlmTokenScenario,
 } from '../../services/llmTokenParams';
 import type { AiToolDefinition } from './collab-ai-tools';
 import { toOpenAiTools } from './collab-ai-tools';
@@ -23,8 +24,8 @@ export interface ToolCall {
 
 const TIMEOUT_MS = 120_000;
 
-function tokenParams(config: ResolvedLlmConfig) {
-  const max = resolveMaxTokens(config, defaultMaxTokensForModel(config.model, 'collab'));
+function tokenParams(config: ResolvedLlmConfig, scenario: LlmTokenScenario = 'collab') {
+  const max = resolveMaxTokens(config, defaultMaxTokensForModel(config.model, scenario));
   return buildOutputTokenParams(config.model, max);
 }
 
@@ -33,10 +34,11 @@ function buildRequestBody(
   messages: ChatMessage[],
   tools: AiToolDefinition[] | undefined,
   stream: boolean,
+  tokenScenario: LlmTokenScenario = 'collab',
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model: config.model,
-    ...tokenParams(config),
+    ...tokenParams(config, tokenScenario),
     ...buildChatCompletionExtras(config.model),
     messages,
   };
@@ -122,11 +124,11 @@ export async function chatCompletion(
   config: ResolvedLlmConfig,
   messages: ChatMessage[],
   tools?: AiToolDefinition[],
-  options?: { signal?: AbortSignal },
+  options?: { signal?: AbortSignal; tokenScenario?: LlmTokenScenario },
 ): Promise<{ content: string; toolCalls: ToolCall[] }> {
   const base = normalizeOpenAiBaseUrl(config.baseUrl);
   const url = `${base}/chat/completions`;
-  const body = buildRequestBody(config, messages, tools, false);
+  const body = buildRequestBody(config, messages, tools, false, options?.tokenScenario);
 
   const controller = new AbortController();
   if (options?.signal) {
@@ -154,7 +156,12 @@ export async function chatCompletion(
     throw new Error(`LLM request failed (${res.status}): ${detail.slice(0, 300)}`);
   }
 
-  const data = (await res.json()) as {
+  const raw = await res.text();
+  if (isHtmlLlmResponse(res.headers.get('content-type'), raw)) {
+    throw new Error(LLM_BAD_BASE_URL);
+  }
+
+  let data: {
     choices?: {
       message?: {
         content?: string | null;
@@ -163,6 +170,11 @@ export async function chatCompletion(
       finish_reason?: string | null;
     }[];
   };
+  try {
+    data = JSON.parse(raw) as typeof data;
+  } catch {
+    throw new Error(LLM_BAD_BASE_URL);
+  }
 
   const choice = data.choices?.[0];
   const message = choice?.message;
@@ -185,11 +197,11 @@ export async function* chatCompletionStream(
   config: ResolvedLlmConfig,
   messages: ChatMessage[],
   tools?: AiToolDefinition[],
-  options?: { signal?: AbortSignal },
+  options?: { signal?: AbortSignal; tokenScenario?: LlmTokenScenario },
 ): AsyncGenerator<StreamEvent> {
   const base = normalizeOpenAiBaseUrl(config.baseUrl);
   const url = `${base}/chat/completions`;
-  const body = buildRequestBody(config, messages, tools, true);
+  const body = buildRequestBody(config, messages, tools, true, options?.tokenScenario);
 
   const controller = new AbortController();
   if (options?.signal) {
@@ -217,9 +229,25 @@ export async function* chatCompletionStream(
     throw new Error(`LLM request failed (${res.status}): ${detail.slice(0, 300)}`);
   }
 
+  const ct = res.headers.get('content-type');
+  if (isHtmlLlmResponse(ct, '')) {
+    await res.body.cancel().catch(() => {});
+    throw new Error(LLM_BAD_BASE_URL);
+  }
+
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  const peek = await reader.read();
+  if (peek.done) {
+    reader.releaseLock();
+    throw new Error(LLM_BAD_BASE_URL);
+  }
+  buffer += decoder.decode(peek.value, { stream: true });
+  if (isHtmlLlmResponse(ct, buffer)) {
+    reader.releaseLock();
+    throw new Error(LLM_BAD_BASE_URL);
+  }
   const state = {
     content: '',
     reasoningChars: 0,
@@ -229,33 +257,49 @@ export async function* chatCompletionStream(
   let firstChunk: string | null = null;
   let lastChunk: string | null = null;
 
+  const processSseLines = function* (lines: string[]): Generator<{ type: 'delta'; text: string }> {
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('data:')) continue;
+      const payload = trimmed.slice(5).trim();
+      if (payload === '[DONE]') continue;
+      if (firstChunk === null) firstChunk = payload;
+      lastChunk = payload;
+
+      let parsed: { choices?: StreamChoice[] };
+      try {
+        parsed = JSON.parse(payload);
+      } catch {
+        continue;
+      }
+
+      const { deltaText } = parseStreamChoice(parsed.choices?.[0], state);
+      if (deltaText) yield { type: 'delta', text: deltaText };
+    }
+  };
+
+  const flushBuffer = function* (): Generator<{ type: 'delta'; text: string }> {
+    if (!buffer) return;
+    const trailing = buffer;
+    buffer = '';
+    yield* processSseLines(trailing.split('\n'));
+  };
+
   try {
+    {
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      yield* processSseLines(lines);
+    }
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');
       buffer = lines.pop() || '';
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith('data:')) continue;
-        const payload = trimmed.slice(5).trim();
-        if (payload === '[DONE]') continue;
-        if (firstChunk === null) firstChunk = payload;
-        lastChunk = payload;
-
-        let parsed: { choices?: StreamChoice[] };
-        try {
-          parsed = JSON.parse(payload);
-        } catch {
-          continue;
-        }
-
-        const { deltaText } = parseStreamChoice(parsed.choices?.[0], state);
-        if (deltaText) yield { type: 'delta', text: deltaText };
-      }
+      yield* processSseLines(lines);
     }
+    yield* flushBuffer();
   } finally {
     reader.releaseLock();
   }

@@ -96,6 +96,7 @@ const collab: TranslationStrings = {
   'collab.ai.tabTeam': '团队',
   'collab.ai.tabPrivate': '私人 AI',
   'collab.ai.toolRunning': '正在执行 {tool}…',
+  'collab.ai.thinking': '正在思考…',
   'collab.ai.mentionSubtitle': '了解行程的 AI 助手',
 };
 export default collab;

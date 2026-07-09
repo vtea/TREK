@@ -55,6 +55,8 @@ export function useCollabChat(
   const [streamingAi, setStreamingAi] = useState<{ text: string; actions: { tool: string; label: string; success: boolean }[] } | null>(null)
   const [streamingVisibility, setStreamingVisibility] = useState<ChatView | null>(null)
   const [pendingTools, setPendingTools] = useState<string[]>([])
+  const [pendingUserText, setPendingUserText] = useState<string | null>(null)
+  const [pendingUserVisibility, setPendingUserVisibility] = useState<ChatView | null>(null)
 
   const chatViewRef = useRef(chatView)
   chatViewRef.current = chatView
@@ -236,10 +238,18 @@ export function useCollabChat(
     const controller = new AbortController()
     aiAbortRef.current = controller
     setSending(true)
+    setText('')
+    setMentionQuery(null)
+    if (textareaRef.current) textareaRef.current.style.height = 'auto'
+    setPendingUserText(body)
+    setPendingUserVisibility(visibility)
     setStreamingVisibility(visibility)
     setStreamingAi({ text: '', actions: [] })
     setPendingTools([])
+    isAtBottom.current = true
+    setTimeout(() => scrollToBottom('smooth'), 30)
     const toolCounts = new Map<string, number>()
+    let streamCompleted = false
     try {
       const payload = {
         text: body,
@@ -281,6 +291,7 @@ export function useCollabChat(
           }
         }
         if (event.type === 'done') {
+          streamCompleted = true
           const view = visibility
           if (event.userMessage) appendToBucket(view, event.userMessage as CollabChatMessage)
           if (event.aiMessage) appendToBucket(view, event.aiMessage as CollabChatMessage)
@@ -301,8 +312,22 @@ export function useCollabChat(
       toast.error(t(msg))
     } finally {
       if (aiAbortRef.current === controller) aiAbortRef.current = null
+      if (!streamCompleted && body && !(controller.signal.aborted)) {
+        const view = visibility
+        appendToBucket(view, {
+          id: -Date.now(),
+          user_id: currentUser.id,
+          username: (currentUser as { username?: string }).username ?? '',
+          text: body,
+          visibility,
+          created_at: new Date().toISOString(),
+          reply_to: replyTo?.id ?? null,
+        })
+      }
       setStreamingAi(null)
       setStreamingVisibility(null)
+      setPendingUserText(null)
+      setPendingUserVisibility(null)
       setPendingTools([])
       setSending(false)
     }
@@ -402,6 +427,7 @@ export function useCollabChat(
   }, [privateAiMode, chatView, aiAvailable, t])
 
   const showStreaming = streamingAi && streamingVisibility === chatView
+  const showPendingUser = pendingUserText && pendingUserVisibility === chatView
 
   return {
     currentUser, tripId, t, is12h, can, trip, canEdit,
@@ -415,6 +441,7 @@ export function useCollabChat(
     aiAvailable, privateAiMode, setPrivateAiMode, chatView, setChatView,
     mentionQuery, setMentionQuery, insertMention,
     streamingAi: showStreaming ? streamingAi : null,
+    pendingUserText: showPendingUser ? pendingUserText : null,
     pendingTools, placeholder,
   }
 }

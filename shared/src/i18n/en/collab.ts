@@ -96,6 +96,7 @@ const collab: TranslationStrings = {
   'collab.ai.tabTeam': 'Team',
   'collab.ai.tabPrivate': 'Private AI',
   'collab.ai.toolRunning': 'Running {tool}…',
+  'collab.ai.thinking': 'Thinking…',
   'collab.ai.mentionSubtitle': 'Trip-aware AI assistant',
 };
 export default collab;

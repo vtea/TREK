@@ -12,19 +12,34 @@ interface CollabChatAiContentProps {
   text: string
   actions?: AiAction[]
   streaming?: boolean
+  thinkingLabel?: string
 }
 
-export function CollabChatAiContent({ text, actions, streaming }: CollabChatAiContentProps) {
+export function CollabChatAiContent({ text, actions, streaming, thinkingLabel }: CollabChatAiContentProps) {
+  const showThinking = streaming && !text && !actions?.length
   return (
     <div style={{ fontSize: 'calc(14px * var(--fs-scale-body, 1))', lineHeight: 1.5 }}>
       <div className="collab-ai-markdown" style={{ wordBreak: 'break-word' }}>
-        <Markdown rehypePlugins={[rehypeSanitize]}>{text || (streaming ? '…' : '')}</Markdown>
-        {streaming && (
-          <span style={{
-            display: 'inline-block', width: 6, height: 14, marginLeft: 2,
-            background: 'var(--text-muted)', animation: 'collabAiBlink 1s step-end infinite',
-            verticalAlign: 'text-bottom',
-          }} />
+        {showThinking ? (
+          <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
+            {thinkingLabel || '…'}
+            <span style={{
+              display: 'inline-block', width: 6, height: 14, marginLeft: 2,
+              background: 'var(--text-muted)', animation: 'collabAiBlink 1s step-end infinite',
+              verticalAlign: 'text-bottom',
+            }} />
+          </span>
+        ) : (
+          <>
+            <Markdown rehypePlugins={[rehypeSanitize]}>{text}</Markdown>
+            {streaming && (
+              <span style={{
+                display: 'inline-block', width: 6, height: 14, marginLeft: 2,
+                background: 'var(--text-muted)', animation: 'collabAiBlink 1s step-end infinite',
+                verticalAlign: 'text-bottom',
+              }} />
+            )}
+          </>
         )}
       </div>
       {actions && actions.length > 0 && (

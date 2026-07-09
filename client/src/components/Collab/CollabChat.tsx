@@ -137,10 +137,14 @@ export default function CollabChat({ tripId, currentUser, tripMembers = [], coll
               width: 34, height: 34, borderRadius: '50%', border: 'none',
               background: text.trim() ? '#007AFF' : 'var(--border-primary)',
               color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: text.trim() ? 'pointer' : 'default', flexShrink: 0,
+              cursor: text.trim() && !sending ? 'pointer' : 'default', flexShrink: 0,
               transition: 'background 0.15s',
             }}>
-              <ArrowUp size={18} strokeWidth={2.5} />
+              {sending ? (
+                <div style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+              ) : (
+                <ArrowUp size={18} strokeWidth={2.5} />
+              )}
             </button>
           )}
         </div>
@@ -159,6 +163,7 @@ export default function CollabChat({ tripId, currentUser, tripMembers = [], coll
         <ReactionMenu x={reactMenu.x} y={reactMenu.y} onReact={(emoji) => handleReact(reactMenu.msgId, emoji)} onClose={() => setReactMenu(null)} />,
         document.body
       )}
+      <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>
   )
 }
