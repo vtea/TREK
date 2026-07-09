@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTripStore } from '../../store/tripStore'
 import { useCanDo } from '../../store/permissionsStore'
 import { useSettingsStore } from '../../store/settingsStore'
-import { getCached, fetchPhoto } from '../../services/photoService'
+import { getCached, fetchPhoto, canFetchPlacePhoto } from '../../services/photoService'
 import { useToast } from '../../components/shared/Toast'
 import { Map, Ticket, PackageCheck, Wallet, FolderOpen, Users, Train, Blocks } from 'lucide-react'
 import { useTranslation, translateApiError } from '../../i18n'
@@ -252,17 +252,18 @@ export function useTripPlanner() {
 
   // Start photo fetches during splash screen so images are ready when map mounts
   useEffect(() => {
-    if (isLoading || !places || places.length === 0 || !placesPhotosEnabled) return
+    if (isLoading || !places || places.length === 0) return
     for (const p of places) {
       if (p.image_url) continue
       const cacheKey = p.google_place_id || p.osm_id || `${p.lat},${p.lng}`
       if (!cacheKey || getCached(cacheKey)) continue
       const photoId = p.google_place_id || p.osm_id
-      if (photoId || (p.lat && p.lng)) {
-        fetchPhoto(cacheKey, photoId || `coords:${p.lat}:${p.lng}`, p.lat, p.lng, p.name)
+      const resolvedId = photoId || (p.lat && p.lng ? `coords:${p.lat}:${p.lng}` : null)
+      if (resolvedId && canFetchPlacePhoto(resolvedId, placesPhotosEnabled)) {
+        fetchPhoto(cacheKey, resolvedId, p.lat, p.lng, p.name)
       }
     }
-  }, [isLoading, places])
+  }, [isLoading, places, placesPhotosEnabled])
 
   // Load the trip. loadTrip hydrates every trip-scoped slice (days, places,
   // packing, todo, budget, reservations, files) so offline hydration is uniform

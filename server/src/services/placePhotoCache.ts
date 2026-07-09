@@ -144,22 +144,20 @@ export function serveFilePath(placeId: string): string | null {
   return fp;
 }
 
-// A cache entry is "referenced" while any place still points at it — either by the
-// Google place_id (the dedup key) or by the stable proxy URL stored in image_url
-// (covers coords: pseudo-ids, which never have a google_place_id).
+// A cache entry is "referenced" while any place still points at it — by Google
+// place_id, osm_id (amap:/OSM), or the stable proxy URL in image_url (coords:).
 function isReferenced(placeId: string): boolean {
-  // A collection-saved place copies image_url = proxyUrl(google_place_id) and/or
-  // the google_place_id itself, so collection_places must count as a referencing
-  // table — otherwise the nightly sweep + trip-place delete would evict a photo
-  // still shown on a collection thumbnail (#1081 photo-cache pitfall).
+  // collection_places must count too — otherwise nightly sweep + trip-place delete
+  // would evict a photo still shown on a collection thumbnail (#1081).
+  const url = proxyUrl(placeId);
   const row = db
     .prepare(
-      `SELECT 1 FROM places WHERE google_place_id = ? OR image_url = ?
+      `SELECT 1 FROM places WHERE google_place_id = ? OR osm_id = ? OR image_url = ?
        UNION ALL
-       SELECT 1 FROM collection_places WHERE google_place_id = ? OR image_url = ?
+       SELECT 1 FROM collection_places WHERE google_place_id = ? OR osm_id = ? OR image_url = ?
        LIMIT 1`,
     )
-    .get(placeId, proxyUrl(placeId), placeId, proxyUrl(placeId));
+    .get(placeId, placeId, url, placeId, placeId, url);
   return !!row;
 }
 

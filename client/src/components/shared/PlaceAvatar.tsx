@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { getCategoryIcon } from './categoryIcons'
-import { getCached, isLoading, fetchPhoto, onThumbReady } from '../../services/photoService'
+import { getCached, isLoading, fetchPhoto, onThumbReady, canFetchPlacePhoto } from '../../services/photoService'
 import { useAuthStore } from '../../store/authStore'
 import type { Place } from '../../types'
 
@@ -25,7 +25,6 @@ export default React.memo(function PlaceAvatar({ place, size = 32, category }: P
   // Observe visibility — fetch photo only when avatar enters viewport
   useEffect(() => {
     if (place.image_url) { setVisible(true); return }
-    if (!placesPhotosEnabled) return
     const el = ref.current
     if (!el) return
     // Check if already cached — show immediately without waiting for intersection
@@ -33,17 +32,21 @@ export default React.memo(function PlaceAvatar({ place, size = 32, category }: P
     const cacheKey = photoId || `${place.lat},${place.lng}`
     if (cacheKey && getCached(cacheKey)) { setVisible(true); return }
 
+    // When Google photos are disabled, still observe for amap/OSM/coords places.
+    const resolvedId = photoId || (place.lat != null && place.lng != null ? `coords:${place.lat}:${place.lng}` : null)
+    if (!canFetchPlacePhoto(resolvedId, placesPhotosEnabled)) return
+
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); io.disconnect() } }, { rootMargin: '200px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [place.id])
+  }, [place.id, placesPhotosEnabled, place.google_place_id, place.osm_id, place.image_url, place.lat, place.lng])
 
   useEffect(() => {
     if (!visible) return
     if (place.image_url) { setPhotoSrc(place.image_url); return }
-    if (!placesPhotosEnabled) return
     const photoId = place.google_place_id || place.osm_id
-    if (!photoId && !(place.lat && place.lng)) { setPhotoSrc(null); return }
+    const resolvedId = photoId || (place.lat && place.lng ? `coords:${place.lat}:${place.lng}` : null)
+    if (!resolvedId || !canFetchPlacePhoto(resolvedId, placesPhotosEnabled)) { setPhotoSrc(null); return }
 
     const cacheKey = photoId || `${place.lat},${place.lng}`
 
@@ -60,11 +63,11 @@ export default React.memo(function PlaceAvatar({ place, size = 32, category }: P
       return onThumbReady(cacheKey, thumb => setPhotoSrc(thumb))
     }
 
-    fetchPhoto(cacheKey, photoId || `coords:${place.lat}:${place.lng}`, place.lat, place.lng, place.name,
+    fetchPhoto(cacheKey, resolvedId, place.lat, place.lng, place.name,
       entry => { setPhotoSrc(entry.thumbDataUrl || entry.photoUrl) }
     )
     return onThumbReady(cacheKey, thumb => setPhotoSrc(thumb))
-  }, [visible, place.id, place.image_url, place.google_place_id, place.osm_id])
+  }, [visible, place.id, place.image_url, place.google_place_id, place.osm_id, place.lat, place.lng, placesPhotosEnabled])
 
   const bgColor = category?.color || '#6366f1'
   const IconComp = getCategoryIcon(category?.icon)

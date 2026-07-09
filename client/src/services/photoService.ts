@@ -164,3 +164,21 @@ export function getAllThumbs(): Record<string, string> {
   }
   return r
 }
+
+/**
+ * Admin "Places photos" kill-switch only disables Google Places fetches.
+ * Prefixed ids (amap:/coords:/node:/way:/relation:) and proxy URLs still load
+ * via Amap/Wikimedia — matches server maps.controller photosDisabled.
+ */
+export function isGooglePlacePhotoId(photoId: string | null | undefined): boolean {
+  if (!photoId) return false
+  if (photoId.startsWith('/api/maps/place-photo/')) return false
+  if (/^https?:\/\//i.test(photoId)) return false
+  return !photoId.includes(':')
+}
+
+/** True when this photoId may be fetched while placesPhotosEnabled is false. */
+export function canFetchPlacePhoto(photoId: string | null | undefined, placesPhotosEnabled: boolean): boolean {
+  if (placesPhotosEnabled) return true
+  return !isGooglePlacePhotoId(photoId)
+}

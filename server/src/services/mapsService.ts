@@ -16,6 +16,8 @@ function googleFetch(endpoint: string, label: string, init?: RequestInit): Promi
   const referer = process.env.APP_URL ? getAppUrl() : undefined;
   return fetch(endpoint, {
     ...init,
+    // Bound connect/read so CN/unreachable Google fails fast instead of hanging.
+    signal: init?.signal ?? AbortSignal.timeout(10000),
     headers: { ...(referer ? { Referer: referer } : {}), ...(init?.headers as Record<string, string> ?? {}) },
   });
 }
@@ -810,6 +812,9 @@ async function autocompleteNominatim(
 
 // ── Place details (Google or OSM) ────────────────────────────────────────────
 
+const COORDS_PLACE_ID_RE = /^coords:(-?\d+(?:\.\d+)?):(-?\d+(?:\.\d+)?)$/;
+const OSM_PLACE_ID_RE = /^(node|way|relation):(\d+)$/;
+
 export async function getPlaceDetails(userId: number, placeId: string, lang?: string): Promise<{ place: Record<string, unknown> }> {
   // Amap details: placeId is "amap:B0FFxxxx"
   if (placeId.startsWith('amap:')) {
@@ -820,9 +825,29 @@ export async function getPlaceDetails(userId: number, placeId: string, lang?: st
     return amapService.amapPlaceDetails(apiKey, placeId);
   }
 
-  // OSM details: placeId is "node:123456" or "way:123456" etc.
-  if (placeId.includes(':')) {
-    const [osmType, osmId] = placeId.split(':');
+  // Coordinate-only pseudo-id (right-click / photo fallback) — reverse-geocode, never Overpass.
+  const coordsMatch = placeId.match(COORDS_PLACE_ID_RE);
+  if (coordsMatch) {
+    const lat = coordsMatch[1];
+    const lng = coordsMatch[2];
+    const rev = await reverseGeocode(userId, lat, lng, lang);
+    return {
+      place: {
+        name: rev.name || '',
+        address: rev.address || '',
+        lat: parseFloat(lat),
+        lng: parseFloat(lng),
+        osm_id: placeId,
+        source: 'coords',
+      },
+    };
+  }
+
+  // OSM details: only node:/way:/relation: — not amap:/coords:/ftid.
+  const osmMatch = placeId.match(OSM_PLACE_ID_RE);
+  if (osmMatch) {
+    const osmType = osmMatch[1];
+    const osmId = osmMatch[2];
     const element = await fetchOverpassDetails(osmType, osmId);
     const details = buildOsmDetails(element?.tags || {}, osmType, osmId);
 
@@ -841,6 +866,10 @@ export async function getPlaceDetails(userId: number, placeId: string, lang?: st
         osm_id: placeId,
       },
     };
+  }
+
+  if (placeId.includes(':')) {
+    throw Object.assign(new Error('Unsupported place id'), { status: 400 });
   }
 
   // Google details
@@ -905,6 +934,11 @@ export async function getPlaceDetails(userId: number, placeId: string, lang?: st
 }
 
 export async function getPlaceDetailsExpanded(userId: number, placeId: string, lang?: string, refresh = false): Promise<{ place: Record<string, unknown> }> {
+  // Prefixed ids (amap:/coords:/OSM) have no Google expanded payload — reuse lean routing.
+  if (placeId.includes(':')) {
+    return getPlaceDetails(userId, placeId, lang);
+  }
+
   const langKey = toApiLang(lang, 'de');
   const apiKey = getMapsKey(userId);
   if (!apiKey) throw Object.assign(new Error('Google Maps API key not configured'), { status: 400 });
@@ -970,7 +1004,12 @@ export async function getPlaceDetailsExpanded(userId: number, placeId: string, l
   return { place };
 }
 
-// ── Place photo (Google or Wikimedia, disk-cached) ────────────────────────────
+// ── Place photo (Google, Amap, or Wikimedia, disk-cached) ─────────────────────
+
+/** Google Place IDs are opaque strings without a provider prefix; amap:/coords:/OSM use `type:id`. */
+function isPrefixedPlaceId(placeId: string): boolean {
+  return placeId.includes(':');
+}
 
 export async function getPlacePhoto(
   userId: number,
@@ -1000,12 +1039,12 @@ export async function getPlacePhoto(
     await acquirePhotoFetchSlot();
     try {
     const apiKey = getMapsKey(userId);
-    const isCoordLookup = placeId.startsWith('coords:');
+    const isAmapLookup = placeId.startsWith('amap:');
+    const isGooglePlaceId = !isPrefixedPlaceId(placeId) && !/^https?:\/\//i.test(placeId);
 
     // Coordinate-based Wikipedia/Wikimedia lookup. Used for coordinate-only
-    // (right-click) places and as a fallback when a Google place yields no photo,
-    // so a place added via search still gets a marker image when Google returns
-    // nothing. Returns null (without marking an error) so the caller decides.
+    // (right-click) places and as a fallback when a Google/Amap place yields no
+    // photo. Returns null (without marking an error) so the caller decides.
     const fetchWikimediaFallback = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
       if (isNaN(lat) || isNaN(lng)) return null;
       try {
@@ -1017,69 +1056,124 @@ export async function getPlacePhoto(
         if (!imgRes.ok) return null;
         const bytes = Buffer.from(await imgRes.arrayBuffer());
         const cached = await placePhotoCache.put(placeId, bytes, wiki.attribution);
+
+        // Persist proxy URL so nightly sweep keeps the cache (osm_id / google_place_id).
+        // coords: has no stable DB key — image_url is left unset; client re-fetches.
+        try {
+          if (placeId.includes(':') && !placeId.startsWith('coords:')) {
+            db.prepare(
+              'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE osm_id = ? AND (image_url IS NULL OR image_url = \'\')'
+            ).run(cached.photoUrl, placeId);
+          } else if (!placeId.includes(':') && !/^https?:\/\//i.test(placeId)) {
+            db.prepare(
+              'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE google_place_id = ? AND (image_url IS NULL OR image_url = \'\')'
+            ).run(cached.photoUrl, placeId);
+          }
+        } catch (dbErr) {
+          console.error('Failed to persist Wikimedia photo URL to database:', dbErr);
+        }
+
         return { filePath: cached.filePath, attribution: cached.attribution };
       } catch {
         return null;
       }
     };
 
-    // Google Places photo for a Google place_id. Returns null (without marking an
-    // error) on any miss — no key, URL-shaped id, request rejected, no photos, or
-    // a failed media download — so the caller can fall back to Wikimedia.
-    const fetchGooglePhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
-      // URL-shaped placeIds aren't Google IDs — legacy DBs may store raw photo URLs in image_url
-      if (!apiKey || /^https?:\/\//i.test(placeId)) return null;
+    // Amap POI photo via place/detail photos[].url. Returns null on miss so the
+    // caller can fall back to Wikimedia.
+    const fetchAmapPhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
+      const amapKey = getAmapServiceKey(userId);
+      if (!amapKey) return null;
+      try {
+        const photoUrl = await amapService.amapPlacePhotoUrl(amapKey, placeId);
+        if (!photoUrl) return null;
+        const imgRes = await safeFetchFollow(photoUrl, undefined, { bypassInternalIpAllowed: true });
+        if (!imgRes.ok) return null;
+        const bytes = Buffer.from(await imgRes.arrayBuffer());
+        if (!bytes.length) return null;
+        const cached = await placePhotoCache.put(placeId, bytes, 'Amap');
 
-      // Fetch details to get the photo name
-      const detailsRes = await googleFetch(`https://places.googleapis.com/v1/places/${placeId}`, `getPlacePhoto/details(${placeId})`, {
-        headers: {
-          'X-Goog-Api-Key': apiKey,
-          'X-Goog-FieldMask': 'photos',
-        },
-      });
-      const body = await detailsRes.text();
-      if (!detailsRes.ok) {
-        console.error('Google Places photo details error:', detailsRes.status, body.slice(0, 200));
+        // Persist stable proxy URL — Amap places key on osm_id (amap:B0...), not google_place_id.
+        try {
+          db.prepare(
+            'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE osm_id = ? AND (image_url IS NULL OR image_url = \'\')'
+          ).run(cached.photoUrl, placeId);
+        } catch (dbErr) {
+          console.error('Failed to persist Amap photo URL to database:', dbErr);
+        }
+
+        return { filePath: cached.filePath, attribution: cached.attribution };
+      } catch (err) {
+        console.warn('Amap place photo fetch failed:', (err as Error).message || err);
         return null;
       }
-      let details: GooglePlaceDetails & { error?: { message?: string } };
-      try { details = body ? JSON.parse(body) : { photos: [] }; }
-      catch { return null; }
-      if (!details.photos?.length) return null;
-
-      const photo = details.photos[0];
-      const photoName = photo.name;
-      const attribution = photo.authorAttributions?.[0]?.displayName || null;
-
-      // Fetch actual image bytes
-      const mediaRes = await googleFetch(
-        `https://places.googleapis.com/v1/${photoName}/media?maxHeightPx=400`,
-        `getPlacePhoto/media(${placeId})`,
-        { headers: { 'X-Goog-Api-Key': apiKey } }
-      );
-      if (!mediaRes.ok) return null;
-
-      const bytes = Buffer.from(await mediaRes.arrayBuffer());
-      if (!bytes.length) return null;
-
-      const cached = await placePhotoCache.put(placeId, bytes, attribution);
-
-      // Persist stable proxy URL to database
-      try {
-        db.prepare(
-          'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE google_place_id = ? AND (image_url IS NULL OR image_url = \'\')'
-        ).run(cached.photoUrl, placeId);
-      } catch (dbErr) {
-        console.error('Failed to persist photo URL to database:', dbErr);
-      }
-
-      return { filePath: cached.filePath, attribution };
     };
 
-    // Prefer the Google photo (higher quality); if Google yields nothing, fall
-    // back to the same coordinate-based Wikipedia/OSM lookup that right-click
-    // places use. Coordinate-only ids skip Google entirely.
-    if (!isCoordLookup) {
+    // Google Places photo for a Google place_id. Returns null (without marking an
+    // error) on any miss — no key, non-Google id, request rejected, no photos,
+    // network timeout, or a failed media download — so the caller can fall back.
+    const fetchGooglePhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
+      if (!apiKey || !isGooglePlaceId) return null;
+
+      try {
+        // Fetch details to get the photo name
+        const detailsRes = await googleFetch(`https://places.googleapis.com/v1/places/${placeId}`, `getPlacePhoto/details(${placeId})`, {
+          headers: {
+            'X-Goog-Api-Key': apiKey,
+            'X-Goog-FieldMask': 'photos',
+          },
+        });
+        const body = await detailsRes.text();
+        if (!detailsRes.ok) {
+          console.warn('Google Places photo details error:', detailsRes.status, body.slice(0, 200));
+          return null;
+        }
+        let details: GooglePlaceDetails & { error?: { message?: string } };
+        try { details = body ? JSON.parse(body) : { photos: [] }; }
+        catch { return null; }
+        if (!details.photos?.length) return null;
+
+        const photo = details.photos[0];
+        const photoName = photo.name;
+        const attribution = photo.authorAttributions?.[0]?.displayName || null;
+
+        // Fetch actual image bytes
+        const mediaRes = await googleFetch(
+          `https://places.googleapis.com/v1/${photoName}/media?maxHeightPx=400`,
+          `getPlacePhoto/media(${placeId})`,
+          { headers: { 'X-Goog-Api-Key': apiKey } }
+        );
+        if (!mediaRes.ok) return null;
+
+        const bytes = Buffer.from(await mediaRes.arrayBuffer());
+        if (!bytes.length) return null;
+
+        const cached = await placePhotoCache.put(placeId, bytes, attribution);
+
+        // Persist stable proxy URL to database
+        try {
+          db.prepare(
+            'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE google_place_id = ? AND (image_url IS NULL OR image_url = \'\')'
+          ).run(cached.photoUrl, placeId);
+        } catch (dbErr) {
+          console.error('Failed to persist photo URL to database:', dbErr);
+        }
+
+        return { filePath: cached.filePath, attribution };
+      } catch (err) {
+        // Connect timeouts / DNS failures must not become HTTP 500 — fall through
+        // to Wikimedia / markError so the client gets a fast null photo.
+        console.warn('Google Places photo fetch failed:', (err as Error).message || err);
+        return null;
+      }
+    };
+
+    // Prefer provider-native photos; fall back to Wikimedia. Prefixed ids
+    // (amap:/coords:/OSM) never hit Google Places.
+    if (isAmapLookup) {
+      const amapPhoto = await fetchAmapPhoto();
+      if (amapPhoto) return amapPhoto;
+    } else if (isGooglePlaceId) {
       const googlePhoto = await fetchGooglePhoto();
       if (googlePhoto) return googlePhoto;
     }

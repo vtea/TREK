@@ -332,7 +332,7 @@ function MapContextMenuHandler({ onContextMenu }: { onContextMenu: ((e: L.Leafle
 // Travel times are shown in the day sidebar (per-segment connectors), not on the map.
 
 // Module-level photo cache shared with PlaceAvatar
-import { getCached, isLoading, fetchPhoto, onThumbReady, getAllThumbs } from '../../services/photoService'
+import { getCached, isLoading, fetchPhoto, onThumbReady, getAllThumbs, canFetchPlacePhoto } from '../../services/photoService'
 import { useAuthStore } from '../../store/authStore'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import LocationButton from './LocationButton'
@@ -550,7 +550,7 @@ export const MapView = memo(function MapView({
   // include the full polyline once it has been computed.
   const routeCoords = useMemo<[number, number][]>(() => (route || []).flat() as [number, number][], [route])
   useEffect(() => {
-    if (!places || places.length === 0 || !placesPhotosEnabled) return
+    if (!places || places.length === 0) return
     const cleanups: (() => void)[] = []
 
     const setThumb = (cacheKey: string, thumb: string) => {
@@ -585,8 +585,9 @@ export const MapView = memo(function MapView({
           || place.google_place_id
           || place.osm_id
           || place.image_url
-        if (photoId || (place.lat && place.lng)) {
-          fetchPhoto(cacheKey, photoId || `coords:${place.lat}:${place.lng}`, place.lat, place.lng, place.name)
+        const resolvedId = photoId || (place.lat && place.lng ? `coords:${place.lat}:${place.lng}` : null)
+        if (resolvedId && canFetchPlacePhoto(resolvedId, placesPhotosEnabled)) {
+          fetchPhoto(cacheKey, resolvedId, place.lat, place.lng, place.name)
         }
       }
     }

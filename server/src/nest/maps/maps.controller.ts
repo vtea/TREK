@@ -160,8 +160,9 @@ export class MapsController {
     @Query('lng') lng?: string,
     @Query('name') name?: string,
   ): Promise<MapsPlacePhotoResult | { photoUrl: null }> {
-    // Kill-switch only applies to Google Places fetches — Wikimedia (coords:) stays allowed.
-    if (!placeId.startsWith('coords:') && this.maps.photosDisabled()) {
+    // Kill-switch only applies to Google Places IDs — prefixed ids
+    // (amap:/coords:/node:/way:/relation:) use Amap or Wikimedia.
+    if (!placeId.includes(':') && this.maps.photosDisabled()) {
       return { photoUrl: null };
     }
     try {

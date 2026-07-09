@@ -28,6 +28,7 @@ interface AmapPoi {
   business_area?: string;
   cityname?: string;
   adname?: string;
+  photos?: { title?: string; url?: string }[];
 }
 
 interface AmapTip {
@@ -173,6 +174,21 @@ export async function amapPlaceDetails(
       source: 'amap',
     },
   };
+}
+
+/** First POI photo URL from place/detail (extensions=all), or null if none. */
+export async function amapPlacePhotoUrl(apiKey: string, placeId: string): Promise<string | null> {
+  const id = stripAmapPrefix(placeId);
+  const params: Record<string, string> = { key: apiKey, id, extensions: 'all' };
+  try {
+    const res = await amapFetch('/v3/place/detail', params, 'place/detail/photo');
+    const data = await res.json() as { status: string; pois?: AmapPoi[] };
+    if (data.status !== '1' || !data.pois?.[0]?.photos?.length) return null;
+    const url = data.pois[0].photos.find(p => p.url)?.url;
+    return url || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Map TREK POI pill categories to Amap type codes. */

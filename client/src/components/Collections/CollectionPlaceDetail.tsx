@@ -88,7 +88,7 @@ export default function CollectionPlaceDetail({
   useEffect(() => {
     setFetchedPhoto(null)
     if (place.image_url) return
-    const photoId = place.google_place_id || place.osm_id || (place.lat != null && place.lng != null ? `${place.lat},${place.lng}` : null)
+    const photoId = place.google_place_id || place.osm_id || (place.lat != null && place.lng != null ? `coords:${place.lat}:${place.lng}` : null)
     if (!photoId) return
     let cancelled = false
     mapsApi.placePhoto(photoId, place.lat ?? undefined, place.lng ?? undefined, place.name)

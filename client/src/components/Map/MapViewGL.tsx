@@ -5,7 +5,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useAuthStore } from '../../store/authStore'
-import { getCached, isLoading, fetchPhoto, onThumbReady, getAllThumbs } from '../../services/photoService'
+import { getCached, isLoading, fetchPhoto, onThumbReady, getAllThumbs, canFetchPlacePhoto } from '../../services/photoService'
 import { CATEGORY_ICON_MAP } from '../shared/categoryIcons'
 import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from './mapboxSetup'
 import { attachLocationMarker, type LocationMarkerHandle } from './locationMarkerMapbox'
@@ -580,7 +580,7 @@ export function MapViewGL({
   const thumbRafRef = useRef<number | null>(null)
   const placeIds = useMemo(() => places.map(p => p.id).join(','), [places])
   useEffect(() => {
-    if (!places || places.length === 0 || !placesPhotosEnabled) return
+    if (!places || places.length === 0) return
     const cleanups: (() => void)[] = []
 
     const setThumb = (cacheKey: string, thumb: string) => {
@@ -612,8 +612,9 @@ export function MapViewGL({
           || place.google_place_id
           || place.osm_id
           || place.image_url
-        if (photoId || (place.lat && place.lng)) {
-          fetchPhoto(cacheKey, photoId || `coords:${place.lat}:${place.lng}`, place.lat, place.lng, place.name)
+        const resolvedId = photoId || (place.lat && place.lng ? `coords:${place.lat}:${place.lng}` : null)
+        if (resolvedId && canFetchPlacePhoto(resolvedId, placesPhotosEnabled)) {
+          fetchPhoto(cacheKey, resolvedId, place.lat, place.lng, place.name)
         }
       }
     }
