@@ -5,9 +5,21 @@ import { useCanDo } from '../../store/permissionsStore'
 import { useTripStore } from '../../store/tripStore'
 import { addListener, removeListener } from '../../api/websocket'
 import { useTranslation } from '../../i18n'
+import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import { useToast } from '../shared/Toast'
 import { getMentionQuery, hasAiMention, stripAiMention, isAiMessage } from './CollabChat.helpers'
 import type { ChatView, CollabChatMessage, ViewBucket } from './CollabChat.types'
+
+function toastAiError(
+  toast: { error: (msg: string) => void },
+  t: (key: string, params?: Record<string, string | number>) => string,
+  errorKey: string,
+  detail?: unknown,
+) {
+  const base = getTranslatedApiErrorMessage(t, new Error(errorKey), 'collab.ai.failed')
+  const extra = typeof detail === 'string' ? detail.trim() : ''
+  toast.error(extra ? `${base}: ${extra}` : base)
+}
 
 const emptyBucket = (): ViewBucket => ({ messages: [], hasMore: false, loaded: false })
 
@@ -249,7 +261,6 @@ export function useCollabChat(
     isAtBottom.current = true
     setTimeout(() => scrollToBottom('smooth'), 30)
     const toolCounts = new Map<string, number>()
-    let streamCompleted = false
     try {
       const payload = {
         text: body,
@@ -291,13 +302,12 @@ export function useCollabChat(
           }
         }
         if (event.type === 'done') {
-          streamCompleted = true
           const view = visibility
           if (event.userMessage) appendToBucket(view, event.userMessage as CollabChatMessage)
           if (event.aiMessage) appendToBucket(view, event.aiMessage as CollabChatMessage)
         }
         if (event.type === 'error') {
-          toast.error(t(String(event.error || 'common.error')))
+          toastAiError(toast, t, String(event.error || 'collab.ai.failed'), event.detail)
         }
       }
       setText('')
@@ -308,22 +318,10 @@ export function useCollabChat(
       setTimeout(() => scrollToBottom('smooth'), 50)
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') return
-      const msg = err instanceof Error ? err.message : 'common.error'
-      toast.error(t(msg))
+      toast.error(getTranslatedApiErrorMessage(t, err, 'collab.ai.failed'))
     } finally {
       if (aiAbortRef.current === controller) aiAbortRef.current = null
-      if (!streamCompleted && body && !(controller.signal.aborted)) {
-        const view = visibility
-        appendToBucket(view, {
-          id: -Date.now(),
-          user_id: currentUser.id,
-          username: (currentUser as { username?: string }).username ?? '',
-          text: body,
-          visibility,
-          created_at: new Date().toISOString(),
-          reply_to: replyTo?.id ?? null,
-        })
-      }
+      // Do not append a fake local user bubble on failure — only server `done` persists messages.
       setStreamingAi(null)
       setStreamingVisibility(null)
       setPendingUserText(null)

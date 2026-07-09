@@ -65,6 +65,7 @@ const auth: TranslationStrings = {
   'auth.userNotFound': 'User not found',
   'auth.cannotRemoveLastAdmin': 'Cannot remove the last admin',
   'auth.cannotDeleteOwnAccount': 'Cannot delete own account',
+  'auth.cannotModifySystemUser': 'Cannot modify or delete system users',
   'auth.ssoRemoveRequiresPassword':
     'Cannot remove SSO configuration while password login is disabled. Enable password login first.',
   'auth.authenticationRequired': 'Authentication required',

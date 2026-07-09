@@ -24,8 +24,12 @@ export interface ToolCall {
 
 const TIMEOUT_MS = 120_000;
 
+/** Hard cap for Collab chat — huge admin maxTokens (e.g. 128k) inflate gateway pre-charge. */
+const COLLAB_MAX_TOKENS_CAP = 16_384;
+
 function tokenParams(config: ResolvedLlmConfig, scenario: LlmTokenScenario = 'collab') {
-  const max = resolveMaxTokens(config, defaultMaxTokensForModel(config.model, scenario));
+  let max = resolveMaxTokens(config, defaultMaxTokensForModel(config.model, scenario));
+  if (scenario === 'collab') max = Math.min(max, COLLAB_MAX_TOKENS_CAP);
   return buildOutputTokenParams(config.model, max);
 }
 
@@ -304,15 +308,18 @@ export async function* chatCompletionStream(
     reader.releaseLock();
   }
 
-  if (state.finishReason === 'length' && !state.content.trim()) {
-    const debug = `reasoningChars=${state.reasoningChars} first=${firstChunk?.slice(0, 120)} last=${lastChunk?.slice(0, 120)}`;
-    throw new Error(`collab.ai.maxTokensTooLow (${debug})`);
-  }
-
   const finalToolCalls = Object.values(state.toolCalls).map(tc => {
     const raw = tc._args || '{}';
     return { id: tc.id, name: tc.name, arguments: parseToolArgs(raw) };
   });
+
+  // Reasoning-only / truncated streams often leave visible content empty.
+  // Map those to maxTokensTooLow so the UI points at the token budget instead of a generic failure.
+  if (!state.content.trim() && !finalToolCalls.length
+    && (state.finishReason === 'length' || state.reasoningChars > 0)) {
+    const debug = `reasoningChars=${state.reasoningChars} finish=${state.finishReason} first=${firstChunk?.slice(0, 120)} last=${lastChunk?.slice(0, 120)}`;
+    throw new Error(`collab.ai.maxTokensTooLow (${debug})`);
+  }
 
   yield {
     type: 'done',

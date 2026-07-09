@@ -4,6 +4,9 @@ import { db } from '../db/database';
 import { CollabNote, CollabPoll, CollabMessage, TripFile } from '../types';
 import { checkSsrf, createPinnedDispatcher } from '../utils/ssrfGuard';
 import { avatarUrl } from './avatarUrl';
+import { ensureTrekBotUserId, TREK_BOT_USERNAME, TREK_BOT_EMAIL } from './trekBotUser';
+
+export { TREK_BOT_USERNAME, TREK_BOT_EMAIL };
 
 /* ------------------------------------------------------------------ */
 /*  Internal row types                                                 */
@@ -337,9 +340,7 @@ export function formatMessage(msg: CollabMessage, reactions?: GroupedReaction[])
 
 /** System bot account for AI-authored collab messages. */
 export function getTrekBotUserId(): number {
-  const row = db.prepare("SELECT id FROM users WHERE username = 'trek-bot'").get() as { id: number } | undefined;
-  if (!row) throw new Error('trek-bot user not found');
-  return row.id;
+  return ensureTrekBotUserId(db);
 }
 
 const MESSAGE_SELECT = `
@@ -469,8 +470,19 @@ export function createMessage(
       FROM collab_messages WHERE id = ? AND trip_id = ?
     `).get(replyTo, tripId) as { id: number; visibility?: string; ai_requester_id?: number | null; deleted: number } | undefined;
     if (!replyMsg || replyMsg.deleted) return { error: 'collab.replyTargetNotFound' };
-    if (!canViewerAccessMessage(replyMsg, userId)) return { error: 'collab.replyTargetNotFound' };
     const visibility = opts?.visibility || 'team';
+    // AI replies as trek-bot, but private threads are keyed by ai_requester_id.
+    // Allow the bot to reply when the requester matches the private thread owner.
+    if (opts?.source === 'ai') {
+      if ((replyMsg.visibility || 'team') === 'private') {
+        const requesterId = opts.ai_requester_id;
+        if (requesterId == null || Number(replyMsg.ai_requester_id) !== Number(requesterId)) {
+          return { error: 'collab.replyTargetNotFound' };
+        }
+      }
+    } else if (!canViewerAccessMessage(replyMsg, userId)) {
+      return { error: 'collab.replyTargetNotFound' };
+    }
     if ((replyMsg.visibility || 'team') === 'private' && visibility === 'team') {
       return { error: 'collab.replyTargetNotFound' };
     }

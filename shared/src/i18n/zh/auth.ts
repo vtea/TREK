@@ -62,6 +62,7 @@ const auth: TranslationStrings = {
   'auth.userNotFound': '未找到用户',
   'auth.cannotRemoveLastAdmin': '无法移除最后一个管理员',
   'auth.cannotDeleteOwnAccount': '无法删除自己的账户',
+  'auth.cannotModifySystemUser': '无法修改或删除系统用户',
   'auth.ssoRemoveRequiresPassword': '密码登录已禁用时无法移除 SSO 配置，请先启用密码登录。',
   'auth.authenticationRequired': '需要登录',
   'auth.invalidToken': '令牌无效',

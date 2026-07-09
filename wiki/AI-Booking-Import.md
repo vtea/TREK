@@ -103,7 +103,7 @@ Use **Test connection** in the AI Parsing admin panel to verify your proxy/API k
 ### gpt-5 / NewAPI notes
 
 - Set **Max output tokens** to **8192 or higher** for gpt-5 and o-series reasoning models. TREK sends `max_completion_tokens` automatically for those models; if the limit is too low, the model may exhaust its budget during internal reasoning and return empty visible text.
-- TREK requests `reasoning_effort: minimal` for reasoning models in Collab chat to reduce token use on simple messages.
+- TREK requests `reasoning_effort: none` for OpenAI reasoning models (gpt-5 / o-series) in Collab and Travel Plan chat to reduce token use on simple messages. Supported values are `none|low|medium|high|xhigh` (`minimal` is rejected by current models).
 - If the output limit is still hit, Collab shows an explicit error (`AI output limit reached…`) instead of saving a placeholder `…` message.
 - Run `npm run llm:smoke` in the `server` directory to test non-stream and stream responses against your Admin-configured API (reads `travel.db`).
 

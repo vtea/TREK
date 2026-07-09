@@ -15,7 +15,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { RateLimitService } from '../auth/rate-limit.service';
 import { CollabService } from '../collab/collab.service';
-import { CollabAiService, mapLlmError } from './collab-ai.service';
+import { CollabAiService } from './collab-ai.service';
+import { formatLlmErrorEvent } from './collab-ai-errors';
 import { collabAiChatRequestSchema } from '@trek/shared';
 
 const RL_WINDOW = 60 * 1000;
@@ -82,7 +83,7 @@ export class CollabAiController {
       }
     } catch (err) {
       if (!abortController.signal.aborted) {
-        write({ type: 'error', error: mapLlmError(err) });
+        write(formatLlmErrorEvent(err, 'controller chatStream'));
       }
     } finally {
       req.off('close', onClose);

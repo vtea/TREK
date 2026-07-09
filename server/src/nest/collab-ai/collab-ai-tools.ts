@@ -145,7 +145,7 @@ export async function executeCollabAiTool(
     if (!hasTripPermission('place_edit', tripId, userId)) return { result: denied('common.noPermission') };
     const dayId = Number(args.dayId);
     if (!Number.isFinite(dayId)) return { result: denied('common.invalidRequest') };
-    if (!dayExists(tripId, dayId)) return { result: denied('common.notFound') };
+    if (!dayExists(dayId, tripId)) return { result: denied('common.notFound') };
     const placeName = String(args.name ?? '').trim();
     if (!placeName || placeName === 'undefined') return { result: denied('common.invalidRequest') };
     const place = createPlace(String(tripId), {

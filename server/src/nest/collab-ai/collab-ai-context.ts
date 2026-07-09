@@ -20,9 +20,11 @@ export function buildTripContext(tripId: number): string {
   ];
 
   for (const day of days.slice(0, 14)) {
-    const assignments = (day as { assignments?: { place_name?: string; assignment_time?: string }[] }).assignments || [];
+    const d = day as { id?: number; day_number?: number; date?: string; assignments?: { place_name?: string; assignment_time?: string }[] };
+    const assignments = d.assignments || [];
     const items = assignments.map(a => a.place_name || 'Place').join(', ') || '(empty)';
-    lines.push(`- Day ${(day as { day_number?: number }).day_number}: ${(day as { date?: string }).date || ''} — ${items}`);
+    const idPart = d.id != null ? ` (id=${d.id})` : '';
+    lines.push(`- Day ${d.day_number}${idPart}: ${d.date || ''} — ${items}`);
   }
   if (days.length > 14) lines.push(`- … and ${days.length - 14} more days`);
 
@@ -44,5 +46,7 @@ export const COLLAB_AI_SYSTEM_PROMPT = `You are Trek, an AI travel assistant emb
 You help the travel group plan their trip using the provided trip context.
 Answer concisely in the user's language. Use markdown for lists and emphasis when helpful.
 When the user asks you to modify the trip (add places, notes, polls, todos), use the available tools.
+If the user confirms a prior proposal with a short reply (yes, ok, 加, 好, 可以, 确认), call the write tools immediately — do not claim tools are unavailable.
+Use day id=N from the trip context when calling create_and_assign_place.
 Confirm what you did after executing a tool. If you cannot perform an action, explain why.
 Do not invent data not present in the context — ask clarifying questions when needed.`;

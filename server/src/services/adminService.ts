@@ -16,6 +16,7 @@ import { ADDON_IDS } from '../addons';
 import { prepareLlmAddonConfigForWrite, maskLlmAddonConfig } from './llmConfig';
 import { send as sendNotification } from './notificationService';
 import { resolveAuthToggles } from './authService';
+import { TREK_BOT_USERNAME } from './trekBotUser';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -61,10 +62,10 @@ export const isDocker = (() => {
 
 export function listUsers() {
   // Guests (#1362) are accountless trip participants, not real users — keep them out
-  // of admin user management entirely.
+  // of admin user management entirely. trek-bot is a Collab AI system account.
   const users = db.prepare(
-    'SELECT id, username, email, role, avatar, created_at, updated_at, last_login FROM users WHERE COALESCE(is_guest, 0) = 0 ORDER BY created_at DESC'
-  ).all() as (Pick<User, 'id' | 'username' | 'email' | 'role' | 'created_at' | 'updated_at' | 'last_login'> & { avatar?: string | null })[];
+    "SELECT id, username, email, role, avatar, created_at, updated_at, last_login FROM users WHERE COALESCE(is_guest, 0) = 0 AND username != ? ORDER BY created_at DESC"
+  ).all(TREK_BOT_USERNAME) as (Pick<User, 'id' | 'username' | 'email' | 'role' | 'created_at' | 'updated_at' | 'last_login'> & { avatar?: string | null })[];
   let onlineUserIds = new Set<number>();
   try {
     const { getOnlineUserIds } = require('../websocket');
@@ -128,6 +129,12 @@ export function updateUser(id: string, data: { username?: string; email?: string
 
   if (!user) return { error: 'auth.userNotFound', status: 404 };
 
+  if (user.username === TREK_BOT_USERNAME) {
+    if ((username && username !== user.username) || (email && email !== user.email) || role || password) {
+      return { error: 'auth.cannotModifySystemUser', status: 400 };
+    }
+  }
+
   if (role && !['user', 'admin'].includes(role)) {
     return { error: 'auth.invalidRole', status: 400 };
   }
@@ -189,8 +196,11 @@ export function deleteUser(id: string, currentUserId: number) {
     return { error: 'auth.cannotDeleteOwnAccount', status: 400 };
   }
 
-  const userToDel = db.prepare('SELECT id, email FROM users WHERE id = ?').get(id) as { id: number; email: string } | undefined;
+  const userToDel = db.prepare('SELECT id, email, username FROM users WHERE id = ?').get(id) as { id: number; email: string; username: string } | undefined;
   if (!userToDel) return { error: 'auth.userNotFound', status: 404 };
+  if (userToDel.username === TREK_BOT_USERNAME) {
+    return { error: 'auth.cannotModifySystemUser', status: 400 };
+  }
 
   deleteUserCompletely(userToDel.id);
   return { email: userToDel.email };

@@ -16,7 +16,7 @@ import { RateLimitService } from '../auth/rate-limit.service';
 import { travelPlanChatRequestSchema } from '@trek/shared';
 import { TravelPlanChatService } from './travel-plan-chat.service';
 import { TravelPlanConfirmService } from './travel-plan-confirm.service';
-import { mapLlmError } from '../collab-ai/collab-ai.service';
+import { formatLlmErrorEvent } from '../collab-ai/collab-ai-errors';
 import { isTravelPlanAiEnabled } from '../../services/adminService';
 import { resolveLlmConfig } from '../llm-parse/llm-config.resolver';
 import { hasEnabledMcpServer } from '../../services/aiPlanningMcpService';
@@ -84,7 +84,7 @@ export class TravelPlanController {
       }
     } catch (err) {
       if (!abortController.signal.aborted) {
-        write({ type: 'error', error: mapLlmError(err) });
+        write(formatLlmErrorEvent(err, 'travel-plan chatStream'));
       }
     } finally {
       req.off('close', onClose);

@@ -11,40 +11,28 @@ import {
 import { buildTripContext, COLLAB_AI_SYSTEM_PROMPT } from './collab-ai-context';
 import { chatCompletion, chatCompletionStream, type ChatMessage } from './collab-ai-chat.client';
 import { COLLAB_AI_TOOLS, executeCollabAiTool } from './collab-ai-tools';
-import { mapMaxTokensError } from '../../services/llmTokenParams';
+import { formatLlmErrorEvent } from './collab-ai-errors';
+
+export {
+  extractLlmErrorDetail,
+  formatLlmErrorEvent,
+  logLlmFailure,
+  mapLlmError,
+} from './collab-ai-errors';
 
 const MAX_TOOL_ROUNDS = 5;
 const HISTORY_LIMIT = 10;
 
-const ACTION_KEYWORDS = [
-  'add', 'create', 'assign', 'poll', 'todo', 'place', 'book', 'schedule',
-  'remove', 'delete', 'update', 'set', 'move', 'copy', 'import',
-  '添加', '创建', '删除', '更新', '安排', '预订', '地点', '投票',
-];
-
-function shouldIncludeTools(text: string): boolean {
-  if (text.length >= 80) return true;
-  const lower = text.toLowerCase();
-  return ACTION_KEYWORDS.some(k => lower.includes(k));
-}
-
-export function mapLlmError(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  const tokenErr = mapMaxTokensError(msg);
-  if (tokenErr) return tokenErr;
-  if (msg.includes('collab.ai.maxTokensTooLow')) return 'collab.ai.maxTokensTooLow';
-  if (msg.includes('(401)')) return 'collab.ai.unauthorized';
-  if (msg.includes('(403)')) return 'collab.ai.forbidden';
-  if (msg.includes('(404)')) return 'collab.ai.badBaseUrl';
-  if (msg.startsWith('collab.ai.')) return msg;
-  return 'collab.ai.failed';
+/** Tools for every round except the last (forces a final text reply). Always-on — no keyword gate. */
+export function toolsForRound(round: number, maxRounds = MAX_TOOL_ROUNDS) {
+  return round === maxRounds - 1 ? undefined : COLLAB_AI_TOOLS;
 }
 
 export type AiStreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'tool'; name: string; status: 'running' | 'done'; label?: string; error?: boolean }
   | { type: 'done'; userMessage: unknown; aiMessage: unknown }
-  | { type: 'error'; error: string };
+  | { type: 'error'; error: string; detail?: string };
 
 @Injectable()
 export class CollabAiService {
@@ -95,7 +83,6 @@ export class CollabAiService {
     const text = body.text.trim();
     const tripContext = buildTripContext(tripId);
     const botId = getTrekBotUserId();
-    const useTools = shouldIncludeTools(text);
 
     const history = this.buildHistory(tripId, userId, visibility);
     const messages: ChatMessage[] = [
@@ -112,16 +99,11 @@ export class CollabAiService {
       abortIfNeeded();
       let content = '';
       let toolCalls: { id: string; name: string; arguments: Record<string, unknown> }[] = [];
-      const isLastRound = round === MAX_TOOL_ROUNDS - 1;
-      const toolsForRound = isLastRound
-        ? undefined
-        : (round === 0 && useTools) || round > 0
-          ? COLLAB_AI_TOOLS
-          : undefined;
+      const roundTools = toolsForRound(round);
 
       if (round === 0) {
         try {
-          for await (const ev of chatCompletionStream(config, messages, toolsForRound, { signal })) {
+          for await (const ev of chatCompletionStream(config, messages, roundTools, { signal })) {
             if (ev.type === 'delta') {
               content += ev.text;
               yield { type: 'delta', text: ev.text };
@@ -131,30 +113,33 @@ export class CollabAiService {
             }
           }
         } catch (err) {
-          yield { type: 'error', error: mapLlmError(err) };
+          if (signal?.aborted) return;
+          yield formatLlmErrorEvent(err, `stream round ${round}`);
           return;
         }
 
         if (!toolCalls.length && !content.trim() && !emptyStreamFallbackAttempted) {
           emptyStreamFallbackAttempted = true;
           try {
-            const fallback = await chatCompletion(config, messages, undefined, { signal });
+            const fallback = await chatCompletion(config, messages, COLLAB_AI_TOOLS, { signal });
             content = fallback.content;
             toolCalls = fallback.toolCalls;
             if (content) yield { type: 'delta', text: content };
           } catch (err) {
-            yield { type: 'error', error: mapLlmError(err) };
+            if (signal?.aborted) return;
+            yield formatLlmErrorEvent(err, 'empty-stream fallback');
             return;
           }
         }
       } else {
         try {
-          const result = await chatCompletion(config, messages, toolsForRound, { signal });
+          const result = await chatCompletion(config, messages, roundTools, { signal });
           content = result.content;
           toolCalls = result.toolCalls;
           if (content) yield { type: 'delta', text: content };
         } catch (err) {
-          yield { type: 'error', error: mapLlmError(err) };
+          if (signal?.aborted) return;
+          yield formatLlmErrorEvent(err, `completion round ${round}`);
           return;
         }
       }
@@ -198,6 +183,9 @@ export class CollabAiService {
 
     if (!finalContent.trim()) {
       const errKey = actions.length ? 'collab.ai.partialComplete' : 'collab.ai.failed';
+      console.error(
+        `[collab-ai] empty final reply trip=${tripId} user=${userId} actions=${actions.length} key=${errKey}`,
+      );
       yield { type: 'error', error: errKey };
       return;
     }
