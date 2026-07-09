@@ -183,7 +183,10 @@ function SelectionController({ places, selectedPlaceId, dayPlaces, paddingOpts }
       // side-panel + bottom-inspector padding so the pin lands in the middle of the
       // *visible* map area rather than the geometric centre (where the bottom panel
       // would cover it). Reuses the same paddingOpts the fit-bounds path uses.
+      // Fall back to dayPlaces when the place is filtered out of the marker list
+      // (category / collapsed-day filters) — same as MapViewAmap / MapViewGL.
       const selected = places.find(p => p.id === selectedPlaceId)
+        || dayPlaces.find(p => p.id === selectedPlaceId)
       if (selected?.lat != null && selected?.lng != null) {
         const latlng: [number, number] = [selected.lat, selected.lng]
         const tl = paddingOpts.paddingTopLeft as [number, number] | undefined
@@ -197,7 +200,7 @@ function SelectionController({ places, selectedPlaceId, dayPlaces, paddingOpts }
       }
     }
     prev.current = selectedPlaceId
-  }, [selectedPlaceId, places, map])
+  }, [selectedPlaceId, places, dayPlaces, map])
 
   return null
 }

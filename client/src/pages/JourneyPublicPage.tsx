@@ -492,9 +492,6 @@ export default function JourneyPublicPage() {
           <img src="/icons/icon.svg" alt="travelfyp" width={18} height={18} style={{ borderRadius: 4 }} />
           <span style={{ fontSize: 'calc(11px * var(--fs-scale-caption, 1))', color: '#9ca3af' }}>{t('journey.public.sharedVia')} <strong style={{ color: '#6b7280' }}>travelfyp</strong></span>
         </div>
-        <div style={{ fontSize: 'calc(10px * var(--fs-scale-caption, 1))', color: '#d1d5db' }}>
-          Made with <span style={{ color: '#ef4444' }}>♥</span> by Maurice · <a href="https://github.com/mauriceboe/TREK" style={{ color: '#9ca3af', textDecoration: 'none' }}>GitHub</a>
-        </div>
       </div>
 
       {/* Lightbox */}

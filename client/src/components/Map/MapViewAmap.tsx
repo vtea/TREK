@@ -593,13 +593,30 @@ export function MapViewAmap({
     map.setZoomAndCenter?.(Math.max(map.getZoom(), 14), [lng, lat], false, 400)
   }, [selectedPlaceId, mapReady]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // External center/zoom
+  // External center/zoom — compare numeric values, not the center array
+  // reference. TripPlanner rebuilds defaultCenter every render, so a
+  // reference-based dep would re-run after selectedPlace flyTo and yank
+  // the camera back to the default centre.
+  const prevCenterRef = useRef<[number, number] | null>(null)
+  const prevZoomRef = useRef<number | null | undefined>(undefined)
   useEffect(() => {
     const map = mapRef.current
     if (!map || !center) return
-    map.setCenter(toGcj(center[0], center[1]))
-    if (zoom != null) map.setZoom(zoom)
-  }, [center, zoom])
+    const prev = prevCenterRef.current
+    const centerChanged = !prev || prev[0] !== center[0] || prev[1] !== center[1]
+    const zoomChanged = prevZoomRef.current !== zoom
+    if (!centerChanged && !zoomChanged) return
+    if (centerChanged) {
+      map.setCenter(toGcj(center[0], center[1]))
+      prevCenterRef.current = [center[0], center[1]]
+    }
+    if (zoomChanged && zoom != null) {
+      map.setZoom(zoom)
+      prevZoomRef.current = zoom
+    } else if (zoomChanged) {
+      prevZoomRef.current = zoom
+    }
+  }, [center?.[0], center?.[1], zoom]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
   const buttonBottom = isMobile
