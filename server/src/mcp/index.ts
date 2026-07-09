@@ -265,7 +265,12 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
+  const rawSessionId = req.headers['mcp-session-id'];
+  const sessionId = typeof rawSessionId === 'string'
+    ? rawSessionId.split(',')[0]?.trim()
+    : Array.isArray(rawSessionId)
+      ? rawSessionId[0]?.split(',')[0]?.trim()
+      : undefined;
 
   // Resume an existing session
   if (sessionId) {
@@ -275,12 +280,10 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
       return;
     }
     if (session.userId !== user.id) {
-      setAuthChallenge(res);
       res.status(403).json({ error: 'oauth.sessionDifferentUser' });
       return;
     }
     if (session.clientId !== clientId) {
-      setAuthChallenge(res);
       res.status(403).json({ error: 'oauth.sessionDifferentClient' });
       return;
     }
@@ -350,7 +353,12 @@ export async function mcpHandler(req: Request, res: Response): Promise<void> {
   });
 
   logToolCallAudit(req, user.id, clientId);
-  armSseKeepalive(res);
+  armSseKeepalive(res, () => {
+    const sid = transport.sessionId;
+    if (!sid) return;
+    const s = sessions.get(sid);
+    if (s) s.lastActivity = Date.now();
+  });
   try {
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);

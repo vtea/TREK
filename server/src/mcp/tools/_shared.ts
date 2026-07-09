@@ -80,3 +80,13 @@ export function adminRequired() {
 export function ok(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
 }
+
+export function okWithOptionalNotice(notice: string | null, data: unknown) {
+  if (!notice) return ok(data);
+  return {
+    content: [
+      { type: 'text' as const, text: notice },
+      { type: 'text' as const, text: JSON.stringify(data, null, 2) },
+    ],
+  };
+}

@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import AMapLoader from '@amap/amap-jsapi-loader'
 import { wgs84ToGcj02 } from '@trek/shared'
+import { applyAmapStyle, normalizeAmapStyle } from '../../components/Map/amapStyles'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { AtlasMapHandle } from './AtlasMapHandle'
 import type { AtlasMapProps } from './atlasMapTypes'
@@ -77,6 +78,9 @@ export const AtlasMapAmap = forwardRef<AtlasMapHandle, AtlasMapProps>(function A
 
   const amapWebKey = useSettingsStore(s => s.settings.amap_web_key)
   const amapSecurityCode = useSettingsStore(s => s.settings.amap_security_code)
+  const amapStyle = useSettingsStore(s => normalizeAmapStyle(s.settings.amap_style))
+  const amapStyleRef = useRef(amapStyle)
+  amapStyleRef.current = amapStyle
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<AMapNS>(null)
   const amapRef = useRef<AMapNS>(null)
@@ -139,6 +143,7 @@ export const AtlasMapAmap = forwardRef<AtlasMapHandle, AtlasMapProps>(function A
           zooms: [ATLAS_MIN_ZOOM, ATLAS_MAX_ZOOM],
         })
         mapRef.current = map
+        applyAmapStyle(map, AMap, amapStyleRef.current)
         map.addControl(new AMap.ToolBar({ position: 'RB' }))
 
         map.on('zoomend', () => {
@@ -166,6 +171,11 @@ export const AtlasMapAmap = forwardRef<AtlasMapHandle, AtlasMapProps>(function A
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amapWebKey, amapSecurityCode])
+
+  useEffect(() => {
+    if (!mapRef.current || !amapRef.current) return
+    applyAmapStyle(mapRef.current, amapRef.current, amapStyle)
+  }, [amapStyle])
 
   useEffect(() => {
     const map = mapRef.current

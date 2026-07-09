@@ -5,7 +5,9 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useSettingsStore } from '../../store/settingsStore'
 import { styleForActiveProvider, basemapLanguage, type GlMapProvider } from '../../components/Map/glProviders'
-import { withMapboxTelemetryOptions } from '../../components/Map/mapboxInit'
+import { withMapboxTelemetryOptions, createGlMap } from '../../components/Map/mapboxInit'
+import { AtlasMapLeaflet } from './AtlasMapLeaflet'
+import { useTranslation } from '../../i18n'
 import type { AtlasMapHandle } from './AtlasMapHandle'
 import type { AtlasMapProps } from './atlasMapTypes'
 import {
@@ -95,7 +97,9 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
   } = props
 
   const settings = useSettingsStore(s => s.settings)
+  const { t: tr } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
+  const leafletFallbackRef = useRef<AtlasMapHandle>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any>(null)
   const countryBoundsRef = useRef<Record<string, mapboxgl.LngLatBounds>>({})
@@ -104,6 +108,7 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
   const popupRef = useRef<any>(null)
   const hoveredCountryRef = useRef<string | null>(null)
   const [mapReady, setMapReady] = useState(false)
+  const [webglFailed, setWebglFailed] = useState(false)
   const isMapLibre = glProvider === 'maplibre-gl'
   const gl = (isMapLibre ? maplibregl : mapboxgl) as typeof mapboxgl
 
@@ -150,16 +155,22 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
 
   useImperativeHandle(ref, () => ({
     fitCountryBounds: (countryCode: string) => {
+      if (webglFailed) return leafletFallbackRef.current?.fitCountryBounds(countryCode)
       const map = mapRef.current
       const b = countryBoundsRef.current[countryCode]
       if (map && b) map.fitBounds(b, { padding: 24, maxZoom: 6, animate: true })
     },
     flyToPoint: (lat: number, lng: number, zoom = ATLAS_CITY_ZOOM) => {
+      if (webglFailed) return leafletFallbackRef.current?.flyToPoint(lat, lng, zoom)
       const map = mapRef.current
       if (map) map.flyTo({ center: [lng, lat], zoom, animate: true })
     },
-    invalidateSize: () => { mapRef.current?.resize() },
+    invalidateSize: () => {
+      if (webglFailed) return leafletFallbackRef.current?.invalidateSize()
+      mapRef.current?.resize()
+    },
     getVisibleCountryCodes: () => {
+      if (webglFailed) return leafletFallbackRef.current?.getVisibleCountryCodes() ?? []
       const map = mapRef.current
       if (!map) return []
       const bounds = map.getBounds()
@@ -167,16 +178,16 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
         .filter(([, b]) => bounds.intersects(b))
         .map(([code]) => code)
     },
-  }), [])
+  }), [webglFailed])
 
   useEffect(() => {
     if (!containerRef.current) return
     setMapReady(false)
+    setWebglFailed(false)
     if (glProvider === 'mapbox-gl') mapboxgl.accessToken = settings.mapbox_access_token || ''
 
     const style = styleForActiveProvider(glProvider, settings.mapbox_style, settings.maplibre_style)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const map: any = new gl.Map(withMapboxTelemetryOptions({
+    const map = createGlMap(gl, withMapboxTelemetryOptions({
       container: containerRef.current,
       style,
       center: [0, 25],
@@ -187,7 +198,11 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
       attributionControl: false,
       pitch: 0,
       bearing: 0,
-    }, isMapLibre) as any)
+    }, isMapLibre))
+    if (!map) {
+      setWebglFailed(true)
+      return
+    }
     map.addControl(new gl.NavigationControl({ showCompass: false }), 'bottom-right')
     mapRef.current = map
 
@@ -383,7 +398,7 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
       popupRef.current = null
       bucketMarkersRef.current.forEach(m => m.remove())
       bucketMarkersRef.current = []
-      map.remove()
+      try { map.remove() } catch { /* noop */ }
       mapRef.current = null
       setMapReady(false)
     }
@@ -431,6 +446,19 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
       onFitViewDone()
     }
   }, [fitViewTarget, onFitViewDone, mapReady])
+
+  if (webglFailed) {
+    const { glProvider: _gl, ...leafletProps } = props
+    return (
+      <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+        <div ref={containerRef} className="absolute w-0 h-0 overflow-hidden pointer-events-none" aria-hidden />
+        <div className="absolute top-1 left-1 right-1 z-10 px-2 py-1 text-[11px] leading-snug rounded bg-amber-50 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 pointer-events-none">
+          {tr('settings.mapWebglUnavailable')}
+        </div>
+        <AtlasMapLeaflet ref={leafletFallbackRef} {...leafletProps} />
+      </div>
+    )
+  }
 
   return (
     <div

@@ -3536,6 +3536,41 @@ function runMigrations(db: Database.Database): void {
     () => {
       db.prepare("UPDATE addons SET enabled = 1 WHERE id = 'collab'").run();
     },
+
+    // MCP OAuth presets used to register bare loopback roots (http://localhost);
+    // mcp-remote callbacks require /oauth/callback (RFC 8252 port relaxation only).
+    () => {
+      const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+      const rows = db.prepare('SELECT id, redirect_uris FROM oauth_clients').all() as { id: string; redirect_uris: string }[];
+      const update = db.prepare('UPDATE oauth_clients SET redirect_uris = ? WHERE id = ?');
+      for (const row of rows) {
+        let uris: string[];
+        try { uris = JSON.parse(row.redirect_uris) as string[]; } catch { continue; }
+        const migrated = [...new Set(uris.map(u => {
+          try {
+            const url = new URL(u);
+            if (url.protocol === 'http:' && loopback.has(url.hostname) && url.pathname === '/' && !url.search) {
+              return `${url.protocol}//${url.hostname}/oauth/callback`;
+            }
+          } catch { /* keep */ }
+          return u;
+        }))];
+        const withAliases = new Set(migrated);
+        for (const u of migrated) {
+          try {
+            const url = new URL(u);
+            if (url.protocol === 'http:' && url.pathname === '/oauth/callback' && !url.search) {
+              if (url.hostname === 'localhost') withAliases.add('http://127.0.0.1/oauth/callback');
+              if (url.hostname === '127.0.0.1') withAliases.add('http://localhost/oauth/callback');
+            }
+          } catch { /* keep */ }
+        }
+        const finalUris = [...withAliases];
+        if (JSON.stringify(finalUris) !== JSON.stringify(uris)) {
+          update.run(JSON.stringify(finalUris), row.id);
+        }
+      }
+    },
   ];
 
   if (currentVersion < migrations.length) {

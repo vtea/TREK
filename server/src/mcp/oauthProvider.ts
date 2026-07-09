@@ -14,6 +14,7 @@ import {
     revokeToken as serviceRevokeToken,
     verifyPKCE,
     getUserByAccessToken,
+    expandLegacyMcpRedirectUris,
 } from '../services/oauthService';
 import { ALL_SCOPES } from './scopes';
 import { getMcpSafeUrl } from '../services/notifications';
@@ -64,7 +65,7 @@ function rowToInfo(row: OAuthClientRow): OAuthClientInformationFull {
     return {
         client_id: row.client_id,
         client_name: row.name,
-        redirect_uris: JSON.parse(row.redirect_uris) as string[],
+        redirect_uris: expandLegacyMcpRedirectUris(JSON.parse(row.redirect_uris) as string[]),
         scope: (JSON.parse(row.allowed_scopes) as string[]).join(' '),
         token_endpoint_auth_method: row.is_public ? 'none' : 'client_secret_post',
         grant_types: ['authorization_code', 'refresh_token'],

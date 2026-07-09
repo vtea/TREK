@@ -184,9 +184,13 @@ export async function prefetchTiles(
  * "store map tiles offline" (#1135 ask 2) so the bulk tile storage — the real
  * "whole world map" concern — is reclaimed immediately.
  */
+const MAP_SW_CACHE_NAMES = ['map-tiles', 'mapbox-tiles', 'openfreemap-tiles', 'amap-tiles'] as const
+
 export async function clearTileCache(): Promise<void> {
   try {
-    if (typeof caches !== 'undefined') await caches.delete('map-tiles')
+    if (typeof caches !== 'undefined') {
+      await Promise.all(MAP_SW_CACHE_NAMES.map(n => caches.delete(n)))
+    }
   } catch {
     /* Cache Storage unavailable (no SW / private mode) — nothing to clear */
   }

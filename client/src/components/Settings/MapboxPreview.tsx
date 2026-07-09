@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import maplibregl from 'maplibre-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { isStandardFamily, supportsCustom3d, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
 import { MAPBOX_DEFAULT_STYLE, normalizeStyleForProvider, type GlMapProvider } from '../Map/glProviders'
-import { withMapboxTelemetryOptions } from '../Map/mapboxInit'
+import { createGlMap, isWebGlAvailable, withMapboxTelemetryOptions } from '../Map/mapboxInit'
+import { MapView } from '../Map/MapView'
+import { useSettingsStore } from '../../store/settingsStore'
+import { useTranslation } from '../../i18n'
 
 interface Props {
   provider?: GlMapProvider
@@ -20,11 +23,21 @@ interface Props {
 }
 
 export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style, lat, lng, zoom, enable3d, quality = false, onClick }: Props) {
+  const { t } = useTranslation()
+  const tileUrl = useSettingsStore(s => s.settings.map_tile_url || '')
+  const [webglFailed, setWebglFailed] = useState(() => !isWebGlAvailable())
   const containerRef = useRef<HTMLDivElement>(null)
+  const mountGenRef = useRef(0)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any | null>(null)
   const onClickRef = useRef(onClick)
   onClickRef.current = onClick
+  const latRef = useRef(lat)
+  const lngRef = useRef(lng)
+  const zoomRef = useRef(zoom)
+  latRef.current = lat
+  lngRef.current = lng
+  zoomRef.current = zoom
   const isMapLibre = provider === 'maplibre-gl'
   const gl = (isMapLibre ? maplibregl : mapboxgl) as any
   const glStyle = normalizeStyleForProvider(provider, style)
@@ -32,44 +45,63 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
 
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !token)) return
+    if (!isWebGlAvailable()) {
+      setWebglFailed(true)
+      return
+    }
+
+    let cancelled = false
+    const gen = ++mountGenRef.current
+    setWebglFailed(false)
     if (!isMapLibre) mapboxgl.accessToken = token
 
-    const mapOptions: Record<string, unknown> = withMapboxTelemetryOptions({
-      container: containerRef.current,
-      style: glStyle,
-      center: [lng, lat],
-      zoom,
-      pitch: enableMapbox3d ? 45 : 0,
-      attributionControl: true,
-      antialias: quality,
-    }, isMapLibre)
-    if (!isMapLibre) mapOptions.projection = quality ? 'globe' : 'mercator'
+    const initTimer = window.setTimeout(() => {
+      if (cancelled || gen !== mountGenRef.current || !containerRef.current) return
 
-    const map = new gl.Map(mapOptions as any)
-    mapRef.current = map
+      const mapOptions: Record<string, unknown> = withMapboxTelemetryOptions({
+        container: containerRef.current,
+        style: glStyle,
+        center: [lngRef.current, latRef.current],
+        zoom: zoomRef.current,
+        pitch: enableMapbox3d ? 45 : 0,
+        attributionControl: true,
+        antialias: quality,
+      }, isMapLibre)
+      if (!isMapLibre) mapOptions.projection = quality ? 'globe' : 'mercator'
 
-    map.on('load', () => {
-      if (enableMapbox3d) {
-        if (!isStandardFamily(glStyle)) addTerrainAndSky(map)
-        if (supportsCustom3d(glStyle)) {
-          const dark = document.documentElement.classList.contains('dark')
-          addCustom3dBuildings(map, dark)
+      const map = createGlMap(gl, mapOptions)
+      if (!map) {
+        if (gen === mountGenRef.current) setWebglFailed(true)
+        return
+      }
+      mapRef.current = map
+
+      map.on('load', () => {
+        if (gen !== mountGenRef.current || mapRef.current !== map) return
+        if (enableMapbox3d) {
+          if (!isStandardFamily(glStyle)) addTerrainAndSky(map)
+          if (supportsCustom3d(glStyle)) {
+            const dark = document.documentElement.classList.contains('dark')
+            addCustom3dBuildings(map, dark)
+          }
         }
-      }
-      if (glStyle === MAPBOX_DEFAULT_STYLE) {
-        try { map.setTerrain(null) } catch { /* noop */ }
-      }
-    })
+        if (glStyle === MAPBOX_DEFAULT_STYLE) {
+          try { map.setTerrain(null) } catch { /* noop */ }
+        }
+      })
 
-    map.on('click', (e) => {
-      onClickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng })
-    })
+      map.on('click', (e: { lngLat: { lat: number; lng: number } }) => {
+        onClickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng })
+      })
+    }, 0)
 
     return () => {
-      try { map.remove() } catch { /* noop */ }
+      cancelled = true
+      window.clearTimeout(initTimer)
+      try { mapRef.current?.remove() } catch { /* noop */ }
       mapRef.current = null
     }
-  }, [provider, token, glStyle, enableMapbox3d, quality])
+  }, [provider, token, glStyle, enableMapbox3d, quality, isMapLibre, gl])
 
   // Recenter without rebuilding the map when lat/lng/zoom change externally
   useEffect(() => {
@@ -81,6 +113,33 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
     return (
       <div className="flex items-center justify-center h-full bg-slate-100 dark:bg-slate-800 text-xs text-slate-500 rounded-lg border border-slate-200 dark:border-slate-700">
         Enter a Mapbox access token to preview
+      </div>
+    )
+  }
+
+  if (webglFailed) {
+    return (
+      <div className="relative w-full h-full rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
+        <div ref={containerRef} className="absolute w-0 h-0 overflow-hidden pointer-events-none" aria-hidden />
+        <div className="absolute top-1 left-1 right-1 z-10 px-2 py-1 text-[11px] leading-snug rounded bg-amber-50 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60">
+          {t('settings.mapWebglUnavailable')}
+        </div>
+        <MapView
+          places={[]}
+          dayPlaces={[]}
+          route={null}
+          selectedPlaceId={null}
+          onMarkerClick={null}
+          onMapClick={(ll: { lat: number; lng: number }) => onClick?.({ lat: ll.lat, lng: ll.lng })}
+          center={[lat, lng]}
+          zoom={zoom}
+          tileUrl={tileUrl || undefined}
+          fitKey={null}
+          dayOrderMap={[]}
+          leftWidth={0}
+          rightWidth={0}
+          hasInspector={false}
+        />
       </div>
     )
   }

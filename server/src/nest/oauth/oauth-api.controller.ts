@@ -76,7 +76,26 @@ export class OauthApiController {
       throw new HttpException({ error: 'oauth.mcpNotEnabled' }, 403);
     }
     if (!body.approved) {
-      const url = new URL(body.redirect_uri);
+      const params: AuthorizeParams = {
+        response_type: 'code',
+        client_id: body.client_id,
+        redirect_uri: body.redirect_uri,
+        scope: body.scope,
+        state: body.state,
+        code_challenge: body.code_challenge,
+        code_challenge_method: body.code_challenge_method,
+        resource: body.resource,
+      };
+      const validation = this.oauth.validateAuthorizeRequest(params, user.id);
+      if (!validation.valid) {
+        throw new HttpException({ error: validation.error, error_description: validation.error_description }, 400);
+      }
+      let url: URL;
+      try {
+        url = new URL(body.redirect_uri);
+      } catch {
+        throw new HttpException({ error: 'invalid_redirect_uri', error_description: 'oauth.redirectUriMismatch' }, 400);
+      }
       url.searchParams.set('error', 'access_denied');
       url.searchParams.set('error_description', 'oauth.userDeniedAuthorization');
       if (body.state) url.searchParams.set('state', body.state);

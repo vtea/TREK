@@ -18,7 +18,9 @@ import type { Place, Reservation } from '../../types'
 import { type Poi } from './poiCategories'
 import { buildPoiPopupHtml } from './placePopup'
 import { createMarkerElement, createPoiMarkerElement } from './markerElements'
-import { withMapboxTelemetryOptions } from './mapboxInit'
+import { withMapboxTelemetryOptions, createGlMap } from './mapboxInit'
+import { MapView } from './MapView'
+import { useTranslation } from '../../i18n'
 
 // Marker grouping for the GL map (#1385): MapLibre/Mapbox can't show the rich
 // HTML photo markers *and* cluster them natively, so we feed the place points
@@ -116,9 +118,11 @@ export function MapViewGL({
   glProvider = 'mapbox-gl',
   onMapReady,
 }: Props) {
+  const { t } = useTranslation()
   const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
   const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
   const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
+  const mapTileUrl = useSettingsStore(s => s.settings.map_tile_url || '')
   const mapbox3d = useSettingsStore(s => s.settings.mapbox_3d_enabled !== false)
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
@@ -130,6 +134,7 @@ export function MapViewGL({
   const placesPhotosEnabled = useAuthStore(s => s.placesPhotosEnabled)
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(getAllThumbs)
   const [mapReady, setMapReady] = useState(false)
+  const [webglFailed, setWebglFailed] = useState(false)
   // Hover tooltip — a cursor-following name/category/address card, matching the
   // Leaflet map's overlay exactly (no anchored popup, no photo thumbnail).
   const [hoverPlace, setHoverPlace] = useState<(Place & { category_color?: string | null; category_icon?: string | null; category_name?: string | null }) | null>(null)
@@ -185,6 +190,7 @@ export function MapViewGL({
   // Build/rebuild the map on provider/style/token/3d change
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
+    setWebglFailed(false)
     if (!isMapLibre) mapboxgl.accessToken = mapboxToken
 
     const mapOptions: Record<string, unknown> = withMapboxTelemetryOptions({
@@ -198,7 +204,12 @@ export function MapViewGL({
     }, isMapLibre)
     if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
 
-    const map = new gl.Map(mapOptions as any)
+    const map = createGlMap(gl, mapOptions)
+    if (!map) {
+      setWebglFailed(true)
+      onMapReadyRef.current?.(null)
+      return
+    }
     mapRef.current = map
     popupRef.current = new gl.Popup({
       closeButton: false,
@@ -932,6 +943,45 @@ export function MapViewGL({
           No Mapbox access token configured.<br />
           <span className="text-xs">Settings → Map → Mapbox GL</span>
         </div>
+      </div>
+    )
+  }
+
+  if (webglFailed) {
+    return (
+      <div className="w-full h-full relative">
+        <div ref={containerRef} className="absolute w-0 h-0 overflow-hidden pointer-events-none" aria-hidden />
+        <div className="absolute top-1 left-1 right-1 z-20 px-2 py-1 text-[11px] leading-snug rounded bg-amber-50 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 pointer-events-none">
+          {t('settings.mapWebglUnavailable')}
+        </div>
+        <MapView
+          places={places}
+          dayPlaces={dayPlaces}
+          route={route}
+          routeSegments={routeSegments}
+          selectedPlaceId={selectedPlaceId}
+          hoverDisabled={hoverDisabled}
+          onMarkerClick={onMarkerClick}
+          onMapClick={onMapClick}
+          onMapContextMenu={onMapContextMenu}
+          center={center}
+          zoom={zoom}
+          tileUrl={mapTileUrl || undefined}
+          fitKey={fitKey}
+          dayOrderMap={dayOrderMap}
+          leftWidth={leftWidth}
+          rightWidth={rightWidth}
+          hasInspector={hasInspector}
+          hasDayDetail={hasDayDetail}
+          reservations={reservations}
+          visibleConnectionIds={visibleConnectionIds}
+          showTransitRoutes={showTransitRoutes}
+          showReservationStats={showReservationStats}
+          onReservationClick={onReservationClick}
+          pois={pois}
+          onPoiClick={onPoiClick}
+          onViewportChange={onViewportChange}
+        />
       </div>
     )
   }

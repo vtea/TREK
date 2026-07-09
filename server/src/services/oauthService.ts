@@ -1,4 +1,5 @@
 import crypto, { randomBytes, createHash, randomUUID } from 'crypto';
+import { redirectUriMatches } from '@modelcontextprotocol/sdk/server/auth/handlers/authorize';
 import { db } from '../db/database';
 import { isAddonEnabled } from './adminService';
 import { validateScopes } from '../mcp/scopes';
@@ -19,6 +20,46 @@ const AUTH_CODE_TTL_MS     = 2 * 60 * 1000;                   // 2 minutes
 // PKCE format (RFC 7636)
 const CODE_CHALLENGE_RE = /^[A-Za-z0-9_-]{43}$/;
 const CODE_VERIFIER_RE  = /^[A-Za-z0-9\-._~]{43,128}$/;
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** Old MCP presets registered bare loopback roots; mcp-remote callbacks use /oauth/callback. */
+export function expandLegacyMcpRedirectUris(uris: string[]): string[] {
+  const out = new Set(uris);
+  for (const u of uris) {
+    try {
+      const url = new URL(u);
+      if (url.protocol !== 'http:' || !LOOPBACK_HOSTS.has(url.hostname)) continue;
+      if (url.pathname === '/' && !url.search) {
+        out.add(`${url.protocol}//${url.hostname}/oauth/callback`);
+      }
+      // mcp-remote may callback on localhost or 127.0.0.1; SDK forbids cross-host match.
+      if (url.pathname === '/oauth/callback' && !url.search) {
+        if (url.hostname === 'localhost') out.add('http://127.0.0.1/oauth/callback');
+        if (url.hostname === '127.0.0.1') out.add('http://localhost/oauth/callback');
+      }
+    } catch { /* ignore invalid URIs */ }
+  }
+  return [...out];
+}
+
+// ponytail: in-process grace only; multi-worker refresh races need DB row lock + shared cache.
+const REFRESH_GRACE_MS = 30_000;
+interface IssuedOAuthTokens {
+  access_token: string;
+  refresh_token: string;
+  token_type: 'Bearer';
+  expires_in: number;
+  scope: string;
+}
+const refreshGraceCache = new Map<string, { tokens: IssuedOAuthTokens; expiresAt: number }>();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of refreshGraceCache) {
+    if (now > entry.expiresAt) refreshGraceCache.delete(key);
+  }
+}, 60_000).unref();
 
 // ---------------------------------------------------------------------------
 // In-memory auth code store (short-lived, no need for DB persistence)
@@ -139,7 +180,7 @@ export function createOAuthClient(
     } catch {
       return { error: 'oauth.invalidRedirectUri', status: 400 };
     }
-    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+    if (parsed.protocol !== 'https:' && !LOOPBACK_HOSTS.has(parsed.hostname)) {
       return { error: 'oauth.redirectUriHttpsRequired', status: 400 };
     }
   }
@@ -227,6 +268,7 @@ export function deleteOAuthClient(
 ): { error?: string; status?: number; success?: boolean } {
   const row = db.prepare('SELECT id, client_id FROM oauth_clients WHERE id = ? AND user_id = ?').get(clientRowId, userId) as OAuthClientRow | undefined;
   if (!row) return { error: 'oauth.clientNotFound', status: 404 };
+  revokeUserSessionsForClient(userId, row.client_id);
   db.prepare('DELETE FROM oauth_clients WHERE id = ?').run(clientRowId);
   writeAudit({ userId, action: 'oauth.client.delete', details: { client_id: row.client_id }, ip });
   return { success: true };
@@ -454,13 +496,17 @@ export function refreshTokens(
 
   // ---- Replay detection (C3) ----
   if (row.revoked_at) {
-    // A revoked refresh token was replayed — assume token theft. Cascade-revoke the chain.
+    const grace = refreshGraceCache.get(hash);
+    if (grace && Date.now() < grace.expiresAt) {
+      return { tokens: grace.tokens };
+    }
+    const revokedMs = new Date(row.revoked_at).getTime();
+    if (Date.now() - revokedMs < REFRESH_GRACE_MS) {
+      return { error: 'invalid_grant', status: 400 };
+    }
     const rootId = findChainRoot(row.id);
     revokeChain(rootId);
-
-  
     revokeUserSessionsForClient(row.user_id, clientId);
-
     writeAudit({
       userId: row.user_id,
       action: 'oauth.token.replay_detected',
@@ -468,20 +514,16 @@ export function refreshTokens(
       ip,
     });
     logWarn(`[OAuth] Refresh token replay detected for user=${row.user_id} client=${clientId} ip=${ip ?? '-'}`);
-
     return { error: 'invalid_grant', status: 400 };
   }
 
   if (new Date(row.refresh_token_expires_at) < new Date()) return { error: 'invalid_grant', status: 400 };
 
-  // Revoke old pair immediately (rotation) and issue new pair linked to old row
-  db.prepare('UPDATE oauth_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?').run(row.id);
-
-  // Terminate active MCP sessions for the old token's client so client must re-authenticate
-
-  revokeUserSessionsForClient(row.user_id, clientId);
-
-  const tokens = issueTokens(clientId, row.user_id, JSON.parse(row.scopes), row.id, row.audience ?? null);
+  const tokens = db.transaction(() => {
+    db.prepare('UPDATE oauth_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?').run(row.id);
+    return issueTokens(clientId, row.user_id, JSON.parse(row.scopes), row.id, row.audience ?? null);
+  })();
+  refreshGraceCache.set(hash, { tokens, expiresAt: Date.now() + REFRESH_GRACE_MS });
   writeAudit({ userId: row.user_id, action: 'oauth.token.refresh', details: { client_id: clientId }, ip });
 
   return { tokens };
@@ -609,8 +651,8 @@ export function validateAuthorizeRequest(
     return { valid: false, error: 'invalid_client', error_description: 'oauth.unknownClientId' };
   }
 
-  const allowedUris: string[] = JSON.parse(client.redirect_uris);
-  if (!params.redirect_uri || !allowedUris.includes(params.redirect_uri)) {
+  const allowedUris = expandLegacyMcpRedirectUris(JSON.parse(client.redirect_uris) as string[]);
+  if (!params.redirect_uri || !allowedUris.some(registered => redirectUriMatches(params.redirect_uri, registered))) {
     return { valid: false, error: 'invalid_redirect_uri', error_description: 'oauth.redirectUriMismatch' };
   }
 

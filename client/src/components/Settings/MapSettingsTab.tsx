@@ -19,6 +19,7 @@ import {
   normalizeStyleForProvider,
   type GlMapProvider,
 } from '../Map/glProviders'
+import { AMAP_STYLE_PRESETS, normalizeAmapStyle } from '../Map/amapStyles'
 
 interface MapPreset {
   name: string
@@ -126,6 +127,66 @@ function StyleDropdown({ value, provider, onChange }: { value: string; provider:
   )
 }
 
+function AmapStyleDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+
+  const selected = AMAP_STYLE_PRESETS.find(p => p.id === value)
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900 hover:border-slate-400 focus:ring-2 focus:ring-slate-400 focus:border-transparent"
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="text-slate-900 dark:text-white truncate">
+            {selected ? t(selected.nameKey) : t('settings.amapStylePlaceholder')}
+          </span>
+          {selected && (
+            <span className="flex items-center gap-1 flex-shrink-0">
+              {(selected.tags || []).map(tag => <TagChip key={tag} tag={tag} />)}
+            </span>
+          )}
+        </span>
+        <ChevronDown size={14} className="flex-shrink-0 text-slate-400" />
+      </button>
+      {open && (
+        <div className="absolute z-20 mt-1 w-full max-h-80 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1">
+          {AMAP_STYLE_PRESETS.map(preset => {
+            const isActive = preset.id === value
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => { onChange(preset.id); setOpen(false) }}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800 ${isActive ? 'bg-slate-50 dark:bg-slate-800' : ''}`}
+              >
+                <span className="flex items-center gap-2 flex-wrap">
+                  <span className="text-slate-900 dark:text-white font-medium">{t(preset.nameKey)}</span>
+                  {(preset.tags || []).map(tag => <TagChip key={tag} tag={tag} />)}
+                </span>
+                {isActive && <Check size={14} className="flex-shrink-0 text-slate-900 dark:text-white" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 type Provider = 'leaflet' | GlMapProvider | 'amap'
 
 function normalizeProvider(value: unknown): Provider {
@@ -163,6 +224,7 @@ export default function MapSettingsTab(): React.ReactElement {
   const [geoProvider, setGeoProvider] = useState<string>(settings.geo_provider || 'auto')
   const [amapWebKey, setAmapWebKey] = useState<string>(settings.amap_web_key || '')
   const [amapSecurityCode, setAmapSecurityCode] = useState<string>(settings.amap_security_code || '')
+  const [amapStyle, setAmapStyle] = useState<string>(normalizeAmapStyle(settings.amap_style))
   const [showAmapKeys, setShowAmapKeys] = useState(false)
 
   useEffect(() => {
@@ -179,6 +241,7 @@ export default function MapSettingsTab(): React.ReactElement {
     setGeoProvider(settings.geo_provider || 'auto')
     setAmapWebKey(settings.amap_web_key || '')
     setAmapSecurityCode(settings.amap_security_code || '')
+    setAmapStyle(normalizeAmapStyle(settings.amap_style))
   }, [settings])
 
   const handleMapClick = useCallback((mapInfo) => {
@@ -217,6 +280,7 @@ export default function MapSettingsTab(): React.ReactElement {
         geo_provider: geoProvider,
         amap_web_key: amapWebKey,
         amap_security_code: amapSecurityCode,
+        amap_style: normalizeAmapStyle(amapStyle),
         map_tile_url: mapTileUrl,
         mapbox_access_token: mapboxToken,
         ...stylePatch,
@@ -378,6 +442,13 @@ export default function MapSettingsTab(): React.ReactElement {
         </div>
       )}
 
+      {provider === 'amap' && (
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.amapStyle')}</label>
+          <AmapStyleDropdown value={amapStyle} onChange={setAmapStyle} />
+        </div>
+      )}
+
       {/* Leaflet settings */}
       {provider === 'leaflet' && (
         <div>
@@ -511,8 +582,10 @@ export default function MapSettingsTab(): React.ReactElement {
         <div style={{ position: 'relative', inset: 0, height: '200px', width: '100%' }}>
           {provider === 'amap' ? (
             <AmapMapPreview
+              key="amap"
               amapWebKey={amapWebKey}
               amapSecurityCode={amapSecurityCode}
+              style={amapStyle}
               lat={parseFloat(String(defaultLat)) || 48.8566}
               lng={parseFloat(String(defaultLng)) || 2.3522}
               zoom={parseInt(String(defaultZoom)) || 10}
@@ -520,6 +593,7 @@ export default function MapSettingsTab(): React.ReactElement {
             />
           ) : provider === 'mapbox-gl' || provider === 'maplibre-gl' ? (
             <GlMapPreview
+              key={provider}
               provider={provider}
               token={mapboxToken}
               style={mapboxStyle}
@@ -535,6 +609,7 @@ export default function MapSettingsTab(): React.ReactElement {
           ) : (
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             React.createElement(MapView as any, {
+              key: 'leaflet',
               places: mapPlaces,
               dayPlaces: [],
               route: null,

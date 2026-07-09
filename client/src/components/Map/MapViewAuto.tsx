@@ -7,6 +7,13 @@ import { MapView } from './MapView'
 const MapViewGL = lazy(() => import('./MapViewGL').then(m => ({ default: m.MapViewGL })))
 const MapViewAmap = lazy(() => import('./MapViewAmap').then(m => ({ default: m.MapViewAmap })))
 
+// Lightweight placeholder while a GL/AMap chunk loads. A full Leaflet MapView here
+// would start animated fitBounds, then get torn down when the real renderer mounts,
+// leaving a dangling zoom callback that crashes on _leaflet_pos.
+function MapLoadingFallback() {
+  return <div className="w-full h-full bg-[#e5e7eb]" aria-hidden />
+}
+
 // Auto-selects the map renderer based on user settings. Keeps the existing
 // Leaflet MapView untouched so the Mapbox GL variant can mature iteratively
 // behind a toggle. Atlas uses the same provider rules via AtlasMapAuto.
@@ -27,16 +34,14 @@ export function MapViewAuto(props: any) {
     : null
   if (provider === 'amap' && amapKey) {
     return (
-      <Suspense fallback={<MapView {...props} />}>
+      <Suspense fallback={<MapLoadingFallback />}>
         <MapViewAmap {...props} />
       </Suspense>
     )
   }
   if (glProvider) {
-    // Render the previous Leaflet map as the fallback so there's no blank flash
-    // while the GL chunk loads on first use.
     return (
-      <Suspense fallback={<MapView {...props} />}>
+      <Suspense fallback={<MapLoadingFallback />}>
         <MapViewGL {...props} glProvider={glProvider} />
       </Suspense>
     )

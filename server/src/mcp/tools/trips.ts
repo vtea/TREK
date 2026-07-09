@@ -22,7 +22,7 @@ import {
   safeBroadcast, MAX_MCP_TRIP_DAYS,
   TOOL_ANNOTATIONS_READONLY, TOOL_ANNOTATIONS_WRITE,
   TOOL_ANNOTATIONS_DELETE, TOOL_ANNOTATIONS_NON_IDEMPOTENT,
-  demoDenied, noAccess, ok, hasTripPermission, permissionDenied,
+  demoDenied, noAccess, ok, okWithOptionalNotice, hasTripPermission, permissionDenied,
 } from './_shared';
 import { canRead, canReadTrips, canWrite, canDeleteTrips, canShareTrips } from '../scopes';
 
@@ -132,16 +132,8 @@ export function registerTripTools(server: McpServer, userId: number, scopes: str
       annotations: TOOL_ANNOTATIONS_READONLY,
     },
     async ({ include_archived }) => {
-      const notice = getDeprecationNotice();
       const trips = listTrips(userId, include_archived ? null : 0);
-      if (notice) return {
-        isError: true as const,
-        content: [
-          { type: 'text' as const, text: notice },
-          { type: 'text' as const, text: JSON.stringify({ trips }, null, 2) },
-        ],
-      };
-      return ok({ trips });
+      return okWithOptionalNotice(getDeprecationNotice(), { trips });
     }
   );
 
@@ -180,7 +172,6 @@ export function registerTripTools(server: McpServer, userId: number, scopes: str
         if (collabFeatures?.polls) pollCount    = listPolls(tripId).length;
         if (collabFeatures?.chat)  messageCount = countMessages(tripId);
       }
-      const notice = getDeprecationNotice();
       const summaryData = {
         ...summary,
         reservations:  canReadRes                                    ? summary.reservations : undefined,
@@ -191,14 +182,7 @@ export function registerTripTools(server: McpServer, userId: number, scopes: str
         pollCount,
         messageCount,
       };
-      if (notice) return {
-        isError: true as const,
-        content: [
-          { type: 'text' as const, text: notice },
-          { type: 'text' as const, text: JSON.stringify(summaryData, null, 2) },
-        ],
-      };
-      return ok(summaryData);
+      return okWithOptionalNotice(getDeprecationNotice(), summaryData);
     }
   );
 

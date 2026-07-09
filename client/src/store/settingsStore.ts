@@ -38,6 +38,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     geo_provider: 'auto',
     amap_web_key: '',
     amap_security_code: '',
+    amap_style: 'normal',
     map_poi_pill_enabled: true,
     mapbox_access_token: '',
     mapbox_style: 'mapbox://styles/mapbox/standard',

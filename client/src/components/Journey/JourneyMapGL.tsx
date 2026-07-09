@@ -1,4 +1,4 @@
-import { useEffect, useRef, useImperativeHandle, forwardRef, useCallback } from 'react'
+import { useEffect, useRef, useImperativeHandle, forwardRef, useCallback, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import maplibregl from 'maplibre-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
@@ -6,7 +6,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useSettingsStore } from '../../store/settingsStore'
 import { isStandardFamily, supportsCustom3d, wantsTerrain, addCustom3dBuildings, addTerrainAndSky } from '../Map/mapboxSetup'
 import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, basemapLanguage, type GlMapProvider } from '../Map/glProviders'
-import { withMapboxTelemetryOptions } from '../Map/mapboxInit'
+import { withMapboxTelemetryOptions, createGlMap } from '../Map/mapboxInit'
+import JourneyMap, { type JourneyMapHandle } from './JourneyMap'
+import { useTranslation } from '../../i18n'
 
 export interface JourneyMapGLHandle {
   highlightMarker: (id: string | null) => void
@@ -207,9 +209,10 @@ function markerHtml(dayColor: string, dayLabel: number, highlighted: boolean): H
 const EMPTY_TRAIL: { lat: number; lng: number }[] = []
 
 const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL(
-  { entries, trail, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, glProvider = 'mapbox-gl' },
+  { checkins, entries, trail, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, glProvider = 'mapbox-gl' },
   ref
 ) {
+  const { t } = useTranslation()
   const stableTrail = trail || EMPTY_TRAIL
   const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
   const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
@@ -222,6 +225,7 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
   const glStyle = styleForActiveProvider(glProvider, rawMapboxStyle, rawMaplibreStyle)
   const enableMapbox3d = !isMapLibre && mapbox3d
   const containerRef = useRef<HTMLDivElement>(null)
+  const leafletFallbackRef = useRef<JourneyMapHandle>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any | null>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -234,6 +238,7 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
   onMarkerClickRef.current = onMarkerClick
   const darkRef = useRef(dark)
   darkRef.current = dark
+  const [webglFailed, setWebglFailed] = useState(false)
 
   const showPopup = useCallback((id: string) => {
     const item = itemsRef.current.find(i => i.id === id)
@@ -337,12 +342,23 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
     try { mapRef.current?.resize() } catch { /* map not yet ready */ }
   }, [])
 
-  useImperativeHandle(ref, () => ({ highlightMarker, focusMarker, invalidateSize }), [highlightMarker, focusMarker, invalidateSize])
+  useImperativeHandle(ref, () => ({
+    highlightMarker: (id) => webglFailed
+      ? leafletFallbackRef.current?.highlightMarker(id)
+      : highlightMarker(id),
+    focusMarker: (id) => webglFailed
+      ? leafletFallbackRef.current?.focusMarker(id)
+      : focusMarker(id),
+    invalidateSize: () => webglFailed
+      ? leafletFallbackRef.current?.invalidateSize()
+      : invalidateSize(),
+  }), [highlightMarker, focusMarker, invalidateSize, webglFailed])
 
   // Build map once per style/token change. Markers and layers are rebuilt
   // inside the same effect so they stay in sync with the active style.
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
+    setWebglFailed(false)
     if (!isMapLibre) mapboxgl.accessToken = mapboxToken
 
     const items = buildItems(entries)
@@ -364,7 +380,11 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
     }, isMapLibre)
     if (!isMapLibre) mapOptions.projection = mapboxQuality ? 'globe' : 'mercator'
 
-    const map = new gl.Map(mapOptions as any)
+    const map = createGlMap(gl, mapOptions)
+    if (!map) {
+      setWebglFailed(true)
+      return
+    }
     mapRef.current = map
 
     map.on('load', () => {
@@ -478,6 +498,31 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
           No Mapbox access token configured.<br />
           <span className="text-xs">Settings → Map → Mapbox GL</span>
         </div>
+      </div>
+    )
+  }
+
+  if (webglFailed) {
+    return (
+      <div
+        style={{ position: 'relative', height: height === 9999 ? '100%' : height, width: '100%', borderRadius: 'inherit', overflow: 'hidden' }}
+      >
+        <div ref={containerRef} className="absolute w-0 h-0 overflow-hidden pointer-events-none" aria-hidden />
+        <div className="absolute top-1 left-1 right-1 z-10 px-2 py-1 text-[11px] leading-snug rounded bg-amber-50 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 pointer-events-none">
+          {t('settings.mapWebglUnavailable')}
+        </div>
+        <JourneyMap
+          ref={leafletFallbackRef}
+          checkins={checkins}
+          entries={entries}
+          trail={stableTrail}
+          height={height}
+          dark={dark}
+          activeMarkerId={activeMarkerId}
+          onMarkerClick={onMarkerClick}
+          fullScreen={fullScreen}
+          paddingBottom={paddingBottom}
+        />
       </div>
     )
   }

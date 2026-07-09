@@ -339,14 +339,19 @@ async function _getSynologySession(userId: number): Promise<ServiceResult<string
 }
 
 export async function getSynologySettings(userId: number): Promise<ServiceResult<SynologySettings>> {
-    const creds = _getSynologyCredentials(userId);
-    if (!creds.success) return creds as ServiceResult<SynologySettings>;
-    const session = await _getSynologySession(userId);
+    const user = _readSynologyUser(userId, ['synology_url', 'synology_username', 'synology_password', 'synology_skip_ssl']);
+    if (!user.success) return user as ServiceResult<SynologySettings>;
+
+    const url = user.data.synology_url || '';
+    const username = user.data.synology_username || '';
+    const hasCredentials = !!(url && username && user.data.synology_password);
+    const session = hasCredentials ? await _getSynologySession(userId) : null;
+
     return success({
-        synology_url: creds.data.synology_url || '',
-        synology_username: creds.data.synology_username || '',
-        synology_skip_ssl: creds.data.synology_skip_ssl,
-        connected: session.success,
+        synology_url: url,
+        synology_username: username,
+        synology_skip_ssl: user.data.synology_skip_ssl !== 0,
+        connected: session?.success === true,
     });
 }
 

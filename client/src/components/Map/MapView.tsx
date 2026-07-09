@@ -237,19 +237,40 @@ function BoundsController({ places, routeCoords, fitKey, paddingOpts, hasDayDeta
   const map = useMap()
   const prevFitKey = useRef(-1)
   const awaitingRoute = useRef(false)
+  const panTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const placeCoords = useCallback((ps: Place[]) =>
+    ps.filter(p => p.lat != null && p.lng != null).map(p => [p.lat, p.lng] as [number, number]),
+  [])
 
   const fitTo = useCallback((coords: [number, number][]) => {
     if (coords.length === 0) return
-    try {
-      const bounds = L.latLngBounds(coords)
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { ...paddingOpts, maxZoom: 16, animate: true })
-        if (hasDayDetail) {
-          setTimeout(() => map.panBy([0, 150], { animate: true }), 300)
+    if (panTimerRef.current) {
+      clearTimeout(panTimerRef.current)
+      panTimerRef.current = null
+    }
+    const run = () => {
+      try {
+        map.invalidateSize()
+        const bounds = L.latLngBounds(coords)
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { ...paddingOpts, maxZoom: 16, animate: false })
+          if (hasDayDetail) {
+            panTimerRef.current = setTimeout(() => {
+              panTimerRef.current = null
+              try { map.panBy([0, 150], { animate: false }) } catch { /* map gone */ }
+            }, 0)
+          }
         }
-      }
-    } catch {}
+      } catch { /* map not ready */ }
+    }
+    map.whenReady(run)
   }, [map, paddingOpts, hasDayDetail])
+
+  useEffect(() => () => {
+    if (panTimerRef.current) clearTimeout(panTimerRef.current)
+    try { map.stop() } catch { /* map gone */ }
+  }, [map])
 
   // New fitKey (initial trip fit or a day selection): fit to the destinations now
   // and arm a one-shot re-fit for when the route arrives.
@@ -257,8 +278,9 @@ function BoundsController({ places, routeCoords, fitKey, paddingOpts, hasDayDeta
     if (fitKey === prevFitKey.current) return
     prevFitKey.current = fitKey
     awaitingRoute.current = false
-    if (places.length === 0) return
-    fitTo(places.map(p => [p.lat, p.lng] as [number, number]))
+    const coords = placeCoords(places)
+    if (coords.length === 0) return
+    fitTo(coords)
     awaitingRoute.current = true
   }, [fitKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -267,7 +289,7 @@ function BoundsController({ places, routeCoords, fitKey, paddingOpts, hasDayDeta
   useEffect(() => {
     if (!awaitingRoute.current || routeCoords.length === 0) return
     awaitingRoute.current = false
-    fitTo([...places.map(p => [p.lat, p.lng] as [number, number]), ...routeCoords])
+    fitTo([...placeCoords(places), ...routeCoords])
   }, [routeCoords]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return null

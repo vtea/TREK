@@ -16,6 +16,7 @@ import { attachLocationMarkerAmap, type LocationMarkerAmapHandle } from './locat
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import LocationButton from './LocationButton'
 import { useGeolocation } from '../../hooks/useGeolocation'
+import { applyAmapStyle, normalizeAmapStyle } from './amapStyles'
 
 type AMapMap = {
   setCenter: (center: [number, number]) => void
@@ -163,6 +164,9 @@ export function MapViewAmap({
 
   const amapWebKey = useSettingsStore(s => s.settings.amap_web_key)
   const amapSecurityCode = useSettingsStore(s => s.settings.amap_security_code)
+  const amapStyle = useSettingsStore(s => normalizeAmapStyle(s.settings.amap_style))
+  const amapStyleRef = useRef(amapStyle)
+  amapStyleRef.current = amapStyle
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
   const placesPhotosEnabled = useAuthStore(s => s.placesPhotosEnabled)
 
@@ -216,6 +220,7 @@ export function MapViewAmap({
         rotateEnable: true,
       }) as AMapMap
       mapRef.current = map
+      applyAmapStyle(map, AMap, amapStyleRef.current)
       setMapReady(true)
       onMapReadyRef.current?.(toCompassMap(map))
 
@@ -336,6 +341,11 @@ export function MapViewAmap({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amapWebKey, amapSecurityCode])
+
+  useEffect(() => {
+    if (!mapRef.current || !amapRef.current) return
+    applyAmapStyle(mapRef.current, amapRef.current, amapStyle)
+  }, [amapStyle])
 
   // Photo loading
   const pendingThumbsRef = useRef<Record<string, string>>({})

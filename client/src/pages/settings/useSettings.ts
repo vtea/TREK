@@ -28,11 +28,14 @@ export function useSettings() {
     authApi.getAppConfig?.().then(c => setAppVersion(c?.version)).catch(() => {})
   }, [])
 
-  // Auto-switch to account tab when MFA is required
+  // Auto-switch to account tab when MFA is required; ?tab= for deep links
   useEffect(() => {
     if (searchParams.get('mfa') === 'required') {
       setActiveTab('account')
+      return
     }
+    const tab = searchParams.get('tab')
+    if (tab) setActiveTab(tab)
   }, [searchParams])
 
   return { hasIntegrations, appVersion, activeTab, setActiveTab }
