@@ -1,6 +1,7 @@
 import { db } from '../db/database';
 import crypto from 'crypto';
 import { isOwner } from './journeyService';
+import { buildPublicMapConfig } from './shareService';
 
 interface JourneySharePermissions {
   share_timeline?: boolean;
@@ -191,5 +192,9 @@ export function getPublicJourney(token: string) {
       share_gallery: shareGallery,
       share_map: shareMap,
     },
+    // Only embed browser map keys when the map section is shared.
+    ...(shareMap
+      ? { mapConfig: buildPublicMapConfig(row.created_by ?? journey.user_id) }
+      : {}),
   };
 }

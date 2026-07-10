@@ -22,6 +22,12 @@ client/public/icons/*.png
 # User data
 server/data/*
 server/uploads/
+# Local runtime data at repo root (DB, encryption keys, JWT secret)
+/data/
+*.encryption_key
+.jwt_secret
+**/.encryption_key
+**/.jwt_secret
 
 # Environment
 .env

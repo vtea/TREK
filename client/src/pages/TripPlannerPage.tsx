@@ -218,8 +218,8 @@ export default function TripPlannerPage(): React.ReactElement | null {
   const [glMap, setGlMap] = useState<CompassMap | null>(null)
   const poiPillEnabled = useSettingsStore(s => s.settings.map_poi_pill_enabled) !== false
   const mapProvider = useSettingsStore(s => s.settings.map_provider)
-  const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token)
-  const amapKey = useSettingsStore(s => s.settings.amap_web_key)
+  const mapboxToken = useSettingsStore(s => s.mapCredentials.mapbox_access_token)
+  const amapKey = useSettingsStore(s => s.mapCredentials.amap_web_key)
   const showCompass = mapProvider === 'maplibre-gl'
     || (mapProvider === 'mapbox-gl' && !!mapboxToken)
     || (mapProvider === 'amap' && !!amapKey)

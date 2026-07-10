@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox Erişim Anahtarı',
   'settings.mapMapboxTokenHint': 'Genel anahtar (pk.*) kaynağı:',
   'settings.mapMapboxTokenLink': 'Mapbox.com → Jetonlara erişim',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Harita Stili',
   'settings.mapStylePlaceholder': 'Bir Mapbox stili seçin',
   'settings.mapStyleHint': 'Ön ayar veya kendi mapbox://styles/KULLANICI/ID adresiniz',
@@ -432,6 +435,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Harita kutucuklarını çevrimdışı sakla',
   'settings.offline.storage.tilesHint':
     'Harita kutucukları en fazla depolama alanını kullanır. Yalnızca gezi verilerini ve belgeleri çevrimdışı tutmak için bunu kapatın.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Geziler',
   'settings.offline.storage.tripOn': 'Çevrimdışı saklandı',
   'settings.offline.storage.tripOff': 'Saklanmadı',

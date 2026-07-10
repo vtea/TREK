@@ -9,6 +9,7 @@ import { MAPBOX_DEFAULT_STYLE, styleForActiveProvider, basemapLanguage, type GlM
 import { withMapboxTelemetryOptions, createGlMap } from '../Map/mapboxInit'
 import JourneyMap, { type JourneyMapHandle } from './JourneyMap'
 import { useTranslation } from '../../i18n'
+import { useMapConfigOverride } from '../Map/mapConfigOverride'
 
 export interface JourneyMapGLHandle {
   highlightMarker: (id: string | null) => void
@@ -29,7 +30,6 @@ interface MapEntry {
 }
 
 interface Props {
-  checkins: unknown[]
   entries: MapEntry[]
   trail?: { lat: number; lng: number }[]
   height?: number
@@ -58,7 +58,7 @@ const MARKER_H = 36
 function buildItems(entries: MapEntry[]): Item[] {
   const items: Item[] = []
   for (const e of entries) {
-    if (e.lat && e.lng) {
+    if (typeof e.lat === 'number' && typeof e.lng === 'number' && Number.isFinite(e.lat) && Number.isFinite(e.lng)) {
       items.push({
         id: e.id,
         lat: e.lat,
@@ -209,14 +209,18 @@ function markerHtml(dayColor: string, dayLabel: number, highlighted: boolean): H
 const EMPTY_TRAIL: { lat: number; lng: number }[] = []
 
 const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL(
-  { checkins, entries, trail, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, glProvider = 'mapbox-gl' },
+  { entries, trail, height = 220, dark, activeMarkerId, onMarkerClick, fullScreen, paddingBottom, glProvider = 'mapbox-gl' },
   ref
 ) {
   const { t } = useTranslation()
   const stableTrail = trail || EMPTY_TRAIL
-  const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
-  const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
-  const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
+  const override = useMapConfigOverride()
+  const storeMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
+  const storeMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
+  const storeMapboxToken = useSettingsStore(s => s.mapCredentials.mapbox_access_token || '')
+  const rawMapboxStyle = override?.mapbox_style || storeMapboxStyle
+  const rawMaplibreStyle = override?.maplibre_style || storeMaplibreStyle
+  const mapboxToken = override?.mapbox_access_token || storeMapboxToken
   const mapbox3d = useSettingsStore(s => s.settings.mapbox_3d_enabled !== false)
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const mapLang = useSettingsStore(s => s.settings.language)
@@ -513,7 +517,6 @@ const JourneyMapGL = forwardRef<JourneyMapGLHandle, Props>(function JourneyMapGL
         </div>
         <JourneyMap
           ref={leafletFallbackRef}
-          checkins={checkins}
           entries={entries}
           trail={stableTrail}
           height={height}

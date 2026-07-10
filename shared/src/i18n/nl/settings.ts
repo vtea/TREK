@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox Access Token',
   'settings.mapMapboxTokenHint': 'Openbaar token (pk.*) van',
   'settings.mapMapboxTokenLink': 'mapbox.com → Access tokens',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Kaartstijl',
   'settings.mapStylePlaceholder': 'Kies een Mapbox-stijl',
   'settings.mapStyleHint': 'Preset of eigen mapbox://styles/USER/ID URL',
@@ -434,6 +437,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Kaarttegels offline opslaan',
   'settings.offline.storage.tilesHint':
     'Kaarttegels gebruiken de meeste opslag. Schakel dit uit om alleen reisgegevens en documenten offline te bewaren.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Reizen',
   'settings.offline.storage.tripOn': 'Offline opgeslagen',
   'settings.offline.storage.tripOff': 'Niet opgeslagen',

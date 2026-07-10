@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox アクセストークン',
   'settings.mapMapboxTokenHint': 'mapbox.com の公開トークン（pk.*）',
   'settings.mapMapboxTokenLink': 'mapbox.com → Access tokens',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': '地図スタイル',
   'settings.mapStylePlaceholder': 'Mapboxスタイルを選択',
   'settings.mapStyleHint': 'プリセットまたは mapbox://styles/USER/ID のURL',
@@ -412,6 +415,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': '地図タイルをオフラインで保存',
   'settings.offline.storage.tilesHint':
     '地図タイルは最も多くのストレージを使用します。これをオフにすると、旅行データとドキュメントのみをオフラインで保存します。',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': '旅行',
   'settings.offline.storage.tripOn': 'オフラインで保存済み',
   'settings.offline.storage.tripOff': '未保存',

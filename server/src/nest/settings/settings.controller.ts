@@ -3,15 +3,14 @@ import type { User } from '../../types';
 import { SettingsService } from './settings.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-
-const MASKED_VALUE = '••••••••';
+import { isMaskedSettingKey } from '../../services/settingsService';
+import { MASKED_SETTING_VALUE } from '@trek/shared';
 
 /**
  * /api/settings — per-user key/value preferences.
  *
- * Byte-identical to the legacy Express route (server/src/routes/settings.ts):
- * get-all, single upsert (400 without a key, no-op on the masked sentinel), and
- * bulk upsert (400 without an object, 500 on a write error). All answer 200.
+ * Secrets in list responses are masked. Mapbox/Amap client tokens for map
+ * init are available via GET map-credentials (still authenticated).
  */
 @Controller('api/settings')
 @UseGuards(JwtAuthGuard)
@@ -23,16 +22,27 @@ export class SettingsController {
     return { settings: this.settings.getUserSettings(user.id) };
   }
 
+  /** Plaintext Mapbox/Amap JS credentials for map SDK init only. */
+  @Get('map-credentials')
+  mapCredentials(@CurrentUser() user: User) {
+    return this.settings.getEffectiveMapCredentials(user.id);
+  }
+
   @Put()
   upsert(@CurrentUser() user: User, @Body() body: { key?: string; value?: unknown }) {
     if (!body.key) {
       throw new HttpException({ error: 'common.keyRequired' }, 400);
     }
     // The client echoes a redacted secret back unchanged — treat as a no-op.
-    if (body.value === MASKED_VALUE) {
+    if (body.value === MASKED_SETTING_VALUE) {
       return { success: true, key: body.key, unchanged: true };
     }
     this.settings.upsertSetting(user.id, body.key, body.value);
+    // Never echo plaintext secrets in the response.
+    if (isMaskedSettingKey(body.key)) {
+      const cleared = body.value === null || body.value === undefined || body.value === '';
+      return { success: true, key: body.key, value: cleared ? '' : MASKED_SETTING_VALUE };
+    }
     return { success: true, key: body.key, value: body.value };
   }
 

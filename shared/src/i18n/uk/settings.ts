@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Токен доступу Mapbox',
   'settings.mapMapboxTokenHint': 'Публічний токен (pk.*) з',
   'settings.mapMapboxTokenLink': 'mapbox.com → Токени доступу',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Стиль карти',
   'settings.mapStylePlaceholder': 'Виберіть стиль Mapbox',
   'settings.mapStyleHint': 'Preset або власний URL mapbox://styles/USER/ID',
@@ -435,6 +438,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Зберігати тайли карти офлайн',
   'settings.offline.storage.tilesHint':
     'Тайли карти займають найбільше місця. Вимкніть, щоб зберігати офлайн лише дані поїздок і документи.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Поїздки',
   'settings.offline.storage.tripOn': 'Збережено офлайн',
   'settings.offline.storage.tripOff': 'Не збережено',

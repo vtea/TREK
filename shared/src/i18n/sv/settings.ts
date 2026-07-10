@@ -37,6 +37,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox-åtkomsttoken',
   'settings.mapMapboxTokenHint': 'Offentlig token (pk.*) från',
   'settings.mapMapboxTokenLink': 'mapbox.com → Åtkomsttoken',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Kartstil',
   'settings.mapStylePlaceholder': 'Välj en Mapbox-stil',
   'settings.mapStyleHint': 'Förinställda eller egna mapbox://styles/USER/ID länk',
@@ -433,6 +436,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Lagra kartrutor offline',
   'settings.offline.storage.tilesHint':
     'Kartrutor använder mest lagringsutrymme. Stäng av detta för att endast behålla resdata och dokument offline.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Resor',
   'settings.offline.storage.tripOn': 'Lagrad offline',
   'settings.offline.storage.tripOff': 'Inte lagrad',

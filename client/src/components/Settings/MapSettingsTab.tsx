@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Map, Save, Layers, Box, ChevronDown, Check, Globe2, Eye, EyeOff } from 'lucide-react'
+import { MASKED_SETTING_VALUE } from '@trek/shared'
 import { useTranslation } from '../../i18n'
 import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -190,12 +191,12 @@ function AmapStyleDropdown({ value, onChange }: { value: string; onChange: (v: s
 type Provider = 'leaflet' | GlMapProvider | 'amap'
 
 function normalizeProvider(value: unknown): Provider {
-  if (value === 'mapbox-gl' || value === 'maplibre-gl' || value === 'amap') return value
+  if (value === 'leaflet' || value === 'mapbox-gl' || value === 'maplibre-gl' || value === 'amap') return value
   return 'leaflet'
 }
 
 function styleForProvider(provider: Provider, style?: string | null): string {
-  if (provider === 'leaflet') return style || MAPBOX_DEFAULT_STYLE
+  if (provider === 'leaflet' || provider === 'amap') return style || MAPBOX_DEFAULT_STYLE
   if (provider === 'mapbox-gl' && isOpenFreeMapStyle(style)) return MAPBOX_DEFAULT_STYLE
   return normalizeStyleForProvider(provider, style)
 }
@@ -206,41 +207,63 @@ function slotStyle(provider: Provider, s: { mapbox_style?: string; maplibre_styl
   return provider === 'maplibre-gl' ? s.maplibre_style : s.mapbox_style
 }
 
+/** Settings API returns a mask when a secret is set; keep the input empty and track isSet. */
+function readMaskedSecret(raw: string | undefined): { value: string; isSet: boolean } {
+  if (raw === MASKED_SETTING_VALUE) return { value: '', isSet: true }
+  return { value: raw || '', isSet: false }
+}
+
+type MapSecretKey = 'mapbox_access_token' | 'amap_web_key' | 'amap_security_code'
+
 export default function MapSettingsTab(): React.ReactElement {
-  const { settings, updateSettings } = useSettingsStore()
+  const { settings, mapCredentials, updateSettings, updateSetting, loadSettings } = useSettingsStore()
   const { t } = useTranslation()
   const toast = useToast()
   const initialProvider = normalizeProvider(settings.map_provider)
   const [saving, setSaving] = useState(false)
   const [provider, setProvider] = useState<Provider>(initialProvider)
   const [mapTileUrl, setMapTileUrl] = useState<string>(settings.map_tile_url || '')
-  const [mapboxToken, setMapboxToken] = useState<string>(settings.mapbox_access_token || '')
+  const [mapboxToken, setMapboxToken] = useState<string>(() => readMaskedSecret(settings.mapbox_access_token).value)
+  const [mapboxTokenIsSet, setMapboxTokenIsSet] = useState(() => readMaskedSecret(settings.mapbox_access_token).isSet)
   const [mapboxStyle, setMapboxStyle] = useState<string>(styleForProvider(initialProvider, slotStyle(initialProvider, settings)))
   const [mapbox3d, setMapbox3d] = useState<boolean>(settings.mapbox_3d_enabled !== false)
   const [mapboxQuality, setMapboxQuality] = useState<boolean>(settings.mapbox_quality_mode === true)
   const [defaultLat, setDefaultLat] = useState<number | string>(settings.default_lat || 48.8566)
   const [defaultLng, setDefaultLng] = useState<number | string>(settings.default_lng || 2.3522)
   const [defaultZoom, setDefaultZoom] = useState<number | string>(settings.default_zoom || 10)
-  const [geoProvider, setGeoProvider] = useState<string>(settings.geo_provider || 'auto')
-  const [amapWebKey, setAmapWebKey] = useState<string>(settings.amap_web_key || '')
-  const [amapSecurityCode, setAmapSecurityCode] = useState<string>(settings.amap_security_code || '')
+  const [geoProvider, setGeoProvider] = useState<'auto' | 'google' | 'osm' | 'amap'>(
+    (settings.geo_provider as 'auto' | 'google' | 'osm' | 'amap') || 'auto',
+  )
+  const [amapWebKey, setAmapWebKey] = useState<string>(() => readMaskedSecret(settings.amap_web_key).value)
+  const [amapWebKeyIsSet, setAmapWebKeyIsSet] = useState(() => readMaskedSecret(settings.amap_web_key).isSet)
+  const [amapSecurityCode, setAmapSecurityCode] = useState<string>(() => readMaskedSecret(settings.amap_security_code).value)
+  const [amapSecurityCodeIsSet, setAmapSecurityCodeIsSet] = useState(() => readMaskedSecret(settings.amap_security_code).isSet)
   const [amapStyle, setAmapStyle] = useState<string>(normalizeAmapStyle(settings.amap_style))
-  const [showAmapKeys, setShowAmapKeys] = useState(false)
+  const [showAmapWebKey, setShowAmapWebKey] = useState(false)
+  const [showAmapSecurityCode, setShowAmapSecurityCode] = useState(false)
+  const [showMapboxToken, setShowMapboxToken] = useState(false)
+  const [clearingKey, setClearingKey] = useState<MapSecretKey | null>(null)
 
   useEffect(() => {
     const nextProvider = normalizeProvider(settings.map_provider)
     setProvider(nextProvider)
     setMapTileUrl(settings.map_tile_url || '')
-    setMapboxToken(settings.mapbox_access_token || '')
+    const mb = readMaskedSecret(settings.mapbox_access_token)
+    setMapboxToken(mb.value)
+    setMapboxTokenIsSet(mb.isSet)
     setMapboxStyle(styleForProvider(nextProvider, slotStyle(nextProvider, settings)))
     setMapbox3d(settings.mapbox_3d_enabled !== false)
     setMapboxQuality(settings.mapbox_quality_mode === true)
     setDefaultLat(settings.default_lat || 48.8566)
     setDefaultLng(settings.default_lng || 2.3522)
     setDefaultZoom(settings.default_zoom || 10)
-    setGeoProvider(settings.geo_provider || 'auto')
-    setAmapWebKey(settings.amap_web_key || '')
-    setAmapSecurityCode(settings.amap_security_code || '')
+    setGeoProvider((settings.geo_provider as 'auto' | 'google' | 'osm' | 'amap') || 'auto')
+    const aw = readMaskedSecret(settings.amap_web_key)
+    setAmapWebKey(aw.value)
+    setAmapWebKeyIsSet(aw.isSet)
+    const as = readMaskedSecret(settings.amap_security_code)
+    setAmapSecurityCode(as.value)
+    setAmapSecurityCodeIsSet(as.isSet)
     setAmapStyle(normalizeAmapStyle(settings.amap_style))
   }, [settings])
 
@@ -268,28 +291,53 @@ export default function MapSettingsTab(): React.ReactElement {
     created_at: Date(),
   }], [defaultLat, defaultLng])
 
+  // Preview uses typed override, else runtime credentials (never show those in inputs).
+  const previewMapboxToken = mapboxToken || mapCredentials.mapbox_access_token || ''
+  const previewAmapWebKey = amapWebKey || mapCredentials.amap_web_key || ''
+  const previewAmapSecurityCode = amapSecurityCode || mapCredentials.amap_security_code || ''
+
+  const clearMapSecret = async (key: MapSecretKey): Promise<void> => {
+    setClearingKey(key)
+    try {
+      await updateSetting(key, '')
+      await loadSettings()
+      toast.success(t('settings.mapSecretCleared'))
+    } catch (err: unknown) {
+      toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
+    } finally {
+      setClearingKey(null)
+    }
+  }
+
   const saveMapSettings = async (): Promise<void> => {
     setSaving(true)
     try {
-      const glStyle = provider === 'leaflet' ? mapboxStyle : normalizeStyleForProvider(provider, mapboxStyle)
-      setMapboxStyle(glStyle)
-      // Save into the active provider's own slot so the other provider's style survives.
-      const stylePatch = provider === 'maplibre-gl' ? { maplibre_style: glStyle } : { mapbox_style: glStyle }
-      await updateSettings({
+      const patch: Parameters<typeof updateSettings>[0] = {
         map_provider: provider,
         geo_provider: geoProvider,
-        amap_web_key: amapWebKey,
-        amap_security_code: amapSecurityCode,
         amap_style: normalizeAmapStyle(amapStyle),
         map_tile_url: mapTileUrl,
-        mapbox_access_token: mapboxToken,
-        ...stylePatch,
         mapbox_3d_enabled: mapbox3d,
         mapbox_quality_mode: mapboxQuality,
         default_lat: parseFloat(String(defaultLat)),
         default_lng: parseFloat(String(defaultLng)),
         default_zoom: parseInt(String(defaultZoom)),
-      })
+      }
+      // Amap has its own style slot — do not clobber mapbox_style when saving Amap.
+      if (provider !== 'amap') {
+        const glStyle = provider === 'leaflet'
+          ? mapboxStyle
+          : normalizeStyleForProvider(provider, mapboxStyle)
+        setMapboxStyle(glStyle)
+        if (provider === 'maplibre-gl') patch.maplibre_style = glStyle
+        else patch.mapbox_style = glStyle
+      }
+      // Only send secrets when the user typed a new value. Unchanged configured
+      // secrets are omitted (same as echoing the mask). Clear uses clearMapSecret.
+      if (mapboxToken) patch.mapbox_access_token = mapboxToken
+      if (amapWebKey) patch.amap_web_key = amapWebKey
+      if (amapSecurityCode) patch.amap_security_code = amapSecurityCode
+      await updateSettings(patch)
       toast.success(t('settings.toast.mapSaved'))
     } catch (err: unknown) {
       toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
@@ -393,7 +441,7 @@ export default function MapSettingsTab(): React.ReactElement {
         <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.geoProvider')}</label>
         <CustomSelect
           value={geoProvider}
-          onChange={(v: string) => setGeoProvider(v)}
+          onChange={(v: string) => setGeoProvider(v as 'auto' | 'google' | 'osm' | 'amap')}
           options={[
             { value: 'auto', label: t('settings.geoProviderAuto') },
             { value: 'google', label: 'Google Places' },
@@ -409,35 +457,76 @@ export default function MapSettingsTab(): React.ReactElement {
       {(provider === 'amap' || geoProvider === 'amap') && (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.amapWebKey')}</label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700">{t('settings.amapWebKey')}</label>
+              {mapCredentials.overrides?.amap_web_key && (
+                <button
+                  type="button"
+                  onClick={() => clearMapSecret('amap_web_key')}
+                  disabled={clearingKey === 'amap_web_key'}
+                  className="text-xs text-slate-500 hover:text-slate-800 underline disabled:opacity-50"
+                >
+                  {t('settings.mapClearOverride')}
+                </button>
+              )}
+            </div>
             <div className="relative">
               <input
-                type={showAmapKeys ? 'text' : 'password'}
+                type={showAmapWebKey && amapWebKey ? 'text' : 'password'}
                 value={amapWebKey}
                 onChange={e => setAmapWebKey(e.target.value)}
-                placeholder={settings.amap_web_key ? t('settings.configured') : t('settings.keyPlaceholder')}
-                className="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
+                placeholder={amapWebKeyIsSet ? t('settings.configured') : t('settings.keyPlaceholder')}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent ${amapWebKey ? 'pr-10' : ''}`}
               />
-              <button
-                type="button"
-                onClick={() => setShowAmapKeys(v => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
-              >
-                {showAmapKeys ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+              {amapWebKey ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAmapWebKey(v => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+                >
+                  {showAmapWebKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              ) : null}
             </div>
-            <p className="text-xs text-slate-400 mt-1">{t('settings.amapWebKeyHint')}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              {amapWebKeyIsSet ? t('settings.mapSecretConfiguredHint') : t('settings.amapWebKeyHint')}
+            </p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.amapSecurityCode')}</label>
-            <input
-              type={showAmapKeys ? 'text' : 'password'}
-              value={amapSecurityCode}
-              onChange={e => setAmapSecurityCode(e.target.value)}
-              placeholder={settings.amap_security_code ? t('settings.configured') : t('settings.keyPlaceholder')}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
-            />
-            <p className="text-xs text-slate-400 mt-1">{t('settings.amapSecurityCodeHint')}</p>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700">{t('settings.amapSecurityCode')}</label>
+              {mapCredentials.overrides?.amap_security_code && (
+                <button
+                  type="button"
+                  onClick={() => clearMapSecret('amap_security_code')}
+                  disabled={clearingKey === 'amap_security_code'}
+                  className="text-xs text-slate-500 hover:text-slate-800 underline disabled:opacity-50"
+                >
+                  {t('settings.mapClearOverride')}
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <input
+                type={showAmapSecurityCode && amapSecurityCode ? 'text' : 'password'}
+                value={amapSecurityCode}
+                onChange={e => setAmapSecurityCode(e.target.value)}
+                placeholder={amapSecurityCodeIsSet ? t('settings.configured') : t('settings.keyPlaceholder')}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent ${amapSecurityCode ? 'pr-10' : ''}`}
+              />
+              {amapSecurityCode ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAmapSecurityCode(v => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+                >
+                  {showAmapSecurityCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              ) : null}
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              {amapSecurityCodeIsSet ? t('settings.mapSecretConfiguredHint') : t('settings.amapSecurityCodeHint')}
+            </p>
           </div>
         </div>
       )}
@@ -477,19 +566,48 @@ export default function MapSettingsTab(): React.ReactElement {
         <div className="space-y-3">
           {provider === 'mapbox-gl' && (
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('settings.mapMapboxToken')}</label>
-            <input
-              type="text"
-              value={mapboxToken}
-              onChange={(e) => setMapboxToken(e.target.value)}
-              placeholder="pk.eyJ1Ijoi..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent"
-            />
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700">{t('settings.mapMapboxToken')}</label>
+              {mapCredentials.overrides?.mapbox_access_token && (
+                <button
+                  type="button"
+                  onClick={() => clearMapSecret('mapbox_access_token')}
+                  disabled={clearingKey === 'mapbox_access_token'}
+                  className="text-xs text-slate-500 hover:text-slate-800 underline disabled:opacity-50"
+                >
+                  {t('settings.mapClearOverride')}
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <input
+                type={showMapboxToken && mapboxToken ? 'text' : 'password'}
+                value={mapboxToken}
+                onChange={(e) => setMapboxToken(e.target.value)}
+                placeholder={mapboxTokenIsSet ? t('settings.configured') : 'pk.eyJ1Ijoi...'}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-slate-400 focus:border-transparent ${mapboxToken ? 'pr-10' : ''}`}
+              />
+              {mapboxToken ? (
+                <button
+                  type="button"
+                  onClick={() => setShowMapboxToken(v => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+                >
+                  {showMapboxToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              ) : null}
+            </div>
             <p className="text-xs text-slate-400 mt-1">
-              {t('settings.mapMapboxTokenHint')}{' '}
-              <a href="https://account.mapbox.com/access-tokens/" target="_blank" rel="noreferrer" className="underline">
-                {t('settings.mapMapboxTokenLink')}
-              </a>
+              {mapboxTokenIsSet ? (
+                t('settings.mapSecretConfiguredHint')
+              ) : (
+                <>
+                  {t('settings.mapMapboxTokenHint')}{' '}
+                  <a href="https://account.mapbox.com/access-tokens/" target="_blank" rel="noreferrer" className="underline">
+                    {t('settings.mapMapboxTokenLink')}
+                  </a>
+                </>
+              )}
             </p>
           </div>
           )}
@@ -583,8 +701,8 @@ export default function MapSettingsTab(): React.ReactElement {
           {provider === 'amap' ? (
             <AmapMapPreview
               key="amap"
-              amapWebKey={amapWebKey}
-              amapSecurityCode={amapSecurityCode}
+              amapWebKey={previewAmapWebKey}
+              amapSecurityCode={previewAmapSecurityCode}
               style={amapStyle}
               lat={parseFloat(String(defaultLat)) || 48.8566}
               lng={parseFloat(String(defaultLng)) || 2.3522}
@@ -595,7 +713,7 @@ export default function MapSettingsTab(): React.ReactElement {
             <GlMapPreview
               key={provider}
               provider={provider}
-              token={mapboxToken}
+              token={previewMapboxToken}
               style={mapboxStyle}
               lat={parseFloat(String(defaultLat)) || 48.8566}
               lng={parseFloat(String(defaultLng)) || 2.3522}

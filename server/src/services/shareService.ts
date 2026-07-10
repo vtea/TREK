@@ -2,7 +2,49 @@ import { db, canAccessTrip } from '../db/database';
 import crypto from 'crypto';
 import { loadTagsByPlaceIds } from './queryHelpers';
 import { serveFilePath } from './placePhotoCache';
-import { getUserSettings } from './settingsService';
+import { getUserSettings, getEffectiveMapCredentials } from './settingsService';
+
+/** Public Carto light tiles — used when no owner/custom tile URL is available. */
+export const DEFAULT_PUBLIC_TILE_URL =
+  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+
+/** Accept only https Leaflet templates that include z/x/y placeholders. */
+export function isValidMapTileUrl(url: unknown): url is string {
+  if (typeof url !== 'string' || !url.trim()) return false;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('https://')) return false;
+  return trimmed.includes('{z}') && trimmed.includes('{x}') && trimmed.includes('{y}');
+}
+
+/**
+ * Public/share map config for anonymous viewers. Embeds the owner's selected
+ * provider + only the client keys that provider needs (browser SDK keys;
+ * callers should restrict them via Amap/Mapbox domain allowlists).
+ */
+export function buildPublicMapConfig(ownerUserId: number): Record<string, unknown> {
+  const settings = getUserSettings(ownerUserId);
+  const creds = getEffectiveMapCredentials(ownerUserId);
+  const provider = typeof settings.map_provider === 'string' ? settings.map_provider : 'leaflet';
+  const rawTile = typeof settings.map_tile_url === 'string' ? settings.map_tile_url : '';
+  const mapTileUrl = isValidMapTileUrl(rawTile) ? rawTile.trim() : DEFAULT_PUBLIC_TILE_URL;
+
+  const mapConfig: Record<string, unknown> = {
+    map_provider: provider,
+    map_tile_url: mapTileUrl,
+    amap_style: typeof settings.amap_style === 'string' ? settings.amap_style : 'normal',
+    mapbox_style: typeof settings.mapbox_style === 'string' ? settings.mapbox_style : '',
+    maplibre_style: typeof settings.maplibre_style === 'string' ? settings.maplibre_style : '',
+  };
+
+  if (provider === 'amap') {
+    mapConfig.amap_web_key = creds.amap_web_key || '';
+    mapConfig.amap_security_code = creds.amap_security_code || '';
+  } else if (provider === 'mapbox-gl' || provider === 'maplibre-gl') {
+    mapConfig.mapbox_access_token = creds.mapbox_access_token || '';
+  }
+
+  return mapConfig;
+}
 
 const PLACE_PHOTO_PROXY_PREFIX = '/api/maps/place-photo/';
 
@@ -235,8 +277,18 @@ export function getSharedTripData(token: string): Record<string, any> | null {
     }
   }
 
+  // Only embed browser map keys when the map section is shared (mirrors journey shares).
+  const mapConfig = permissions.share_map
+    ? (shareRow.created_by != null
+      ? buildPublicMapConfig(shareRow.created_by)
+      : {
+          map_provider: 'leaflet',
+          map_tile_url: DEFAULT_PUBLIC_TILE_URL,
+        })
+    : undefined;
+
   return {
-    trip, baseCurrency, days, assignments, dayNotes, places, categories, permissions,
+    trip, baseCurrency, ...(mapConfig ? { mapConfig } : {}), days, assignments, dayNotes, places, categories, permissions,
     reservations: permissions.share_bookings ? reservations : [],
     accommodations: permissions.share_bookings ? accommodations : [],
     packing: permissions.share_packing ? packing : [],

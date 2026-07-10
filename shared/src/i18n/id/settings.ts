@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Token akses Mapbox',
   'settings.mapMapboxTokenHint': 'Token publik (pk.*) dari',
   'settings.mapMapboxTokenLink': 'mapbox.com → Token akses',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Gaya peta',
   'settings.mapStylePlaceholder': 'Pilih gaya Mapbox',
   'settings.mapStyleHint': 'Preset atau URL mapbox://styles/USER/ID milikmu',
@@ -434,6 +437,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Simpan tile peta offline',
   'settings.offline.storage.tilesHint':
     'Tile peta menggunakan penyimpanan paling banyak. Matikan ini untuk hanya menyimpan data perjalanan dan dokumen secara offline.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Perjalanan',
   'settings.offline.storage.tripOn': 'Disimpan offline',
   'settings.offline.storage.tripOff': 'Tidak disimpan',

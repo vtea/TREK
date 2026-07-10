@@ -8,22 +8,34 @@ import { AtlasMapLeaflet } from './AtlasMapLeaflet'
 const AtlasMapGL = lazy(() => import('./AtlasMapGL').then(m => ({ default: m.AtlasMapGL })))
 const AtlasMapAmap = lazy(() => import('./AtlasMapAmap').then(m => ({ default: m.AtlasMapAmap })))
 
+function AtlasMapLoadingFallback() {
+  return <div className="w-full h-full bg-[#e5e7eb]" aria-hidden />
+}
+
 export const AtlasMapAuto = forwardRef<AtlasMapHandle, AtlasMapProps>(function AtlasMapAuto(props, ref) {
+  const isLoaded = useSettingsStore(s => s.isLoaded)
   const provider = useSettingsStore(s => s.settings.map_provider)
-  const token = useSettingsStore(s => s.settings.mapbox_access_token)
-  const amapKey = useSettingsStore(s => s.settings.amap_web_key)
+  const token = useSettingsStore(s => s.mapCredentials.mapbox_access_token)
+  const amapKey = useSettingsStore(s => s.mapCredentials.amap_web_key)
+
+  if (!isLoaded) {
+    return <AtlasMapLoadingFallback />
+  }
 
   const glProvider: GlMapProvider | null = provider === 'maplibre-gl' ? 'maplibre-gl'
     : provider === 'mapbox-gl' && token ? 'mapbox-gl'
     : null
 
-  const activeKey = provider === 'amap' && amapKey ? 'amap'
+  // Without an Amap key, fall back to Leaflet (same as MapViewAuto / JourneyMapAuto).
+  const useAmap = provider === 'amap' && !!amapKey
+
+  const activeKey = useAmap ? 'amap'
     : glProvider ? glProvider
     : 'leaflet'
 
-  if (provider === 'amap' && amapKey) {
+  if (useAmap) {
     return (
-      <Suspense fallback={<AtlasMapLeaflet ref={ref} {...props} />}>
+      <Suspense fallback={<AtlasMapLoadingFallback />}>
         <AtlasMapAmap key={activeKey} ref={ref} {...props} />
       </Suspense>
     )
@@ -31,11 +43,12 @@ export const AtlasMapAuto = forwardRef<AtlasMapHandle, AtlasMapProps>(function A
 
   if (glProvider) {
     return (
-      <Suspense fallback={<AtlasMapLeaflet ref={ref} {...props} />}>
+      <Suspense fallback={<AtlasMapLoadingFallback />}>
         <AtlasMapGL key={activeKey} ref={ref} {...props} glProvider={glProvider} />
       </Suspense>
     )
   }
 
+  // Leaflet is the default path — keep it eager so atlasMapRef is ready for viewport loads.
   return <AtlasMapLeaflet key={activeKey} ref={ref} {...props} />
 })

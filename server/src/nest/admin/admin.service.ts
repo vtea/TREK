@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import * as svc from '../../services/adminService';
-import { getAdminUserDefaults, setAdminUserDefaults } from '../../services/settingsService';
+import { getAdminUserDefaults, getAdminUserDefaultsForUi, setAdminUserDefaults } from '../../services/settingsService';
 import { invalidateMcpSessions } from '../../mcp';
 import { getPreferencesMatrix, setAdminPreferences } from '../../services/notificationPreferencesService';
 import { adminResetPasskeys } from '../../services/passkeyService';
@@ -76,6 +76,7 @@ export class AdminService {
 
   // Settings + notification preference helpers (non-admin-service modules)
   getAdminUserDefaults() { return getAdminUserDefaults(); }
+  getAdminUserDefaultsForUi() { return getAdminUserDefaultsForUi(); }
   setAdminUserDefaults(body: Record<string, unknown>) { return setAdminUserDefaults(body); }
   getPreferencesMatrix(userId: number, role: string) { return getPreferencesMatrix(userId, role, 'admin'); }
   setAdminPreferences(userId: number, body: unknown) { return setAdminPreferences(userId, body as Parameters<typeof setAdminPreferences>[1]); }

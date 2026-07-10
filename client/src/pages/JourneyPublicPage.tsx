@@ -6,11 +6,12 @@ import {
   Sun, CloudSun, Cloud, CloudRain, CloudLightning, Snowflake,
   ThumbsUp, ThumbsDown,
 } from 'lucide-react'
-import JourneyMap from '../components/Journey/JourneyMap'
+import JourneyMapAuto from '../components/Journey/JourneyMapAuto'
 import JournalBody from '../components/Journey/JournalBody'
 import PhotoLightbox from '../components/Journey/PhotoLightbox'
 import MobileMapTimeline from '../components/Journey/MobileMapTimeline'
 import MobileEntryView from '../components/Journey/MobileEntryView'
+import { MapConfigOverrideProvider } from '../components/Map/mapConfigOverride'
 import { formatLocationName } from '../utils/formatters'
 import { DAY_COLORS } from '../components/Journey/dayColors'
 import { useJourneyPublic } from './journeyPublic/useJourneyPublic'
@@ -333,6 +334,7 @@ export default function JourneyPublicPage() {
   )
 
   return (
+    <MapConfigOverrideProvider value={data.mapConfig}>
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       {/* Hero */}
       <div className="relative text-center text-white" style={{ background: 'linear-gradient(135deg, #000 0%, #0f172a 50%, #1e293b 100%)', padding: '32px 20px 28px', overflow: 'hidden' }}>
@@ -414,9 +416,8 @@ export default function JourneyPublicPage() {
             }}
           >
             <div className="h-full rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-sm">
-              <JourneyMap
+              <JourneyMapAuto
                 ref={mapRef}
-                checkins={[]}
                 entries={sidebarMapItems as any}
                 height={9999}
                 fullScreen
@@ -476,8 +477,7 @@ export default function JourneyPublicPage() {
           {/* Map (standalone tab — only in single-column mode) */}
           {view === 'map' && perms.share_map && (
             <div className="rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-700">
-              <JourneyMap
-                checkins={[]}
+              <JourneyMapAuto
                 entries={sidebarMapItems as any}
                 height={500}
               />
@@ -524,5 +524,6 @@ export default function JourneyPublicPage() {
         />
       )}
     </div>
+    </MapConfigOverrideProvider>
   )
 }

@@ -24,6 +24,7 @@ import {
 } from '../../sync/offlinePrefs'
 import { useNetworkMode } from '../../hooks/useNetworkMode'
 import { useTranslation } from '../../i18n'
+import { useSettingsStore } from '../../store/settingsStore'
 import type { SyncMeta, QueuedMutation } from '../../db/offlineDb'
 import type { Trip } from '../../types'
 
@@ -56,8 +57,16 @@ export default function OfflineTab(): React.ReactElement {
   const [preparing, setPreparing] = useState(false)
   const [progress, setProgress] = useState<PrepareProgress | null>(null)
   const [prefs, setPrefs] = useState(getOfflinePrefs())
+  const mapProvider = useSettingsStore(s => s.settings.map_provider)
+  const tilesAvailable = mapProvider === 'leaflet'
 
   useEffect(() => onOfflinePrefsChange(() => setPrefs(getOfflinePrefs())), [])
+
+  // Leaving Leaflet: clear the tile-cache pref so the toggle doesn't stay "on" while disabled.
+  useEffect(() => {
+    if (tilesAvailable || !prefs.cacheTiles) return
+    setCacheTiles(false)
+  }, [tilesAvailable, prefs.cacheTiles])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -292,8 +301,15 @@ export default function OfflineTab(): React.ReactElement {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Row
             label={t('settings.offline.storage.tiles')}
-            hint={t('settings.offline.storage.tilesHint')}
-            control={<ToggleSwitch on={prefs.cacheTiles} onToggle={handleToggleTiles} label={t('settings.offline.storage.tiles')} />}
+            hint={tilesAvailable ? t('settings.offline.storage.tilesHint') : t('settings.offline.storage.tilesLeafletOnly')}
+            control={
+              <ToggleSwitch
+                on={tilesAvailable && prefs.cacheTiles}
+                onToggle={handleToggleTiles}
+                label={t('settings.offline.storage.tiles')}
+                disabled={!tilesAvailable}
+              />
+            }
           />
           {allTrips.length > 0 && (
             <div style={{ borderTop: '1px solid var(--border-secondary, #e5e7eb)', paddingTop: 16 }}>

@@ -555,8 +555,10 @@ export const adminApi = {
       apiClient.post('/admin/dev/test-notification', data).then(r => r.data),
   getNotificationPreferences: () => apiClient.get('/admin/notification-preferences').then(r => r.data),
   updateNotificationPreferences: (prefs: Record<string, Record<string, boolean>>) => apiClient.put('/admin/notification-preferences', prefs).then(r => r.data),
-  getDefaultUserSettings: () => apiClient.get('/admin/default-user-settings').then(r => r.data),
-  updateDefaultUserSettings: (settings: Record<string, unknown>) => apiClient.put('/admin/default-user-settings', settings).then(r => r.data),
+  getDefaultUserSettings: (): Promise<{ defaults: Record<string, unknown>; overriddenKeys: string[] }> =>
+    apiClient.get('/admin/default-user-settings').then(r => r.data),
+  updateDefaultUserSettings: (settings: Record<string, unknown>): Promise<{ defaults: Record<string, unknown>; overriddenKeys: string[] }> =>
+    apiClient.put('/admin/default-user-settings', settings).then(r => r.data),
 }
 
 export const addonsApi = {
@@ -834,8 +836,22 @@ export const helpApi = {
     apiClient.get(`/help/page/${encodeURIComponent(slug)}`).then(r => r.data),
 }
 
+export type MapCredentials = {
+  mapbox_access_token: string
+  amap_web_key: string
+  amap_security_code: string
+  overrides?: {
+    mapbox_access_token: boolean
+    amap_web_key: boolean
+    amap_security_code: boolean
+  }
+}
+
 export const settingsApi = {
   get: () => apiClient.get('/settings').then(r => r.data),
+  /** Plaintext Mapbox/Amap JS credentials for map SDK init (not for settings forms). */
+  getMapCredentials: (): Promise<MapCredentials> =>
+    apiClient.get('/settings/map-credentials').then(r => r.data),
   set: (key: string, value: unknown) => {
     const body: SettingUpsertRequest = { key, value }
     return apiClient.put('/settings', body).then(r => r.data)

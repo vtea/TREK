@@ -52,7 +52,7 @@ type Defaults = {
 type MapProvider = 'leaflet' | GlMapProvider | 'amap'
 
 function normalizeProvider(value: unknown): MapProvider {
-  if (value === 'mapbox-gl' || value === 'maplibre-gl' || value === 'amap') return value
+  if (value === 'leaflet' || value === 'mapbox-gl' || value === 'maplibre-gl' || value === 'amap') return value
   return 'leaflet'
 }
 
@@ -113,6 +113,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
   const { t } = useTranslation()
   const toast = useToast()
   const [defaults, setDefaults] = useState<Defaults>({})
+  const [overriddenKeys, setOverriddenKeys] = useState<Set<string>>(new Set())
   const [loaded, setLoaded] = useState(false)
   const [mapTileUrl, setMapTileUrl] = useState('')
   const [mapboxToken, setMapboxToken] = useState('')
@@ -121,16 +122,27 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
   const [amapSecurityCode, setAmapSecurityCode] = useState('')
   const [amapStyle, setAmapStyle] = useState('normal')
 
+  const applyAdminPayload = (payload: { defaults?: Defaults; overriddenKeys?: string[] } | Defaults) => {
+    const data = (payload && typeof payload === 'object' && 'defaults' in payload)
+      ? (payload.defaults ?? {} as Defaults)
+      : payload as Defaults
+    const keys = (payload && typeof payload === 'object' && 'overriddenKeys' in payload && Array.isArray(payload.overriddenKeys))
+      ? payload.overriddenKeys
+      : Object.keys(data).filter(k => (data as Record<string, unknown>)[k] !== undefined)
+    const provider = normalizeProvider(data.map_provider)
+    setDefaults(data)
+    setOverriddenKeys(new Set(keys))
+    setMapTileUrl(data.map_tile_url || '')
+    setMapboxToken(data.mapbox_access_token || '')
+    setMapboxStyle(provider === 'leaflet' ? (data.mapbox_style || '') : styleForProvider(provider, provider === 'maplibre-gl' ? data.maplibre_style : data.mapbox_style))
+    setAmapWebKey(data.amap_web_key || '')
+    setAmapSecurityCode(data.amap_security_code || '')
+    setAmapStyle(normalizeAmapStyle(data.amap_style))
+  }
+
   useEffect(() => {
-    adminApi.getDefaultUserSettings().then((data: Defaults) => {
-      const provider = normalizeProvider(data.map_provider)
-      setDefaults(data)
-      setMapTileUrl(data.map_tile_url || '')
-      setMapboxToken(data.mapbox_access_token || '')
-      setMapboxStyle(provider === 'leaflet' ? (data.mapbox_style || '') : styleForProvider(provider, provider === 'maplibre-gl' ? data.maplibre_style : data.mapbox_style))
-      setAmapWebKey(data.amap_web_key || '')
-      setAmapSecurityCode(data.amap_security_code || '')
-      setAmapStyle(normalizeAmapStyle(data.amap_style))
+    adminApi.getDefaultUserSettings().then((payload) => {
+      applyAdminPayload(payload)
       setLoaded(true)
     }).catch(() => setLoaded(true))
   }, [])
@@ -138,7 +150,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
   const save = async (patch: Partial<Defaults>) => {
     try {
       const updated = await adminApi.updateDefaultUserSettings(patch as Record<string, unknown>)
-      setDefaults(updated)
+      applyAdminPayload(updated)
       toast.success(t('admin.defaultSettings.saved'))
     } catch (err: unknown) {
       toast.error(getTranslatedApiErrorMessage(t, err, 'common.error'))
@@ -148,12 +160,17 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
   const reset = async (key: keyof Defaults) => {
     try {
       const updated = await adminApi.updateDefaultUserSettings({ [key]: null })
-      setDefaults(updated)
+      applyAdminPayload(updated)
       if (key === 'map_tile_url') setMapTileUrl('')
       if (key === 'mapbox_access_token') setMapboxToken('')
       if (key === 'amap_web_key') setAmapWebKey('')
       if (key === 'amap_security_code') setAmapSecurityCode('')
-      if (key === 'amap_style') setAmapStyle(normalizeAmapStyle(updated.amap_style))
+      if (key === 'amap_style') {
+        const data = (updated && typeof updated === 'object' && 'defaults' in updated)
+          ? (updated as { defaults: Defaults }).defaults
+          : updated as Defaults
+        setAmapStyle(normalizeAmapStyle(data.amap_style))
+      }
       if (key === 'mapbox_style' || key === 'maplibre_style') {
         const provider = normalizeProvider(defaults.map_provider)
         setMapboxStyle(provider === 'leaflet' || provider === 'amap' ? '' : defaultStyleForProvider(provider))
@@ -164,7 +181,7 @@ export default function DefaultUserSettingsTab(): React.ReactElement {
     }
   }
 
-  const isSet = (key: keyof Defaults) => defaults[key] !== undefined
+  const isSet = (key: keyof Defaults) => overriddenKeys.has(key as string)
 
   const ResetButton = ({ field }: { field: keyof Defaults }) =>
     isSet(field) ? (

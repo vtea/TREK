@@ -426,7 +426,6 @@ export default function JourneyDetailPage() {
               <div className="h-full rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-sm">
                 <JourneyMap
                   ref={mapRef}
-                  checkins={[]}
                   entries={sidebarMapItems as any}
                   height={9999}
                   activeMarkerId={activeEntryId}

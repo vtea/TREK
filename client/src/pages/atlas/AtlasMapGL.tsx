@@ -97,6 +97,7 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
   } = props
 
   const settings = useSettingsStore(s => s.settings)
+  const mapboxToken = useSettingsStore(s => s.mapCredentials.mapbox_access_token || '')
   const { t: tr } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   const leafletFallbackRef = useRef<AtlasMapHandle>(null)
@@ -184,7 +185,7 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
     if (!containerRef.current) return
     setMapReady(false)
     setWebglFailed(false)
-    if (glProvider === 'mapbox-gl') mapboxgl.accessToken = settings.mapbox_access_token || ''
+    if (glProvider === 'mapbox-gl') mapboxgl.accessToken = mapboxToken
 
     const style = styleForActiveProvider(glProvider, settings.mapbox_style, settings.maplibre_style)
     const map = createGlMap(gl, withMapboxTelemetryOptions({
@@ -403,7 +404,7 @@ export const AtlasMapGL = forwardRef<AtlasMapHandle, AtlasMapGLProps>(function A
       setMapReady(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glProvider, settings.mapbox_access_token, settings.mapbox_style, settings.maplibre_style, dark])
+  }, [glProvider, mapboxToken, settings.mapbox_style, settings.maplibre_style, dark])
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return

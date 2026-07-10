@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox hozzáférési token',
   'settings.mapMapboxTokenHint': 'Publikus token (pk.*) innen:',
   'settings.mapMapboxTokenLink': 'mapbox.com → Hozzáférési tokenek',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Térkép stílus',
   'settings.mapStylePlaceholder': 'Válassz Mapbox stílust',
   'settings.mapStyleHint': 'Preset vagy saját mapbox://styles/USER/ID URL',
@@ -435,6 +438,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Térképcsempék offline tárolása',
   'settings.offline.storage.tilesHint':
     'A térképcsempék foglalják a legtöbb tárhelyet. Kapcsold ki, hogy csak az utazási adatokat és a dokumentumokat tárold offline.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Utazások',
   'settings.offline.storage.tripOn': 'Offline tárolva',
   'settings.offline.storage.tripOff': 'Nincs tárolva',

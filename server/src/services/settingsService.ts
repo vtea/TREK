@@ -1,11 +1,27 @@
 import { db } from '../db/database';
 import { decrypt_api_key, maybe_encrypt_api_key } from './apiKeyCrypto';
-import { normalizeAppearance } from '@trek/shared';
+import { MASKED_SETTING_VALUE, normalizeAppearance } from '@trek/shared';
 
 const ENCRYPTED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'mapbox_access_token', 'amap_web_key', 'amap_security_code', 'llm_api_key']);
-// Encrypted keys that are masked (••••••••) when returned to the client.
-// Keys not in this set but in ENCRYPTED_SETTING_KEYS are decrypted and returned.
-const MASKED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'llm_api_key']);
+// All encrypted keys are masked in getUserSettings. Map client tokens for SDK
+// init are loaded via getEffectiveMapCredentials / GET /api/settings/map-credentials.
+const MASKED_SETTING_KEYS = new Set(['webhook_url', 'ntfy_token', 'llm_api_key', 'mapbox_access_token', 'amap_web_key', 'amap_security_code']);
+
+export { MASKED_SETTING_VALUE };
+
+const MAP_CREDENTIAL_KEYS = ['mapbox_access_token', 'amap_web_key', 'amap_security_code'] as const;
+
+export type MapCredentials = {
+  mapbox_access_token: string;
+  amap_web_key: string;
+  amap_security_code: string;
+  /** True when the user has their own non-empty settings row (not only admin default). */
+  overrides: {
+    mapbox_access_token: boolean;
+    amap_web_key: boolean;
+    amap_security_code: boolean;
+  };
+};
 
 export const DEFAULTABLE_USER_SETTING_KEYS = [
   'temperature_unit',
@@ -58,7 +74,13 @@ function parseValue(raw: string): unknown {
   try { return JSON.parse(raw); } catch { return raw; }
 }
 
-export function getAdminUserDefaults(): Record<string, unknown> {
+/** Built-in defaults when admin has not set a `default_user_setting_*` row. */
+const BUILTIN_USER_SETTING_DEFAULTS: Record<string, unknown> = {
+  map_provider: 'leaflet',
+};
+
+/** Only keys that have an admin `app_settings` row (excludes builtins). */
+function readAdminDefaultRows(): Record<string, unknown> {
   const rows = db.prepare(
     "SELECT key, value FROM app_settings WHERE key LIKE 'default_user_setting_%'"
   ).all() as { key: string; value: string }[];
@@ -72,6 +94,26 @@ export function getAdminUserDefaults(): Record<string, unknown> {
     }
   }
   return defaults;
+}
+
+/** Effective admin defaults for user settings merge (builtin → admin rows). */
+export function getAdminUserDefaults(): Record<string, unknown> {
+  return { ...BUILTIN_USER_SETTING_DEFAULTS, ...readAdminDefaultRows() };
+}
+
+/**
+ * Admin UI payload: effective values plus which keys have an explicit DB override
+ * so "reset to built-in" can be shown correctly when builtins exist.
+ */
+export function getAdminUserDefaultsForUi(): {
+  defaults: Record<string, unknown>
+  overriddenKeys: string[]
+} {
+  const rows = readAdminDefaultRows();
+  return {
+    defaults: { ...BUILTIN_USER_SETTING_DEFAULTS, ...rows },
+    overriddenKeys: Object.keys(rows),
+  };
 }
 
 export function setAdminUserDefaults(partial: Record<string, unknown>): void {
@@ -125,11 +167,8 @@ export function getUserSettings(userId: number): Record<string, unknown> {
   const userSettings: Record<string, unknown> = {};
   for (const row of rows) {
     if (MASKED_SETTING_KEYS.has(row.key)) {
-      userSettings[row.key] = row.value ? '••••••••' : '';
-      continue;
-    }
-    if (ENCRYPTED_SETTING_KEYS.has(row.key)) {
-      userSettings[row.key] = row.value ? (decrypt_api_key(row.value) ?? '') : '';
+      // Presence only — real values come from getEffectiveMapCredentials / getDecryptedUserSetting.
+      userSettings[row.key] = row.value ? MASKED_SETTING_VALUE : '';
       continue;
     }
     try {
@@ -140,7 +179,48 @@ export function getUserSettings(userId: number): Record<string, unknown> {
   }
 
   // Admin defaults fill in only for keys the user hasn't explicitly set
-  return { ...adminDefaults, ...userSettings };
+  const merged = { ...adminDefaults, ...userSettings };
+
+  // Mask secrets after merge so inherited admin defaults are never returned plaintext.
+  for (const key of MASKED_SETTING_KEYS) {
+    const val = merged[key];
+    if (typeof val === 'string' && val && val !== MASKED_SETTING_VALUE) {
+      merged[key] = MASKED_SETTING_VALUE;
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * Effective Mapbox/Amap client credentials for map init (user override, else admin default).
+ * Not for settings forms — those use getUserSettings (masked).
+ */
+export function getEffectiveMapCredentials(userId: number): MapCredentials {
+  const adminDefaults = getAdminUserDefaults();
+  const result: MapCredentials = {
+    mapbox_access_token: '',
+    amap_web_key: '',
+    amap_security_code: '',
+    overrides: {
+      mapbox_access_token: false,
+      amap_web_key: false,
+      amap_security_code: false,
+    },
+  };
+
+  for (const key of MAP_CREDENTIAL_KEYS) {
+    const own = getDecryptedUserSetting(userId, key);
+    if (own) {
+      result[key] = own;
+      result.overrides[key] = true;
+      continue;
+    }
+    const inherited = adminDefaults[key];
+    result[key] = typeof inherited === 'string' ? inherited : '';
+  }
+
+  return result;
 }
 
 function serializeValue(key: string, value: unknown): string {
@@ -153,6 +233,14 @@ function serializeValue(key: string, value: unknown): string {
   return raw;
 }
 
+function isValidMapTileUrl(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return true; // empty clears / inherits
+  if (!trimmed.startsWith('https://')) return false;
+  return trimmed.includes('{z}') && trimmed.includes('{x}') && trimmed.includes('{y}');
+}
+
 function validateUserSetting(key: string, value: unknown): void {
   if (value === null || value === undefined) return;
   const typedKey = key as DefaultableKey;
@@ -163,9 +251,27 @@ function validateUserSetting(key: string, value: unknown): void {
   if (allowed && !allowed.includes(value)) {
     throw new Error(`Invalid value for ${key}: ${value}`);
   }
+  if (key === 'map_tile_url' && !isValidMapTileUrl(value)) {
+    throw new Error('map_tile_url must be an https URL containing {z}, {x}, and {y}');
+  }
+}
+
+function deleteUserSetting(userId: number, key: string): void {
+  db.prepare('DELETE FROM settings WHERE user_id = ? AND key = ?').run(userId, key);
+}
+
+/** Empty/null encrypted secrets clear the user override so admin defaults apply again. */
+function isClearSecretValue(value: unknown): boolean {
+  return value === null || value === undefined || value === '';
 }
 
 export function upsertSetting(userId: number, key: string, value: unknown) {
+  // Client echoes redacted secrets unchanged — no-op (same as bulk).
+  if (value === MASKED_SETTING_VALUE) return;
+  if (ENCRYPTED_SETTING_KEYS.has(key) && isClearSecretValue(value)) {
+    deleteUserSetting(userId, key);
+    return;
+  }
   validateUserSetting(key, value);
   db.prepare(`
     INSERT INTO settings (user_id, key, value) VALUES (?, ?, ?)
@@ -178,18 +284,29 @@ export function bulkUpsertSettings(userId: number, settings: Record<string, unkn
     INSERT INTO settings (user_id, key, value) VALUES (?, ?, ?)
     ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value
   `);
+  const del = db.prepare('DELETE FROM settings WHERE user_id = ? AND key = ?');
+  let updated = 0;
   db.exec('BEGIN');
   try {
     for (const [key, value] of Object.entries(settings)) {
+      // Client echoes redacted secrets unchanged — skip so we don't persist the mask
+      // or overwrite an inherited admin default with a user-owned copy.
+      if (value === MASKED_SETTING_VALUE) continue;
+      if (ENCRYPTED_SETTING_KEYS.has(key) && isClearSecretValue(value)) {
+        del.run(userId, key);
+        updated += 1;
+        continue;
+      }
       validateUserSetting(key, value);
       upsert.run(userId, key, serializeValue(key, value));
+      updated += 1;
     }
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
     throw err;
   }
-  return Object.keys(settings).length;
+  return updated;
 }
 
 /**
@@ -208,4 +325,9 @@ export function getDecryptedUserSetting(userId: number, key: string): string | n
   } catch {
     return row.value;
   }
+}
+
+/** Whether a settings key is returned masked from getUserSettings. */
+export function isMaskedSettingKey(key: string): boolean {
+  return MASKED_SETTING_KEYS.has(key);
 }

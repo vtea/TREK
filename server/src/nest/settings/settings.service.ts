@@ -8,6 +8,7 @@ import * as svc from '../../services/settingsService';
 @Injectable()
 export class SettingsService {
   getUserSettings(userId: number) { return svc.getUserSettings(userId); }
+  getEffectiveMapCredentials(userId: number) { return svc.getEffectiveMapCredentials(userId); }
   upsertSetting(userId: number, key: string, value: unknown) { return svc.upsertSetting(userId, key, value); }
   bulkUpsertSettings(userId: number, settings: Record<string, unknown>) { return svc.bulkUpsertSettings(userId, settings); }
 }

@@ -1,5 +1,6 @@
 import React from 'react'
 import { MapViewAuto } from '../Map/MapViewAuto'
+import { useSettingsStore } from '../../store/settingsStore'
 import type { CollectionPlace } from '@trek/shared'
 import { mappablePlaces } from '../../pages/collections/collectionsModel'
 
@@ -12,20 +13,20 @@ interface CollectionMapProps {
   dark: boolean
 }
 
+const DEFAULT_LIGHT = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+const DEFAULT_DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+
 /**
- * Map view — reuses the trip map stack (MapViewAuto → Leaflet / GL with marker
- * clustering). One of the three list views; clicking a marker selects the place.
- * The parent `.col-mapwrap` supplies the rounded, bordered box + height, so this
- * just fills it.
+ * Map view — reuses the trip map stack (MapViewAuto → Leaflet / GL / Amap).
+ * Leaflet basemap uses the user's map_tile_url when set.
  */
 export default function CollectionMap({ places, selectedPlaceId, onOpenPlace, onDeselect, dark }: CollectionMapProps): React.ReactElement {
+  const mapTileUrl = useSettingsStore(s => s.settings.map_tile_url)
   const pts = mappablePlaces(places)
   const center: [number, number] = pts.length > 0
     ? [pts[0].lat as number, pts[0].lng as number]
     : [48.8566, 2.3522]
-  const tileUrl = dark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+  const tileUrl = (mapTileUrl && !dark) ? mapTileUrl : (dark ? DEFAULT_DARK : DEFAULT_LIGHT)
 
   return (
     <div style={{ width: '100%', height: '100%' }}>

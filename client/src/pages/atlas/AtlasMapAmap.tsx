@@ -76,8 +76,8 @@ export const AtlasMapAmap = forwardRef<AtlasMapHandle, AtlasMapProps>(function A
     fitCountryCode, onFitCountryDone, fitViewTarget, onFitViewDone,
   } = props
 
-  const amapWebKey = useSettingsStore(s => s.settings.amap_web_key)
-  const amapSecurityCode = useSettingsStore(s => s.settings.amap_security_code)
+  const amapWebKey = useSettingsStore(s => s.mapCredentials.amap_web_key)
+  const amapSecurityCode = useSettingsStore(s => s.mapCredentials.amap_security_code)
   const amapStyle = useSettingsStore(s => normalizeAmapStyle(s.settings.amap_style))
   const amapStyleRef = useRef(amapStyle)
   amapStyleRef.current = amapStyle

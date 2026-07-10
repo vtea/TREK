@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useMemo, useState } from 'react'
 import AMapLoader from '@amap/amap-jsapi-loader'
-import { wgs84ToGcj02 } from '@trek/shared'
+import { wgs84ToGcj02, gcj02ToWgs84 } from '@trek/shared'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useAuthStore } from '../../store/authStore'
 import { getCached, isLoading, fetchPhoto, onThumbReady, getAllThumbs, canFetchPlacePhoto } from '../../services/photoService'
@@ -17,6 +17,7 @@ import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import LocationButton from './LocationButton'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { applyAmapStyle, normalizeAmapStyle } from './amapStyles'
+import { useMapConfigOverride } from './mapConfigOverride'
 
 type AMapMap = {
   setCenter: (center: [number, number]) => void
@@ -65,7 +66,7 @@ interface Props {
   onMapContextMenu?: ((e: { latlng: { lat: number; lng: number }; originalEvent: MouseEvent | TouchEvent }) => void) | null
   center?: [number, number]
   zoom?: number
-  fitKey?: number | null
+  fitKey?: number | string | null
   dayOrderMap?: Record<number, number[] | null>
   leftWidth?: number
   rightWidth?: number
@@ -80,11 +81,17 @@ interface Props {
   onPoiClick?: (poi: Poi) => void
   onViewportChange?: (bbox: { south: number; west: number; north: number; east: number }) => void
   onMapReady?: (map: CompassMap | null) => void
+  /** Public/share mode: no GPS, no photo fetch, no context menu. */
+  publicMode?: boolean
 }
 
 function toGcj(lat: number, lng: number): [number, number] {
   const gcj = wgs84ToGcj02(lat, lng)
   return [gcj.lng, gcj.lat]
+}
+
+function fromGcj(lat: number, lng: number): { lat: number; lng: number } {
+  return gcj02ToWgs84(lat, lng)
 }
 
 function hasCoords(p: Place): p is Place & { lat: number; lng: number } {
@@ -133,6 +140,7 @@ export function MapViewAmap({
   onPoiClick,
   onViewportChange,
   onMapReady,
+  publicMode = false,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<AMapMap | null>(null)
@@ -147,7 +155,12 @@ export function MapViewAmap({
   const onMapReadyRef = useRef(onMapReady)
   onMapReadyRef.current = onMapReady
   const onClickRefs = useRef({ marker: onMarkerClick, map: onMapClick, context: onMapContextMenu, poi: onPoiClick })
-  onClickRefs.current = { marker: onMarkerClick, map: onMapClick, context: onMapContextMenu, poi: onPoiClick }
+  onClickRefs.current = {
+    marker: onMarkerClick,
+    map: onMapClick,
+    context: publicMode ? null : onMapContextMenu,
+    poi: onPoiClick,
+  }
   const hoverDisabledRef = useRef(hoverDisabled)
   hoverDisabledRef.current = hoverDisabled
   const onReservationClickRef = useRef(onReservationClick)
@@ -162,9 +175,13 @@ export function MapViewAmap({
   const hoverIdRef = useRef<number | null>(null)
   const camMovingRef = useRef(false)
 
-  const amapWebKey = useSettingsStore(s => s.settings.amap_web_key)
-  const amapSecurityCode = useSettingsStore(s => s.settings.amap_security_code)
-  const amapStyle = useSettingsStore(s => normalizeAmapStyle(s.settings.amap_style))
+  const storeAmapWebKey = useSettingsStore(s => s.mapCredentials.amap_web_key)
+  const storeAmapSecurityCode = useSettingsStore(s => s.mapCredentials.amap_security_code)
+  const storeAmapStyle = useSettingsStore(s => normalizeAmapStyle(s.settings.amap_style))
+  const override = useMapConfigOverride()
+  const amapWebKey = override?.amap_web_key || storeAmapWebKey
+  const amapSecurityCode = override?.amap_security_code || storeAmapSecurityCode
+  const amapStyle = normalizeAmapStyle(override?.amap_style || storeAmapStyle)
   const amapStyleRef = useRef(amapStyle)
   amapStyleRef.current = amapStyle
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
@@ -186,8 +203,8 @@ export function MapViewAmap({
   const emitViewport = useCallback((map: AMapMap) => {
     if (!onViewportChange) return
     const bounds = map.getBounds()
-    const sw = bounds.getSouthWest()
-    const ne = bounds.getNorthEast()
+    const sw = fromGcj(bounds.getSouthWest().lat, bounds.getSouthWest().lng)
+    const ne = fromGcj(bounds.getNorthEast().lat, bounds.getNorthEast().lng)
     onViewportChange({ south: sw.lat, west: sw.lng, north: ne.lat, east: ne.lng })
   }, [onViewportChange])
 
@@ -202,6 +219,7 @@ export function MapViewAmap({
         securityJsCode: amapSecurityCode,
       }
     }
+    const securityCodeSet = amapSecurityCode || ''
 
     let domCleanup: (() => void) | undefined
 
@@ -225,10 +243,10 @@ export function MapViewAmap({
       onMapReadyRef.current?.(toCompassMap(map))
 
       map.on('click', (e: { lnglat: { lat: number; lng: number } }) => {
-        onClickRefs.current.map?.({ latlng: { lat: e.lnglat.lat, lng: e.lnglat.lng } })
+        onClickRefs.current.map?.({ latlng: fromGcj(e.lnglat.lat, e.lnglat.lng) })
       })
       map.on('rightclick', (e: { lnglat: { lat: number; lng: number }; originEvent: MouseEvent }) => {
-        onClickRefs.current.context?.({ latlng: { lat: e.lnglat.lat, lng: e.lnglat.lng }, originalEvent: e.originEvent })
+        onClickRefs.current.context?.({ latlng: fromGcj(e.lnglat.lat, e.lnglat.lng), originalEvent: e.originEvent })
       })
       map.on('moveend', () => emitViewport(map))
       map.on('zoomend', () => emitViewport(map))
@@ -251,7 +269,7 @@ export function MapViewAmap({
       const fireContext = (lngLat: { lat: number; lng: number }, originalEvent: MouseEvent | TouchEvent): boolean => {
         if (Date.now() - lastContextFire < 700) return false
         lastContextFire = Date.now()
-        onClickRefs.current.context?.({ latlng: lngLat, originalEvent })
+        onClickRefs.current.context?.({ latlng: fromGcj(lngLat.lat, lngLat.lng), originalEvent })
         return true
       }
       let rightDownAt: { x: number; y: number } | null = null
@@ -338,6 +356,12 @@ export function MapViewAmap({
       mapRef.current?.destroy()
       mapRef.current = null
       onMapReadyRef.current?.(null)
+      try {
+        const win = window as unknown as { _AMapSecurityConfig?: { securityJsCode: string } }
+        if (win._AMapSecurityConfig?.securityJsCode === securityCodeSet) {
+          delete win._AMapSecurityConfig
+        }
+      } catch { /* ignore */ }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amapWebKey, amapSecurityCode])
@@ -352,7 +376,7 @@ export function MapViewAmap({
   const thumbRafRef = useRef<number | null>(null)
   const placeIds = useMemo(() => places.map(p => p.id).join(','), [places])
   useEffect(() => {
-    if (!places.length) return
+    if (publicMode || !places.length) return
     const cleanups: (() => void)[] = []
     const setThumb = (cacheKey: string, thumb: string) => {
       pendingThumbsRef.current[cacheKey] = thumb
@@ -389,7 +413,7 @@ export function MapViewAmap({
       cleanups.forEach(fn => fn())
       if (thumbRafRef.current !== null) { cancelAnimationFrame(thumbRafRef.current); thumbRafRef.current = null }
     }
-  }, [placeIds, placesPhotosEnabled]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [placeIds, placesPhotosEnabled, publicMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clustered place markers
   useEffect(() => {
@@ -559,7 +583,7 @@ export function MapViewAmap({
   }, [userPosition, trackingMode, mapReady])
 
   // fitKey
-  const prevFitKey = useRef(-1)
+  const prevFitKey = useRef<number | string | null>(-1)
   useEffect(() => {
     if (fitKey == null || fitKey === prevFitKey.current) return
     const map = mapRef.current
@@ -627,7 +651,9 @@ export function MapViewAmap({
   if (!amapWebKey) {
     return (
       <div className="flex items-center justify-center h-full bg-slate-100 dark:bg-slate-800 text-sm text-slate-500 p-4 text-center">
-        Amap Web Key required — configure under Settings → Map
+        {override
+          ? 'Map unavailable'
+          : 'Amap Web Key required — configure under Settings → Map'}
       </div>
     )
   }
@@ -635,7 +661,7 @@ export function MapViewAmap({
   return (
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
-      {isMobile && (
+      {isMobile && !publicMode && (
         <LocationButton
           mode={trackingMode}
           error={trackingError}

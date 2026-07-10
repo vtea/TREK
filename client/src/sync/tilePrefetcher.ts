@@ -6,7 +6,9 @@
  *   1. Compute bbox from trip's place coordinates + padding.
  *   2. For zooms 10–16, enumerate tile XYZ coordinates within bbox.
  *   3. Stop when cumulative tile estimate exceeds MAX_TILES (~50 MB).
- *   4. Fetch each tile URL so the Service Worker CacheFirst handler caches it.
+ *  4. Fetch each tile URL (bounded concurrency) so the Service Worker
+ *     CacheFirst handler caches it. Abort early if the tile host is unreachable
+ *     so a blocked CDN cannot flood the console with thousands of FetchEvent errors.
  *
  * Tile URL template format: Leaflet-compatible {z}/{x}/{y} with optional
  * {s} (subdomain) and {r} (retina suffix).
@@ -30,6 +32,16 @@ const AVG_TILE_KB = 15
  */
 export const MAX_TILES = Math.floor((180 * 1024) / AVG_TILE_KB) // = 12288
 
+/** Parallel tile fetches — keep well under browser per-host connection limits. */
+const PREFETCH_CONCURRENCY = 6
+
+/**
+ * If this many fetches fail in a row, the tile host is almost certainly
+ * unreachable (blocked CDN, offline mid-run, DNS failure). Stop immediately
+ * instead of queuing thousands more doomed requests through the Service Worker.
+ */
+const MAX_CONSECUTIVE_FAILURES = 16
+
 const DEFAULT_TILE_URL =
   'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
 
@@ -38,6 +50,9 @@ let _subIdx = 0
 function nextSubdomain(): string {
   return SUBDOMAINS[_subIdx++ % SUBDOMAINS.length]
 }
+
+/** Serialize trip prefetches so N trips cannot open N×CONCURRENCY sockets. */
+let _prefetchChain: Promise<unknown> = Promise.resolve()
 
 // ── Tile math ──────────────────────────────────────────────────────────────────
 
@@ -130,52 +145,93 @@ export function buildTileUrl(template: string, z: number, x: number, y: number):
     .replace('{r}', '')
 }
 
-/**
- * Prefetch tiles for a bbox into the Service Worker cache.
- * Stops at the zoom level where the size cap would be exceeded.
- * No-ops when:
- *   - offline
- *   - no active Service Worker (tiles won't be cached anyway)
- *   - total tile count exceeds MAX_TILES before even starting zoom 10
- */
-export async function prefetchTiles(
+function collectTileUrls(
   bbox: TileBbox,
   tileUrlTemplate: string,
-  minZoom = 10,
-  maxZoom = 16,
-  awaitAll = false,
-): Promise<number> {
-  if (!navigator.onLine) return 0
-  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return 0
-
-  let fetched = 0
-  // When awaitAll is set (the "prepare for offline" path), we wait for every tile
-  // request to settle so the caller's progress bar only completes once the tiles
-  // are actually downloaded into the SW cache — not merely dispatched.
-  const inflight: Promise<unknown>[] = []
-
+  minZoom: number,
+  maxZoom: number,
+): string[] {
+  const urls: string[] = []
   for (let z = minZoom; z <= maxZoom; z++) {
     const minX = lngToTileX(bbox.minLng, z)
     const maxX = lngToTileX(bbox.maxLng, z)
     const minY = latToTileY(bbox.maxLat, z)
     const maxY = latToTileY(bbox.minLat, z)
     const count = (maxX - minX + 1) * (maxY - minY + 1)
-
-    if (fetched + count > MAX_TILES) break
+    if (urls.length + count > MAX_TILES) break
 
     for (let x = minX; x <= maxX; x++) {
       for (let y = minY; y <= maxY; y++) {
-        const url = buildTileUrl(tileUrlTemplate, z, x, y)
-        // SW CacheFirst handler stores the response. Fire-and-forget unless the
-        // caller asked to await completion.
-        const p = fetch(url, { mode: 'no-cors' }).catch(() => {})
-        if (awaitAll) inflight.push(p)
+        urls.push(buildTileUrl(tileUrlTemplate, z, x, y))
+      }
+    }
+  }
+  return urls
+}
+
+/**
+ * Fetch URLs with bounded concurrency. Aborts after MAX_CONSECUTIVE_FAILURES
+ * so an unreachable tile host cannot spam the Service Worker / console.
+ */
+async function fetchTilesBounded(urls: string[]): Promise<{ fetched: number; aborted: boolean }> {
+  if (urls.length === 0) return { fetched: 0, aborted: false }
+
+  let next = 0
+  let fetched = 0
+  let consecutiveFailures = 0
+  let aborted = false
+
+  async function worker(): Promise<void> {
+    while (true) {
+      if (aborted) return
+      const i = next++
+      if (i >= urls.length) return
+      try {
+        await fetch(urls[i], { mode: 'no-cors' })
+        consecutiveFailures = 0
         fetched++
+      } catch {
+        consecutiveFailures++
+        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+          aborted = true
+          return
+        }
       }
     }
   }
 
-  if (awaitAll && inflight.length) await Promise.allSettled(inflight)
+  const workers = Math.min(PREFETCH_CONCURRENCY, urls.length)
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+  return { fetched, aborted }
+}
+
+/**
+ * Prefetch tiles for a bbox into the Service Worker cache.
+ * Stops at the zoom level where the size cap would be exceeded.
+ * Always uses bounded concurrency and aborts on mass network failure.
+ * No-ops when:
+ *   - offline
+ *   - no active Service Worker (tiles won't be cached anyway)
+ */
+export async function prefetchTiles(
+  bbox: TileBbox,
+  tileUrlTemplate: string,
+  minZoom = 10,
+  maxZoom = 16,
+): Promise<number> {
+  if (!navigator.onLine) return 0
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return 0
+
+  const urls = collectTileUrls(bbox, tileUrlTemplate, minZoom, maxZoom)
+  if (urls.length === 0) return 0
+
+  const { fetched, aborted } = await fetchTilesBounded(urls)
+  if (aborted) {
+    console.warn(
+      `[tilePrefetch] aborted after ${MAX_CONSECUTIVE_FAILURES} consecutive failures ` +
+        `(${fetched}/${urls.length} cached). Tile host may be unreachable.`,
+    )
+  }
   return fetched
 }
 
@@ -220,18 +276,29 @@ export async function prefetchTilesForTrip(
   // tile providers that don't send CORS headers. To stop the browser evicting
   // these tiles under the inflated quota, we request persistent storage at app
   // init instead (sync/persistentStorage.ts).
-  const fetched = await prefetchTiles(bbox, template, 10, 16, awaitAll)
+  const run = async (): Promise<void> => {
+    const fetched = await prefetchTiles(bbox, template, 10, 16)
 
-  // Update syncMeta with bbox and tile count
-  const meta = await offlineDb.syncMeta.get(tripId)
-  if (meta) {
-    await upsertSyncMeta({
-      ...meta,
-      tilesBbox: [bbox.minLng, bbox.minLat, bbox.maxLng, bbox.maxLat],
-    })
+    const meta = await offlineDb.syncMeta.get(tripId)
+    if (meta) {
+      await upsertSyncMeta({
+        ...meta,
+        tilesBbox: [bbox.minLng, bbox.minLat, bbox.maxLng, bbox.maxLat],
+      })
+    }
+
+    if (fetched > 0) {
+      console.info(`[tilePrefetch] trip ${tripId}: cached ${fetched} tiles`)
+    }
   }
 
-  if (fetched > 0) {
-    console.info(`[tilePrefetch] trip ${tripId}: queued ${fetched} tiles for caching`)
+  // One trip at a time — prevents syncAll from opening dozens of parallel workers.
+  const pending = _prefetchChain.then(run, run)
+  _prefetchChain = pending.then(() => undefined, () => undefined)
+  if (awaitAll) {
+    await pending
+  } else {
+    // Keep syncAll non-blocking, but still serialize via the chain.
+    void pending.catch(() => {})
   }
 }

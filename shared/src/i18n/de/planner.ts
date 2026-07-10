@@ -47,6 +47,7 @@ const planner: TranslationStrings = {
   'planner.route': 'Route',
   'planner.optimize': 'Optimieren',
   'planner.openGoogleMaps': 'In Google Maps öffnen',
+  'planner.openAmap': 'In Amap öffnen',
   'planner.selectDayHint': 'Wähle einen Tag aus der linken Liste um den Tagesplan zu sehen',
   'planner.noPlacesForDay': 'Noch keine Orte für diesen Tag',
   'planner.addPlacesLink': 'Orte hinzufügen →',

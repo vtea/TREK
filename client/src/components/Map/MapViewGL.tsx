@@ -21,6 +21,7 @@ import { createMarkerElement, createPoiMarkerElement } from './markerElements'
 import { withMapboxTelemetryOptions, createGlMap } from './mapboxInit'
 import { MapView } from './MapView'
 import { useTranslation } from '../../i18n'
+import { useMapConfigOverride } from './mapConfigOverride'
 
 // Marker grouping for the GL map (#1385): MapLibre/Mapbox can't show the rich
 // HTML photo markers *and* cluster them natively, so we feed the place points
@@ -70,7 +71,7 @@ interface Props {
   onMapContextMenu?: ((e: { latlng: { lat: number; lng: number }; originalEvent: MouseEvent | TouchEvent }) => void) | null
   center?: [number, number]
   zoom?: number
-  fitKey?: number | null
+  fitKey?: number | string | null
   dayOrderMap?: Record<number, number[] | null>
   leftWidth?: number
   rightWidth?: number
@@ -85,8 +86,9 @@ interface Props {
   onPoiClick?: (poi: Poi) => void
   onViewportChange?: (bbox: { south: number; west: number; north: number; east: number }) => void
   glProvider?: GlMapProvider
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onMapReady?: (map: any | null) => void
+  /** Public/share mode: no GPS, no photo fetch, no context menu. */
+  publicMode?: boolean
 }
 
 export function MapViewGL({
@@ -117,12 +119,18 @@ export function MapViewGL({
   onViewportChange,
   glProvider = 'mapbox-gl',
   onMapReady,
+  publicMode = false,
 }: Props) {
   const { t } = useTranslation()
-  const rawMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
-  const rawMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
-  const mapboxToken = useSettingsStore(s => s.settings.mapbox_access_token || '')
-  const mapTileUrl = useSettingsStore(s => s.settings.map_tile_url || '')
+  const override = useMapConfigOverride()
+  const storeMapboxStyle = useSettingsStore(s => s.settings.mapbox_style || MAPBOX_DEFAULT_STYLE)
+  const storeMaplibreStyle = useSettingsStore(s => s.settings.maplibre_style || '')
+  const storeMapboxToken = useSettingsStore(s => s.mapCredentials.mapbox_access_token || '')
+  const storeMapTileUrl = useSettingsStore(s => s.settings.map_tile_url || '')
+  const rawMapboxStyle = override?.mapbox_style || storeMapboxStyle
+  const rawMaplibreStyle = override?.maplibre_style || storeMaplibreStyle
+  const mapboxToken = override?.mapbox_access_token || storeMapboxToken
+  const mapTileUrl = override?.map_tile_url || storeMapTileUrl
   const mapbox3d = useSettingsStore(s => s.settings.mapbox_3d_enabled !== false)
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
@@ -183,7 +191,7 @@ export function MapViewGL({
   const onClickRefs = useRef({ marker: onMarkerClick, map: onMapClick, context: onMapContextMenu })
   onClickRefs.current.marker = onMarkerClick
   onClickRefs.current.map = onMapClick
-  onClickRefs.current.context = onMapContextMenu
+  onClickRefs.current.context = publicMode ? null : onMapContextMenu
   const hoverDisabledRef = useRef(hoverDisabled)
   hoverDisabledRef.current = hoverDisabled
 
@@ -580,7 +588,7 @@ export function MapViewGL({
   const thumbRafRef = useRef<number | null>(null)
   const placeIds = useMemo(() => places.map(p => p.id).join(','), [places])
   useEffect(() => {
-    if (!places || places.length === 0) return
+    if (publicMode || !places || places.length === 0) return
     const cleanups: (() => void)[] = []
 
     const setThumb = (cacheKey: string, thumb: string) => {
@@ -626,7 +634,7 @@ export function MapViewGL({
         thumbRafRef.current = null
       }
     }
-  }, [placeIds, placesPhotosEnabled]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [placeIds, placesPhotosEnabled, publicMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reconcile markers with places + photos. The clustered GeoJSON source decides
   // which points are currently unclustered, and we render the existing rich HTML
@@ -853,7 +861,7 @@ export function MapViewGL({
     return { top, right: rightWidth + 40, bottom, left: leftWidth + 40 }
   }, [leftWidth, rightWidth, hasInspector, hasDayDetail])
 
-  const prevFitKey = useRef(-1)
+  const prevFitKey = useRef<number | string | null>(-1)
   useEffect(() => {
     if (fitKey === prevFitKey.current) return
     prevFitKey.current = fitKey
@@ -982,6 +990,7 @@ export function MapViewGL({
           pois={pois}
           onPoiClick={onPoiClick}
           onViewportChange={onViewportChange}
+          publicMode={publicMode}
         />
       </div>
     )
@@ -1002,7 +1011,7 @@ export function MapViewGL({
   return (
     <div className="w-full h-full relative">
       <div ref={containerRef} className="w-full h-full" />
-      {isMobile && (
+      {isMobile && !publicMode && (
         <LocationButton
           mode={trackingMode}
           error={trackingError}

@@ -232,13 +232,13 @@ interface BoundsControllerProps {
   hasDayDetail?: boolean
   places: Place[]
   routeCoords: [number, number][]
-  fitKey: number
+  fitKey: number | string
   paddingOpts: L.FitBoundsOptions
 }
 
 function BoundsController({ places, routeCoords, fitKey, paddingOpts, hasDayDetail }: BoundsControllerProps) {
   const map = useMap()
-  const prevFitKey = useRef(-1)
+  const prevFitKey = useRef<number | string>(-1)
   const awaitingRoute = useRef(false)
   const panTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -467,6 +467,7 @@ export const MapView = memo(function MapView({
   pois = [] as Poi[],
   onPoiClick,
   onViewportChange,
+  publicMode = false,
 }: any) {
   const poiMarkers = useMemo(() => (pois as Poi[]).map((poi: Poi) => (
     <Marker
@@ -553,7 +554,7 @@ export const MapView = memo(function MapView({
   // include the full polyline once it has been computed.
   const routeCoords = useMemo<[number, number][]>(() => (route || []).flat() as [number, number][], [route])
   useEffect(() => {
-    if (!places || places.length === 0) return
+    if (publicMode || !places || places.length === 0) return
     const cleanups: (() => void)[] = []
 
     const setThumb = (cacheKey: string, thumb: string) => {
@@ -602,7 +603,7 @@ export const MapView = memo(function MapView({
         thumbRafRef.current = null
       }
     }
-  }, [placeIds, placesPhotosEnabled])
+  }, [placeIds, placesPhotosEnabled, publicMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const clusterIconCreateFunction = useCallback((cluster) => {
     const count = cluster.getChildCount()
@@ -690,7 +691,7 @@ export const MapView = memo(function MapView({
       <BoundsController places={dayPlaces.length > 0 ? dayPlaces : places} routeCoords={dayPlaces.length > 0 ? routeCoords : []} fitKey={fitKey} paddingOpts={paddingOpts} hasDayDetail={hasDayDetail} />
       <SelectionController places={places} selectedPlaceId={selectedPlaceId} dayPlaces={dayPlaces} paddingOpts={paddingOpts} />
       <MapClickHandler onClick={onMapClick} />
-      <MapContextMenuHandler onContextMenu={onMapContextMenu} />
+      <MapContextMenuHandler onContextMenu={publicMode ? null : onMapContextMenu} />
       <CameraHoverGuard movingRef={mapMovingRef} onMoveStart={clearHover} />
       <ViewportController onViewportChange={onViewportChange} />
       <LeafletLocationLayer position={userPosition} mode={trackingMode} />
@@ -737,7 +738,7 @@ export const MapView = memo(function MapView({
 
       {poiMarkers}
     </MapContainer>
-    {isMobile && <LocationButton
+    {isMobile && !publicMode && <LocationButton
       mode={trackingMode}
       error={trackingError}
       onClick={cycleTrackingMode}

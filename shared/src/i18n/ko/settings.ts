@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox 액세스 토큰',
   'settings.mapMapboxTokenHint': '공개 토큰 (pk.*) 출처',
   'settings.mapMapboxTokenLink': 'mapbox.com → 액세스 토큰',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': '지도 스타일',
   'settings.mapStylePlaceholder': 'Mapbox 스타일 선택',
   'settings.mapStyleHint': '프리셋 또는 mapbox://styles/USER/ID URL 직접 입력',
@@ -426,6 +429,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': '지도 타일을 오프라인에 저장',
   'settings.offline.storage.tilesHint':
     '지도 타일은 저장 공간을 가장 많이 사용합니다. 끄면 여행 데이터와 문서만 오프라인에 저장합니다.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': '여행',
   'settings.offline.storage.tripOn': '오프라인에 저장됨',
   'settings.offline.storage.tripOff': '저장 안 됨',

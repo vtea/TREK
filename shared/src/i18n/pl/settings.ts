@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Token dostępu Mapbox',
   'settings.mapMapboxTokenHint': 'Token publiczny (pk.*) z',
   'settings.mapMapboxTokenLink': 'mapbox.com → Tokeny dostępu',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Styl mapy',
   'settings.mapStylePlaceholder': 'Wybierz styl Mapbox',
   'settings.mapStyleHint': 'Preset lub własny URL mapbox://styles/USER/ID',
@@ -435,6 +438,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Przechowuj kafelki mapy offline',
   'settings.offline.storage.tilesHint':
     'Kafelki mapy zajmują najwięcej miejsca. Wyłącz tę opcję, aby przechowywać offline tylko dane podróży i dokumenty.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Podróże',
   'settings.offline.storage.tripOn': 'Przechowywane offline',
   'settings.offline.storage.tripOff': 'Nieprzechowywane',

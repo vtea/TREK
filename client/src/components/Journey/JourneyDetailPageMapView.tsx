@@ -42,7 +42,6 @@ export function MapView({ entries, mapEntries, sortedDates, activeLocationId, fu
     <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden">
       <JourneyMap
         ref={fullMapRef}
-        checkins={[]}
         entries={mapItems as any}
         height={560}
         activeMarkerId={activeLocationId}

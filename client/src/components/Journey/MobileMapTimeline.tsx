@@ -1,8 +1,8 @@
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import { Plus } from 'lucide-react'
-import JourneyMap from './JourneyMap'
+import JourneyMapAuto from './JourneyMapAuto'
 import MobileEntryCard from './MobileEntryCard'
-import type { JourneyMapHandle } from './JourneyMap'
+import type { JourneyMapAutoHandle as JourneyMapHandle } from './JourneyMapAuto'
 import type { JourneyEntry } from '../../store/journeyStore'
 import { DAY_COLORS } from './dayColors'
 
@@ -147,10 +147,9 @@ export default function MobileMapTimeline({
         className="fixed left-0 right-0 z-10"
         style={{ top: 'var(--nav-h, 0px)', bottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <JourneyMap
+        <JourneyMapAuto
           ref={mapRef}
           entries={mapEntries}
-          checkins={[]}
           trail={trail}
           height={9999}
           dark={dark}
@@ -177,10 +176,9 @@ export default function MobileMapTimeline({
       style={{ top: 'var(--nav-h, 0px)', bottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       {/* Full-screen map */}
-      <JourneyMap
+      <JourneyMapAuto
         ref={mapRef}
         entries={mapEntries}
-        checkins={[]}
         trail={trail}
         height={9999}
         dark={dark}

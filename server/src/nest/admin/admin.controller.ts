@@ -8,6 +8,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { writeAudit, getClientIp, logInfo } from '../../services/auditLog';
 import { send as sendNotification } from '../../services/notificationService';
 import type { User } from '../../types';
+import { MASKED_SETTING_VALUE } from '@trek/shared';
 
 /** Throw the legacy {error,status} envelope when a service call reports failure. */
 function ok<T>(result: T): Exclude<T, { error: string }> {
@@ -325,7 +326,7 @@ export class AdminController {
 
   // ── Default user settings ──
   @Get('default-user-settings')
-  getDefaultUserSettings() { return this.admin.getAdminUserDefaults(); }
+  getDefaultUserSettings() { return this.admin.getAdminUserDefaultsForUi(); }
 
   @Put('default-user-settings')
   setDefaultUserSettings(@CurrentUser() user: User, @Body() body: unknown, @Req() req: Request) {
@@ -334,8 +335,17 @@ export class AdminController {
     }
     try {
       this.admin.setAdminUserDefaults(body as unknown as Record<string, unknown>);
-      writeAudit({ userId: user.id, action: 'admin.default_user_settings_update', ip: getClientIp(req), details: body as Record<string, unknown> });
-      return this.admin.getAdminUserDefaults();
+      const secretKeys = new Set(['mapbox_access_token', 'amap_web_key', 'amap_security_code', 'llm_api_key', 'webhook_url', 'ntfy_token']);
+      const auditDetails: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
+        if (secretKeys.has(key) && value != null && value !== '') {
+          auditDetails[key] = MASKED_SETTING_VALUE;
+        } else {
+          auditDetails[key] = value;
+        }
+      }
+      writeAudit({ userId: user.id, action: 'admin.default_user_settings_update', ip: getClientIp(req), details: auditDetails });
+      return this.admin.getAdminUserDefaultsForUi();
     } catch (err) {
       throw new HttpException({ error: err instanceof Error ? err.message : String(err) }, 400);
     }

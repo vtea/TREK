@@ -1,44 +1,17 @@
-import { useEffect } from 'react'
 import { avatarSrc } from '../utils/avatarSrc'
-import { MapContainer, TileLayer, Marker, Tooltip, useMap } from 'react-leaflet'
-import L from 'leaflet'
 import { useTranslation, SUPPORTED_LANGUAGES } from '../i18n'
 import { useSettingsStore } from '../store/settingsStore'
 import { getLocaleForLanguage } from '../i18n'
 import { useSharedTrip } from './sharedTrip/useSharedTrip'
-import { getCategoryIcon } from '../components/shared/categoryIcons'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { Clock, MapPin, FileText, Train, Plane, Bus, Car, Ship, Ticket, Hotel, Map, Luggage, Wallet, MessageCircle } from 'lucide-react'
 import { isDayInAccommodationRange } from '../utils/dayOrder'
 import { getTransportForDay, getMergedItems } from '../utils/dayMerge'
 import { getFlightLegs, getTrainLegs } from '../utils/flightLegs'
 import { splitReservationDateTime } from '../utils/formatters'
+import { MapViewAuto } from '../components/Map/MapViewAuto'
+import { MapConfigOverrideProvider } from '../components/Map/mapConfigOverride'
 
 const TRANSPORT_ICONS = { flight: Plane, train: Train, bus: Bus, car: Car, cruise: Ship }
-
-function createMarkerIcon(place: any) {
-  const cat = place.category
-  const color = cat?.color || '#6366f1'
-  const CatIcon = getCategoryIcon(cat?.icon)
-  const iconSvg = renderToStaticMarkup(createElement(CatIcon, { size: 14, strokeWidth: 2, color: 'white' }))
-  return L.divIcon({
-    className: '',
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);border:2px solid white;">${iconSvg}</div>`,
-  })
-}
-
-function FitBoundsToPlaces({ places }: { places: any[] }) {
-  const map = useMap()
-  useEffect(() => {
-    if (places.length === 0) return
-    const bounds = L.latLngBounds(places.map(p => [p.lat, p.lng]))
-    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 })
-  }, [places, map])
-  return null
-}
 
 export default function SharedTripPage() {
   const { t, locale } = useTranslation()
@@ -161,18 +134,20 @@ export default function SharedTripPage() {
           ))}
         </div>
 
-        {/* Map */}
-        {activeTab === 'plan' && (<>
+        {/* Map — only when share_map is enabled and mapConfig is present */}
+        {activeTab === 'plan' && permissions?.share_map !== false && data.mapConfig && (<>
         <div style={{ borderRadius: 16, overflow: 'hidden', height: 300, marginBottom: 20, boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
-          <MapContainer center={center as [number, number]} zoom={11} zoomControl={false} style={{ width: '100%', height: '100%' }}>
-            <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" referrerPolicy="strict-origin-when-cross-origin" />
-            <FitBoundsToPlaces places={mapPlaces} />
-            {mapPlaces.map((p: any) => (
-              <Marker key={p.id} position={[p.lat, p.lng]} icon={createMarkerIcon(p)}>
-                <Tooltip>{p.name}</Tooltip>
-              </Marker>
-            ))}
-          </MapContainer>
+          <MapConfigOverrideProvider value={data.mapConfig}>
+            <MapViewAuto
+              places={mapPlaces}
+              selectedPlaceId={null}
+              hoverDisabled
+              publicMode
+              center={center as [number, number]}
+              zoom={11}
+              fitKey={`${selectedDay ?? 'all'}-${mapPlaces.map((p: { id: number }) => p.id).join(',')}`}
+            />
+          </MapConfigOverrideProvider>
         </div>
 
         {/* Day Plan */}

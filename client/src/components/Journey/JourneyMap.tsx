@@ -1,17 +1,17 @@
 import { useEffect, useRef, useImperativeHandle, forwardRef, useCallback } from 'react'
 import L from 'leaflet'
 import { useSettingsStore } from '../../store/settingsStore'
+import { useMapConfigOverride } from '../Map/mapConfigOverride'
+import {
+  buildJourneyMarkerItems,
+  journeyMarkerSvg,
+  MARKER_W,
+  MARKER_H,
+  type JourneyMapEntry,
+  type JourneyMapMarkerItem,
+} from './journeyMapMarkers'
 
-export interface MapMarkerItem {
-  id: string
-  lat: number
-  lng: number
-  label: string
-  mood?: string | null
-  time: string
-  dayColor: string
-  dayLabel: number
-}
+export type MapMarkerItem = JourneyMapMarkerItem
 
 export interface JourneyMapHandle {
   highlightMarker: (id: string | null) => void
@@ -19,20 +19,8 @@ export interface JourneyMapHandle {
   invalidateSize: () => void
 }
 
-interface MapEntry {
-  id: string
-  lat: number
-  lng: number
-  title?: string | null
-  mood?: string | null
-  entry_date: string
-  dayColor?: string
-  dayLabel?: number
-}
-
 interface Props {
-  checkins: any[]
-  entries: MapEntry[]
+  entries: JourneyMapEntry[]
   trail?: { lat: number; lng: number }[]
   height?: number
   dark?: boolean
@@ -40,46 +28,6 @@ interface Props {
   onMarkerClick?: (id: string, type?: string) => void
   fullScreen?: boolean
   paddingBottom?: number
-}
-
-function buildMarkerItems(entries: MapEntry[]): MapMarkerItem[] {
-  const items: MapMarkerItem[] = []
-  for (const e of entries) {
-    if (e.lat && e.lng) {
-      items.push({
-        id: e.id,
-        lat: e.lat,
-        lng: e.lng,
-        label: e.title || 'Entry',
-        mood: e.mood,
-        time: e.entry_date,
-        dayColor: e.dayColor || '#52525B',
-        dayLabel: e.dayLabel ?? 1,
-      })
-    }
-  }
-  items.sort((a, b) => a.time.localeCompare(b.time))
-  return items
-}
-
-const MARKER_W = 28
-const MARKER_H = 36
-
-function markerSvg(dayColor: string, dayLabel: number, highlighted: boolean): string {
-  const stroke = highlighted ? '#fff' : 'rgba(255,255,255,0.5)'
-  const shadow = highlighted
-    ? 'filter:drop-shadow(0 0 10px rgba(0,0,0,0.4)) drop-shadow(0 2px 6px rgba(0,0,0,0.4))'
-    : 'filter:drop-shadow(0 2px 4px rgba(0,0,0,0.25))'
-  const label = String(dayLabel)
-  const scale = highlighted ? 1.2 : 1
-
-  return `<div style="transform:scale(${scale});transition:transform 0.2s ease;${shadow};transform-origin:bottom center">
-    <svg width="${MARKER_W}" height="${MARKER_H}" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M14 34C14 34 26 22.36 26 13C26 6.37 20.63 1 14 1C7.37 1 2 6.37 2 13C2 22.36 14 34 14 34Z" fill="${dayColor}" stroke="${stroke}" stroke-width="1.5"/>
-      <circle cx="14" cy="13" r="8" fill="${dayColor}"/>
-      <text x="14" y="13" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="'Poppins',system-ui,sans-serif" font-size="11" font-weight="700">${label}</text>
-    </svg>
-  </div>`
 }
 
 const EMPTY_TRAIL: { lat: number; lng: number }[] = []
@@ -90,21 +38,19 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
 ) {
   const stableTrail = trail || EMPTY_TRAIL
   const mapTileUrl = useSettingsStore(s => s.settings.map_tile_url)
+  const override = useMapConfigOverride()
+  const effectiveTileUrl = override?.map_tile_url || mapTileUrl
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef<Map<string, L.Marker>>(new Map())
-  const itemsRef = useRef<MapMarkerItem[]>([])
+  const itemsRef = useRef<JourneyMapMarkerItem[]>([])
   const highlightedRef = useRef<string | null>(null)
   const onMarkerClickRef = useRef(onMarkerClick)
   onMarkerClickRef.current = onMarkerClick
 
-  const darkRef = useRef(dark)
-  darkRef.current = dark
-
   const highlightMarker = useCallback((id: string | null) => {
     const prev = highlightedRef.current
     highlightedRef.current = id
-    const isDark = !!darkRef.current
 
     if (prev && prev !== id) {
       const marker = markersRef.current.get(prev)
@@ -114,7 +60,7 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
           className: '',
           iconSize: [MARKER_W, MARKER_H],
           iconAnchor: [MARKER_W / 2, MARKER_H],
-          html: markerSvg(item.dayColor, item.dayLabel, false),
+          html: journeyMarkerSvg(item.dayColor, item.dayLabel, false),
         }))
         marker.setZIndexOffset(0)
       }
@@ -128,7 +74,7 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
           className: '',
           iconSize: [MARKER_W, MARKER_H],
           iconAnchor: [MARKER_W / 2, MARKER_H],
-          html: markerSvg(item.dayColor, item.dayLabel, true),
+          html: journeyMarkerSvg(item.dayColor, item.dayLabel, true),
         }))
         marker.setZIndexOffset(1000)
       }
@@ -172,7 +118,7 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
     const defaultTile = dark
       ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
       : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-    L.tileLayer(mapTileUrl || defaultTile, {
+    L.tileLayer(effectiveTileUrl || defaultTile, {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       referrerPolicy: 'strict-origin-when-cross-origin',
@@ -184,7 +130,7 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
       keepBuffer: 4,
     } as any).addTo(map)
 
-    const items = buildMarkerItems(entries)
+    const items = buildJourneyMarkerItems(entries)
     itemsRef.current = items
 
     const allCoords: L.LatLngTuple[] = []
@@ -219,7 +165,7 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
         className: '',
         iconSize: [MARKER_W, MARKER_H],
         iconAnchor: [MARKER_W / 2, MARKER_H],
-        html: markerSvg(item.dayColor, item.dayLabel, false),
+          html: journeyMarkerSvg(item.dayColor, item.dayLabel, false),
       })
 
       const marker = L.marker(pos, { icon }).addTo(map)
@@ -259,7 +205,7 @@ const JourneyMap = forwardRef<JourneyMapHandle, Props>(function JourneyMap(
       mapRef.current = null
       markersRef.current.clear()
     }
-  }, [entries, stableTrail, dark, mapTileUrl, fullScreen, paddingBottom])
+  }, [entries, stableTrail, dark, effectiveTileUrl, fullScreen, paddingBottom])
 
   // react to activeMarkerId prop changes — runs after map is built
   useEffect(() => {

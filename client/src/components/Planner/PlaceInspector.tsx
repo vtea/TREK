@@ -24,6 +24,7 @@ import { splitReservationDateTime, formatTime } from '../../utils/formatters'
 import { formatDistance, formatElevation } from '../../utils/units'
 import { getGoogleMapsUrlForPlace } from './placeGoogleMaps'
 import { getOpenStreetMapUrlForPlace } from './placeOpenStreetMap'
+import { getAmapUrlForPlace } from '../Map/placeAmap'
 
 const detailsCache = new Map()
 
@@ -256,6 +257,7 @@ export default function PlaceInspector({
     googleDetails?.google_maps_url,
   )
   const openStreetMapUrl = getOpenStreetMapUrlForPlace(place)
+  const amapUrl = getAmapUrlForPlace(place)
   const selectedDay = days?.find(d => d.id === selectedDayId)
   const weekdayIndex = getWeekdayIndex(selectedDay?.date)
 
@@ -431,6 +433,10 @@ export default function PlaceInspector({
           {googleMapsUrl && (
             <ActionButton onClick={() => window.open(googleMapsUrl, '_blank')} variant="ghost" icon={<Navigation size={13} />}
               label={<span className="hidden sm:inline">{t('inspector.google')}</span>} />
+          )}
+          {amapUrl && (
+            <ActionButton onClick={() => window.open(amapUrl, '_blank')} variant="ghost" icon={<Navigation size={13} />}
+              label={<span className="hidden sm:inline">{t('inspector.amap')}</span>} />
           )}
           {openStreetMapUrl && (
             <ActionButton onClick={() => window.open(openStreetMapUrl, '_blank')} variant="ghost" icon={<MapIcon size={13} />}

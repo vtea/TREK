@@ -191,12 +191,17 @@ export const tripSyncManager = {
 
       // Cache file blobs + map tiles in background (don't block syncAll)
       const cacheTiles = getOfflinePrefs().cacheTiles
-      const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
+      const { settings, isLoaded } = useSettingsStore.getState()
+      // Wait until settings have loaded — the store default is leaflet, so
+      // prefetching before load would hammer CartoCDN for Amap/Mapbox users.
+      const mapProvider = isLoaded ? settings.map_provider : null
+      const tileUrl = settings.map_tile_url || undefined
       for (const trip of toSync) {
         const files = await offlineDb.tripFiles.where('trip_id').equals(trip.id).toArray()
         cacheFilesForTrip(files).catch(console.error)
 
-        if (cacheTiles) {
+        // Raster tile prefetch only helps the Leaflet renderer.
+        if (cacheTiles && mapProvider === 'leaflet') {
           const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
           prefetchTilesForTrip(trip.id, places, tileUrl).catch(console.error)
         }
@@ -248,9 +253,11 @@ export const tripSyncManager = {
         await cacheFilesForTrip(files).catch(console.error)
       }
 
-      // 3) Map tiles — awaited, and only when the user opted to store them.
-      if (getOfflinePrefs().cacheTiles) {
-        const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
+      // 3) Map tiles — awaited, and only when the user opted to store them
+      // and is on the Leaflet renderer (raster XYZ prefetch).
+      const { settings, isLoaded } = useSettingsStore.getState()
+      if (isLoaded && getOfflinePrefs().cacheTiles && settings.map_provider === 'leaflet') {
+        const tileUrl = settings.map_tile_url || undefined
         i = 0
         for (const trip of toSync) {
           onProgress?.({ phase: 'tiles', current: ++i, total, label: trip.title })

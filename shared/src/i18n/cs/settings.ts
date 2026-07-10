@@ -34,6 +34,9 @@ const settings: TranslationStrings = {
   'settings.mapMapboxToken': 'Mapbox přístupový token',
   'settings.mapMapboxTokenHint': 'Veřejný token (pk.*) z',
   'settings.mapMapboxTokenLink': 'mapbox.com → Přístupové tokeny',
+  'settings.mapSecretConfiguredHint': 'A key is already configured (instance default or your own). Leave blank to keep it, or enter a new value to override.',
+  'settings.mapClearOverride': 'Clear override',
+  'settings.mapSecretCleared': 'Map key override cleared',
   'settings.mapStyle': 'Styl mapy',
   'settings.mapStylePlaceholder': 'Vyberte styl Mapbox',
   'settings.mapStyleHint': 'Preset nebo vaše vlastní URL mapbox://styles/USER/ID',
@@ -429,6 +432,8 @@ const settings: TranslationStrings = {
   'settings.offline.storage.tiles': 'Ukládat mapové dlaždice offline',
   'settings.offline.storage.tilesHint':
     'Mapové dlaždice zabírají nejvíce místa. Vypnutím ponecháte offline pouze data cest a dokumenty.',
+  'settings.offline.storage.tilesLeafletOnly':
+    'Offline tile download only applies when the map provider is Leaflet. Switch to Leaflet in Map settings to enable this.',
   'settings.offline.storage.tripsTitle': 'Cesty',
   'settings.offline.storage.tripOn': 'Uloženo offline',
   'settings.offline.storage.tripOff': 'Neuloženo',
