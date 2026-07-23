@@ -151,7 +151,6 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
   const { t, language, locale } = useTranslation()
   const ctxMenu = useContextMenu()
   const timeFormat = useSettingsStore(s => s.settings.time_format) || '24h'
-  const mapProvider = useSettingsStore(s => s.settings.map_provider)
   const tripActions = useRef(useTripStore.getState()).current
   const can = useCanDo()
   const canEditDays = can('day_edit', trip)
@@ -1138,6 +1137,8 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
   // Needed by the route-tools visibility gate in the render below (#1330); the hook
   // keeps its own copy, so read it reactively here in the component scope too.
   const optimizeFromAccommodation = useSettingsStore(s => s.settings.optimize_from_accommodation)
+  // Open-in-maps button in days.map reads this during render (not only onClick).
+  const mapProvider = useSettingsStore(s => s.settings.map_provider)
   const collectionsEnabled = useAddonStore(s => s.isEnabled('collections'))
   const {
     tripId,
