@@ -22,5 +22,7 @@ const map: TranslationStrings = {
   'map.invalidWaypoint': '每个路径点必须包含有效的 lat 和 lng',
   'map.weatherFetchError': 'Error fetching weather data',
   'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
+  'map.showAllConnections': '显示所有预订路线',
+  'map.hideAllConnections': '隐藏所有预订路线',
 };
 export default map;

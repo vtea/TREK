@@ -22,5 +22,7 @@ const map: TranslationStrings = {
   'map.invalidWaypoint': 'Each waypoint must have finite lat and lng',
   'map.weatherFetchError': 'Error fetching weather data',
   'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
+  'map.showAllConnections': 'Show all booking routes',
+  'map.hideAllConnections': 'Hide all booking routes',
 };
 export default map;

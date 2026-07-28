@@ -27,6 +27,8 @@ const zh: NotificationLocale = {
     vacay_invite: (p) => ({
       title: 'Vacay 融合邀请',
       body: `${p.actor} 邀请你合并假期计划。打开 travelfyp 接受或拒绝。`,
+      title: '假期合并邀请',
+      body: `${p.actor} 邀请你合并假期计划。打开 TREK 接受或拒绝。`,
     }),
     collection_invite: (p) => ({
       title: '收藏邀请',
@@ -52,6 +54,7 @@ const zh: NotificationLocale = {
       title: 'Synology 会话已清除',
       body: '您的 Synology 账户或 URL 已更改，您已退出 Synology Photos。',
     }),
+    plugin_notification: (p) => ({ title: p.title ?? '', body: p.body ?? '' }),
   },
   passwordReset: {
     subject: '重置您的密码',

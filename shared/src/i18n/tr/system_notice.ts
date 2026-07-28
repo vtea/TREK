@@ -43,7 +43,7 @@ const system_notice: TranslationStrings = {
   'system_notice.dev_test_modal.body': 'Bu yalnızca geliştirme ortamına özel bir test bildirimidir.',
   'system_notice.pager.prev': 'Önceki bildirim',
   'system_notice.pager.next': 'Sonraki bildirim',
-  'system_notice.pager.counter': '{güncel} / {toplam}',
+  'system_notice.pager.counter': '{current} / {total}',
   'system_notice.pager.goto': '{n}. bildirime git',
   'system_notice.pager.position': '{total} Bildirimden {current}.',
   'system_notice.notFound': 'NOTICE_NOT_FOUND',

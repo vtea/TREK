@@ -31,9 +31,9 @@
 <a href="https://www.buymeacoffee.com/mauriceboe"><img alt="BMAC" src="https://img.shields.io/badge/BMAC-support-FFDD00?style=for-the-badge" /></a>
 <br />
 <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL_v3-6B7280?style=flat-square" /></a>
-<a href="https://github.com/mauriceboe/TREK/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/mauriceboe/TREK?include_prereleases&style=flat-square&color=6B7280" /></a>
+<a href="https://github.com/liketrek/TREK/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/liketrek/trek?include_prereleases&style=flat-square&color=6B7280" /></a>
 <a href="https://hub.docker.com/r/mauriceboe/trek"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/mauriceboe/trek?style=flat-square&color=6B7280" /></a>
-<a href="https://github.com/mauriceboe/TREK"><img alt="Stars" src="https://img.shields.io/github/stars/mauriceboe/TREK?style=flat-square&color=6B7280" /></a>
+<a href="https://github.com/liketrek/TREK"><img alt="Stars" src="https://img.shields.io/github/stars/liketrek/trek?style=flat-square&color=6B7280" /></a>
 
 </div>
 
@@ -277,7 +277,7 @@ docker compose up -d
 <h2 id="helm-kubernetes">Helm（Kubernetes）</h2>
 
 ```bash
-helm repo add trek https://mauriceboe.github.io/TREK
+helm repo add trek https://chart.liketrek.com
 helm repo update
 helm install trek trek/trek
 ```
@@ -360,6 +360,8 @@ docker exec -it trek node --import tsx scripts/migrate-encryption.ts
 
 Linux VPS 上一键配置 Nginx + Let's Encrypt 自动续签：[`scripts/setup-nginx-ssl.sh`](scripts/setup-nginx-ssl.sh)（说明见 [docs/docker-compose-deploy.md §8.1](docs/docker-compose-deploy.md#81-一键-nginx--ssl-脚本)）。
 
+If you use the MCP addon, the proxy must also pass the `Mcp-Session-Id` header through in both directions on `/mcp` — Nginx and Caddy do this by default, but a proxy that strips it makes every tool call open a new session instead of reusing one. See the [Reverse Proxy wiki page](https://github.com/liketrek/TREK/wiki/Reverse-Proxy) for details.
+
 <details>
 <summary>Nginx</summary>
 
@@ -397,6 +399,19 @@ server {
         proxy_set_header Host $host;
         proxy_read_timeout 86400;
     }
+
+    # Only needed if you use the MCP addon. Responses are Server-Sent Events,
+    # so buffering must be off or tool results arrive late.
+    location /mcp {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
 }
 ```
 
@@ -432,6 +447,7 @@ Caddy 会自动处理 TLS 与 WebSocket。
 | `ENCRYPTION_KEY` | 静态存储密钥的加密 Key（API Key、MFA、SMTP、OIDC 等）。建议用 `openssl rand -hex 32` 生成。未设置时回退到 `data/.jwt_secret`（已有安装）或自动生成（全新安装）。 | 自动 |
 | `TZ` | 日志、提醒与定时任务的时区（如 `Europe/Berlin`） | `UTC` |
 | `LOG_LEVEL` | `info` = 精简用户操作日志，`debug` = 详细日志 | `info` |
+| `TREK_WIKI_DIR` | 应用内帮助页（`/help`）读取文档的目录。TREK 自带 wiki 并从磁盘提供，Help 始终与当前运行版本一致 — 通常无需设置。指向自定义目录可替换文档；路径不存在时 Help 会回退到从 GitHub 拉取公开 wiki（需出站网络，且跟踪最新 release）。 | 内置 `wiki/` |
 | `DEFAULT_LANGUAGE` | 无保存偏好时登录页的默认语言。优先自动检测浏览器/系统语言；此为回退值。支持：`de`、`en`、`es`、`fr`、`hu`、`nl`、`br`、`cs`、`pl`、`ru`、`zh`、`zh-TW`、`it`、`ar`、`id`、`tr`、`ja`、`ko`、`uk`、`gr` | `en` |
 | `ALLOWED_ORIGINS` | CORS 与邮件链接的逗号分隔来源 | 同源 |
 | `FORCE_HTTPS` | 可选。为 `true` 时：HTTP 301 重定向到 HTTPS、发送 HSTS、添加 CSP `upgrade-insecure-requests`、强制会话 Cookie 的 `secure` 标志。适用于 TLS 终止型反向代理之后。需要 `TRUST_PROXY`。 | `false` |
@@ -459,7 +475,7 @@ Caddy 会自动处理 TLS 与 WebSocket。
 | `DEMO_MODE` | 启用演示模式（每小时重置数据） | `false` |
 | `UNSPLASH_ACCESS_KEY` | 可选 Unsplash Access Key，用于行程封面与地点图片搜索。未设置时使用 Unsplash 未认证端点，部分数据中心/VPS IP 可能被屏蔽。免费 Key：[unsplash.com/developers](https://unsplash.com/developers)。会覆盖管理面板中设置的 Key（亦可在管理面板配置）。 | — |
 | `MCP_RATE_LIMIT` | 每用户每分钟 MCP API 请求上限 | `300` |
-| `MCP_MAX_SESSION_PER_USER` | 每用户最大并发 MCP 会话数 | `20` |
+| `MCP_MAX_SESSION_PER_USER` | 每用户最大并发 MCP 会话数；达到上限时会关闭最近最不活跃的会话以腾出名额 | `20` |
 
 </details>
 

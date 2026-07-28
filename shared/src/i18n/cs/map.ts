@@ -20,5 +20,7 @@ const map: TranslationStrings = {
   'map.invalidLocationBiasBounds': 'Invalid locationBias: low and high must have finite lat and lng',
   'map.weatherFetchError': 'Error fetching weather data',
   'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
+  'map.showAllConnections': 'Zobrazit všechny trasy rezervací',
+  'map.hideAllConnections': 'Skrýt všechny trasy rezervací',
 };
 export default map;

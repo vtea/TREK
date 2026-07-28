@@ -1,10 +1,12 @@
 import { db } from '../db/database';
-import { decrypt_api_key } from './apiKeyCrypto';
 import { safeFetchFollow, SsrfBlockedError } from '../utils/ssrfGuard';
+import { decrypt_api_key } from './apiKeyCrypto';
 import { getAppUrl } from './notifications';
 import { getUserSettings } from './settingsService';
 import { isInChinaBbox, type GeoProvider } from '@trek/shared';
 import * as amapService from './amapService';
+// ── Photo cache (disk-backed) ────────────────────────────────────────────────
+import * as placePhotoCache from './placePhotoCache';
 
 // ── Google API call counter ───────────────────────────────────────────────────
 
@@ -18,7 +20,7 @@ function googleFetch(endpoint: string, label: string, init?: RequestInit): Promi
     ...init,
     // Bound connect/read so CN/unreachable Google fails fast instead of hanging.
     signal: init?.signal ?? AbortSignal.timeout(10000),
-    headers: { ...(referer ? { Referer: referer } : {}), ...(init?.headers as Record<string, string> ?? {}) },
+    headers: { ...(referer ? { Referer: referer } : {}), ...((init?.headers as Record<string, string>) ?? {}) },
   });
 }
 
@@ -67,7 +69,12 @@ interface GooglePlaceDetails extends GooglePlaceResult {
   userRatingCount?: number;
   regularOpeningHours?: { weekdayDescriptions?: string[]; openNow?: boolean };
   editorialSummary?: { text: string };
-  reviews?: { authorAttribution?: { displayName?: string; photoUri?: string }; rating?: number; text?: { text?: string }; relativePublishTimeDescription?: string }[];
+  reviews?: {
+    authorAttribution?: { displayName?: string; photoUri?: string };
+    rating?: number;
+    text?: { text?: string };
+    relativePublishTimeDescription?: string;
+  }[];
   photos?: { name: string; authorAttributions?: { displayName?: string }[] }[];
 }
 
@@ -78,7 +85,7 @@ interface GooglePlaceDetails extends GooglePlaceResult {
 // and throttled harder (see #1309). When the instance URL is configured we append it;
 // getAppUrl()'s bare http://localhost fallback isn't a useful identifier, so we drop it.
 export function buildUserAgent(instanceUrl: string | undefined): string {
-  const base = 'TREK Travel Planner (https://github.com/mauriceboe/TREK)';
+  const base = 'TREK Travel Planner (https://github.com/liketrek/TREK)';
   if (instanceUrl && !instanceUrl.startsWith('http://localhost')) return `${base}; ${instanceUrl}`;
   return base;
 }
@@ -120,9 +127,6 @@ export function googleFtidFromMapsUrl(url?: string | null): string | null {
   }
 }
 
-// ── Photo cache (disk-backed) ────────────────────────────────────────────────
-import * as placePhotoCache from './placePhotoCache';
-
 // ── Concurrency limiter for outbound photo fetches ───────────────────────────
 // Caps simultaneous Wikimedia/Google photo requests so a bulk import of hundreds
 // of places cannot monopolise the event loop or trigger external API rate limits.
@@ -135,7 +139,7 @@ function acquirePhotoFetchSlot(): Promise<void> {
     photoFetchActive++;
     return Promise.resolve();
   }
-  return new Promise(resolve => photoFetchQueue.push(resolve));
+  return new Promise((resolve) => photoFetchQueue.push(resolve));
 }
 
 function releasePhotoFetchSlot(): void {
@@ -150,10 +154,16 @@ function releasePhotoFetchSlot(): void {
 // ── API key retrieval ────────────────────────────────────────────────────────
 
 export function getMapsKey(userId: number): string | null {
-  const user = db.prepare('SELECT maps_api_key FROM users WHERE id = ?').get(userId) as { maps_api_key: string | null } | undefined;
+  const user = db.prepare('SELECT maps_api_key FROM users WHERE id = ?').get(userId) as
+    | { maps_api_key: string | null }
+    | undefined;
   const user_key = decrypt_api_key(user?.maps_api_key);
   if (user_key) return user_key;
-  const admin = db.prepare("SELECT maps_api_key FROM users WHERE role = 'admin' AND maps_api_key IS NOT NULL AND maps_api_key != '' LIMIT 1").get() as { maps_api_key: string } | undefined;
+  const admin = db
+    .prepare(
+      "SELECT maps_api_key FROM users WHERE role = 'admin' AND maps_api_key IS NOT NULL AND maps_api_key != '' LIMIT 1",
+    )
+    .get() as { maps_api_key: string } | undefined;
   return decrypt_api_key(admin?.maps_api_key) || null;
 }
 
@@ -218,10 +228,12 @@ export async function searchNominatim(query: string, lang?: string) {
   });
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    throw new Error(`Nominatim API error: ${response.status} ${response.statusText}${text ? ' - ' + text.substring(0, 200) : ''}`);
+    throw new Error(
+      `Nominatim API error: ${response.status} ${response.statusText}${text ? ' - ' + text.substring(0, 200) : ''}`,
+    );
   }
-  const data = await response.json() as NominatimResult[];
-  return data.map(item => ({
+  const data = (await response.json()) as NominatimResult[];
+  return data.map((item) => ({
     google_place_id: null,
     google_ftid: null,
     osm_id: `${item.osm_type}:${item.osm_id}`,
@@ -238,8 +250,15 @@ export async function searchNominatim(query: string, lang?: string) {
 
 // ── Nominatim lookup (by OSM ID) ────────────────────────────────────────────
 
-export async function lookupNominatim(osmType: string, osmId: string, lang?: string): Promise<{
-  name: string; address: string; lat: number | null; lng: number | null;
+export async function lookupNominatim(
+  osmType: string,
+  osmId: string,
+  lang?: string,
+): Promise<{
+  name: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
 } | null> {
   const typePrefix = osmType.charAt(0).toUpperCase(); // N, W, R
   const params = new URLSearchParams({
@@ -252,7 +271,7 @@ export async function lookupNominatim(osmType: string, osmId: string, lang?: str
       headers: { 'User-Agent': UA },
     });
     if (!res.ok) return null;
-    const data = await res.json() as NominatimResult[];
+    const data = (await res.json()) as NominatimResult[];
     const item = data[0];
     if (!item) return null;
     return {
@@ -261,7 +280,9 @@ export async function lookupNominatim(osmType: string, osmId: string, lang?: str
       lat: parseFloat(item.lat) || null,
       lng: parseFloat(item.lon) || null,
     };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 // ── Overpass API (OSM details) ───────────────────────────────────────────────
@@ -278,9 +299,11 @@ export async function fetchOverpassDetails(osmType: string, osmId: string): Prom
       body: `data=${encodeURIComponent(query)}`,
     });
     if (!res.ok) return null;
-    const data = await res.json() as { elements?: OverpassElement[] };
+    const data = (await res.json()) as { elements?: OverpassElement[] };
     return data.elements?.[0] || null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 // ── Overpass POI search (by category within a viewport bbox) ─────────────────
@@ -310,7 +333,14 @@ const CATEGORY_OSM_FILTERS: Record<string, string[]> = {
   cafe: ['amenity=cafe'],
   bar: ['amenity=bar', 'amenity=pub', 'amenity=nightclub'],
   hotel: ['tourism=hotel', 'tourism=hostel', 'tourism=guest_house', 'tourism=apartment', 'tourism=motel'],
-  sights: ['tourism=attraction', 'tourism=viewpoint', 'historic=monument', 'historic=castle', 'historic=memorial', 'historic=ruins'],
+  sights: [
+    'tourism=attraction',
+    'tourism=viewpoint',
+    'historic=monument',
+    'historic=castle',
+    'historic=memorial',
+    'historic=ruins',
+  ],
   museum: ['tourism=museum', 'tourism=gallery', 'tourism=artwork', 'amenity=theatre'],
   nature: ['leisure=park', 'leisure=garden', 'natural=beach', 'natural=peak'],
   activity: ['tourism=theme_park', 'tourism=zoo', 'tourism=aquarium', 'leisure=water_park'],
@@ -357,10 +387,14 @@ const DEFAULT_OVERPASS_MIRRORS = [
 export function resolveOverpassEndpoints(raw: string | undefined = process.env.OVERPASS_URL): string[] {
   const custom = (raw ?? '')
     .split(',')
-    .map(s => s.trim())
-    .filter(s => {
-      try { const u = new URL(s); return u.protocol === 'http:' || u.protocol === 'https:'; }
-      catch { return false; }
+    .map((s) => s.trim())
+    .filter((s) => {
+      try {
+        const u = new URL(s);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
     });
   return custom.length ? custom : DEFAULT_OVERPASS_MIRRORS;
 }
@@ -409,7 +443,7 @@ async function overpassFetch(query: string): Promise<OverpassPoiElement[]> {
         signal: ctrl.signal,
       });
       if (!res.ok) throw new Error(`Overpass ${res.status} @ ${url}`);
-      const data = await res.json() as { elements?: OverpassPoiElement[]; remark?: string };
+      const data = (await res.json()) as { elements?: OverpassPoiElement[]; remark?: string };
       // Overpass signals an internal timeout / runtime error via `remark` while
       // still answering HTTP 200 — often fast, with an empty or partial element
       // set. Treat that as a failed attempt so a healthy mirror wins the race
@@ -431,14 +465,23 @@ async function overpassFetch(query: string): Promise<OverpassPoiElement[]> {
     // Log WHY every endpoint failed (connection refused, aborted/timed out, non-OSM
     // body, …) so an operator can tell blocked egress / a firewall from a transiently
     // overloaded mirror — otherwise this is a bare 502 with no breadcrumb (see #1309).
-    const reasons = err instanceof AggregateError
-      ? err.errors.map(e => (e instanceof Error ? e.message : String(e))).join(' | ')
-      : (err instanceof Error ? err.message : String(err));
+    const reasons =
+      err instanceof AggregateError
+        ? err.errors.map((e) => (e instanceof Error ? e.message : String(e))).join(' | ')
+        : err instanceof Error
+          ? err.message
+          : String(err);
     console.error(`[Overpass] all ${OVERPASS_MIRRORS.length} endpoint(s) failed — ${reasons}`);
     throw Object.assign(new Error('Could not reach any Overpass endpoint'), { status: 502 });
   } finally {
     // Cancel the slower/losing requests — we already have (or have given up on) a result.
-    controllers.forEach(c => { try { c.abort(); } catch { /* noop */ } });
+    controllers.forEach((c) => {
+      try {
+        c.abort();
+      } catch {
+        /* noop */
+      }
+    });
   }
 }
 
@@ -475,10 +518,12 @@ export async function searchOverpassPois(
 
   // Overpass wants the box as (south,west,north,east) = (minLat,minLng,maxLat,maxLng).
   const box = `(${south},${west},${north},${east})`;
-  const selectors = filters.map(f => {
-    const [k, v] = f.split('=');
-    return `  nwr["${k}"="${v}"]${box};`;
-  }).join('\n');
+  const selectors = filters
+    .map((f) => {
+      const [k, v] = f.split('=');
+      return `  nwr["${k}"="${v}"]${box};`;
+    })
+    .join('\n');
   // `out center tags <n>` returns ways/relations with a computed center and caps
   // the result count in one round-trip.
   const query = `[out:json][timeout:20];\n(\n${selectors}\n);\nout center tags ${limit + 25};`;
@@ -493,8 +538,15 @@ export async function searchOverpassPois(
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;
     if (lat == null || lng == null) continue;
-    const matched = filters.find(f => { const [k, v] = f.split('='); return tags[k] === v; }) || filters[0];
-    const addr = [tags['addr:street'], tags['addr:housenumber'], tags['addr:postcode'], tags['addr:city']].filter(Boolean).join(' ') || null;
+    const matched =
+      filters.find((f) => {
+        const [k, v] = f.split('=');
+        return tags[k] === v;
+      }) || filters[0];
+    const addr =
+      [tags['addr:street'], tags['addr:housenumber'], tags['addr:postcode'], tags['addr:city']]
+        .filter(Boolean)
+        .join(' ') || null;
     pois.push({
       osm_id: `${el.type}:${el.id}`,
       name,
@@ -523,18 +575,23 @@ export async function searchOverpassPois(
 export function parseOpeningHours(ohString: string): { weekdayDescriptions: string[]; openNow: boolean | null } {
   const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   const LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const result: string[] = LONG.map(d => `${d}: ?`);
+  const result: string[] = LONG.map((d) => `${d}: ?`);
 
   // Parse segments like "Mo-Fr 09:00-18:00; Sa 10:00-14:00"
   for (const segment of ohString.split(';')) {
     const trimmed = segment.trim();
     if (!trimmed) continue;
-    const match = trimmed.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)\s+(.+)$/i);
+    const match = trimmed.match(
+      /^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)\s+(.+)$/i,
+    );
     if (!match) continue;
     const [, daysPart, timePart] = match;
     const dayIndices = new Set<number>();
     for (const range of daysPart.split(',')) {
-      const parts = range.trim().split('-').map(d => DAYS.indexOf(d.trim()));
+      const parts = range
+        .trim()
+        .split('-')
+        .map((d) => DAYS.indexOf(d.trim()));
       if (parts.length === 2 && parts[0] >= 0 && parts[1] >= 0) {
         for (let i = parts[0]; i !== (parts[1] + 1) % 7; i = (i + 1) % 7) dayIndices.add(i);
         dayIndices.add(parts[1]);
@@ -557,13 +614,15 @@ export function parseOpeningHours(ohString: string): { weekdayDescriptions: stri
     const timeRanges = [...todayLine.matchAll(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g)];
     if (timeRanges.length > 0) {
       const nowMins = now.getHours() * 60 + now.getMinutes();
-      openNow = timeRanges.some(m => {
+      openNow = timeRanges.some((m) => {
         const start = parseInt(m[1]) * 60 + parseInt(m[2]);
         const end = parseInt(m[3]) * 60 + parseInt(m[4]);
         return end > start ? nowMins >= start && nowMins < end : nowMins >= start || nowMins < end;
       });
     }
-  } catch { /* best effort */ }
+  } catch {
+    /* best effort */
+  }
 
   return { weekdayDescriptions: result, openNow };
 }
@@ -575,7 +634,7 @@ export function buildOsmDetails(tags: Record<string, string>, osmType: string, o
   let open_now: boolean | null = null;
   if (tags.opening_hours) {
     const parsed = parseOpeningHours(tags.opening_hours);
-    const hasData = parsed.weekdayDescriptions.some(line => !line.endsWith('?'));
+    const hasData = parsed.weekdayDescriptions.some((line) => !line.endsWith('?'));
     if (hasData) {
       opening_hours = parsed.weekdayDescriptions;
       open_now = parsed.openNow;
@@ -594,12 +653,17 @@ export function buildOsmDetails(tags: Record<string, string>, osmType: string, o
 
 // ── Wikimedia Commons photo lookup ───────────────────────────────────────────
 
-export async function fetchWikimediaPhoto(lat: number, lng: number, name?: string): Promise<{ photoUrl: string; attribution: string | null } | null> {
+export async function fetchWikimediaPhoto(
+  lat: number,
+  lng: number,
+  name?: string,
+): Promise<{ photoUrl: string; attribution: string | null } | null> {
   // Strategy 1: Search Wikipedia for the place name -> get the article image
   if (name) {
     try {
       const searchParams = new URLSearchParams({
-        action: 'query', format: 'json',
+        action: 'query',
+        format: 'json',
         titles: name,
         prop: 'pageimages',
         piprop: 'thumbnail',
@@ -609,7 +673,7 @@ export async function fetchWikimediaPhoto(lat: number, lng: number, name?: strin
       });
       const res = await fetch(`https://en.wikipedia.org/w/api.php?${searchParams}`, { headers: { 'User-Agent': UA } });
       if (res.ok) {
-        const data = await res.json() as { query?: { pages?: Record<string, { thumbnail?: { source?: string } }> } };
+        const data = (await res.json()) as { query?: { pages?: Record<string, { thumbnail?: { source?: string } }> } };
         const pages = data.query?.pages;
         if (pages) {
           for (const page of Object.values(pages)) {
@@ -619,12 +683,15 @@ export async function fetchWikimediaPhoto(lat: number, lng: number, name?: strin
           }
         }
       }
-    } catch { /* fall through to geosearch */ }
+    } catch {
+      /* fall through to geosearch */
+    }
   }
 
   // Strategy 2: Wikimedia Commons geosearch by coordinates
   const params = new URLSearchParams({
-    action: 'query', format: 'json',
+    action: 'query',
+    format: 'json',
     generator: 'geosearch',
     ggsprimary: 'all',
     ggsnamespace: '6',
@@ -638,7 +705,9 @@ export async function fetchWikimediaPhoto(lat: number, lng: number, name?: strin
   try {
     const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: { 'User-Agent': UA } });
     if (!res.ok) return null;
-    const data = await res.json() as { query?: { pages?: Record<string, WikiCommonsPage & { imageinfo?: { mime?: string }[] }> } };
+    const data = (await res.json()) as {
+      query?: { pages?: Record<string, WikiCommonsPage & { imageinfo?: { mime?: string }[] }> };
+    };
     const pages = data.query?.pages;
     if (!pages) return null;
     for (const page of Object.values(pages)) {
@@ -653,7 +722,9 @@ export async function fetchWikimediaPhoto(lat: number, lng: number, name?: strin
       }
     }
     return null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 // ── Search places (Google or Nominatim fallback) ─────────────────────────────
@@ -692,12 +763,13 @@ export async function searchPlaces(userId: number, query: string, lang?: string,
     headers: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.websiteUri,places.nationalPhoneNumber,places.types,places.googleMapsUri',
+      'X-Goog-FieldMask':
+        'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.websiteUri,places.nationalPhoneNumber,places.types,places.googleMapsUri',
     },
     body: JSON.stringify(searchBody),
   });
 
-  const data = await response.json() as { places?: GooglePlaceResult[]; error?: { message?: string } };
+  const data = (await response.json()) as { places?: GooglePlaceResult[]; error?: { message?: string } };
 
   if (!response.ok) {
     const err = new Error(data.error?.message || 'Google Places API error') as Error & { status: number };
@@ -766,7 +838,10 @@ export async function autocompletePlaces(
     body: JSON.stringify(body),
   });
 
-  const data = await response.json() as { suggestions?: GoogleAutocompleteSuggestion[]; error?: { message?: string } };
+  const data = (await response.json()) as {
+    suggestions?: GoogleAutocompleteSuggestion[];
+    error?: { message?: string };
+  };
 
   if (!response.ok) {
     const err = new Error(data.error?.message || 'Google Places Autocomplete error') as Error & { status: number };
@@ -881,20 +956,27 @@ export async function getPlaceDetails(userId: number, placeId: string, lang?: st
 
   // Check DB cache first (lean mask, expanded=0) — 7-day TTL
   const DETAILS_TTL = 7 * 24 * 60 * 60 * 1000;
-  const cached = db.prepare(
-    'SELECT payload_json, fetched_at FROM place_details_cache WHERE place_id = ? AND lang = ? AND expanded = 0'
-  ).get(placeId, langKey) as { payload_json: string; fetched_at: number } | undefined;
+  const cached = db
+    .prepare(
+      'SELECT payload_json, fetched_at FROM place_details_cache WHERE place_id = ? AND lang = ? AND expanded = 0',
+    )
+    .get(placeId, langKey) as { payload_json: string; fetched_at: number } | undefined;
   if (cached && Date.now() - cached.fetched_at < DETAILS_TTL) return { place: JSON.parse(cached.payload_json) };
 
-  const response = await googleFetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=${langKey}`, `getPlaceDetails(${placeId})`, {
-    method: 'GET',
-    headers: {
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': 'id,displayName,formattedAddress,location,rating,userRatingCount,websiteUri,nationalPhoneNumber,regularOpeningHours,googleMapsUri',
+  const response = await googleFetch(
+    `https://places.googleapis.com/v1/places/${placeId}?languageCode=${langKey}`,
+    `getPlaceDetails(${placeId})`,
+    {
+      method: 'GET',
+      headers: {
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask':
+          'id,displayName,formattedAddress,location,rating,userRatingCount,websiteUri,nationalPhoneNumber,regularOpeningHours,googleMapsUri',
+      },
     },
-  });
+  );
 
-  const data = await response.json() as GooglePlaceDetails & { error?: { message?: string } };
+  const data = (await response.json()) as GooglePlaceDetails & { error?: { message?: string } };
 
   if (!response.ok) {
     const err = new Error(data.error?.message || 'Google Places API error') as Error & { status: number };
@@ -924,7 +1006,7 @@ export async function getPlaceDetails(userId: number, placeId: string, lang?: st
 
   try {
     db.prepare(
-      'INSERT OR REPLACE INTO place_details_cache (place_id, lang, expanded, payload_json, fetched_at) VALUES (?, ?, 0, ?, ?)'
+      'INSERT OR REPLACE INTO place_details_cache (place_id, lang, expanded, payload_json, fetched_at) VALUES (?, ?, 0, ?, ?)',
     ).run(placeId, langKey, JSON.stringify(place), Date.now());
   } catch (dbErr) {
     console.error('Failed to cache place details:', dbErr);
@@ -945,21 +1027,26 @@ export async function getPlaceDetailsExpanded(userId: number, placeId: string, l
 
   // Check DB cache for expanded result
   if (!refresh) {
-    const cached = db.prepare(
-      'SELECT payload_json FROM place_details_cache WHERE place_id = ? AND lang = ? AND expanded = 1'
-    ).get(placeId, langKey) as { payload_json: string } | undefined;
+    const cached = db
+      .prepare('SELECT payload_json FROM place_details_cache WHERE place_id = ? AND lang = ? AND expanded = 1')
+      .get(placeId, langKey) as { payload_json: string } | undefined;
     if (cached) return { place: JSON.parse(cached.payload_json) };
   }
 
-  const response = await googleFetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=${langKey}`, `getPlaceDetailsExpanded(${placeId})`, {
-    method: 'GET',
-    headers: {
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': 'id,displayName,formattedAddress,location,rating,userRatingCount,websiteUri,nationalPhoneNumber,regularOpeningHours,googleMapsUri,reviews,editorialSummary',
+  const response = await googleFetch(
+    `https://places.googleapis.com/v1/places/${placeId}?languageCode=${langKey}`,
+    `getPlaceDetailsExpanded(${placeId})`,
+    {
+      method: 'GET',
+      headers: {
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask':
+          'id,displayName,formattedAddress,location,rating,userRatingCount,websiteUri,nationalPhoneNumber,regularOpeningHours,googleMapsUri,reviews,editorialSummary',
+      },
     },
-  });
+  );
 
-  const data = await response.json() as GooglePlaceDetails & { error?: { message?: string } };
+  const data = (await response.json()) as GooglePlaceDetails & { error?: { message?: string } };
 
   if (!response.ok) {
     const err = new Error(data.error?.message || 'Google Places API error') as Error & { status: number };
@@ -995,7 +1082,7 @@ export async function getPlaceDetailsExpanded(userId: number, placeId: string, l
 
   try {
     db.prepare(
-      'INSERT OR REPLACE INTO place_details_cache (place_id, lang, expanded, payload_json, fetched_at) VALUES (?, ?, 1, ?, ?)'
+      'INSERT OR REPLACE INTO place_details_cache (place_id, lang, expanded, payload_json, fetched_at) VALUES (?, ?, 1, ?, ?)',
     ).run(placeId, langKey, JSON.stringify(place), Date.now());
   } catch (dbErr) {
     console.error('Failed to cache expanded place details:', dbErr);
@@ -1038,151 +1125,151 @@ export async function getPlacePhoto(
   const fetchPromise = (async (): Promise<{ filePath: string; attribution: string | null } | null> => {
     await acquirePhotoFetchSlot();
     try {
-    const apiKey = getMapsKey(userId);
-    const isAmapLookup = placeId.startsWith('amap:');
-    const isGooglePlaceId = !isPrefixedPlaceId(placeId) && !/^https?:\/\//i.test(placeId);
+      const apiKey = getMapsKey(userId);
+      const isAmapLookup = placeId.startsWith('amap:');
+      const isGooglePlaceId = !isPrefixedPlaceId(placeId) && !/^https?:\/\//i.test(placeId);
 
-    // Coordinate-based Wikipedia/Wikimedia lookup. Used for coordinate-only
-    // (right-click) places and as a fallback when a Google/Amap place yields no
-    // photo. Returns null (without marking an error) so the caller decides.
-    const fetchWikimediaFallback = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
-      if (isNaN(lat) || isNaN(lng)) return null;
-      try {
-        const wiki = await fetchWikimediaPhoto(lat, lng, name);
-        if (!wiki) return null;
-        // Follow redirects manually so each hop (the image URL can 3xx to a CDN
-        // host) is re-validated against the SSRF guard, not just the first URL.
-        const imgRes = await safeFetchFollow(wiki.photoUrl, undefined, { bypassInternalIpAllowed: true });
-        if (!imgRes.ok) return null;
-        const bytes = Buffer.from(await imgRes.arrayBuffer());
-        const cached = await placePhotoCache.put(placeId, bytes, wiki.attribution);
-
-        // Persist proxy URL so nightly sweep keeps the cache (osm_id / google_place_id).
-        // coords: has no stable DB key — image_url is left unset; client re-fetches.
+      // Coordinate-based Wikipedia/Wikimedia lookup. Used for coordinate-only
+      // (right-click) places and as a fallback when a Google/Amap place yields no
+      // photo. Returns null (without marking an error) so the caller decides.
+      const fetchWikimediaFallback = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
+        if (isNaN(lat) || isNaN(lng)) return null;
         try {
-          if (placeId.includes(':') && !placeId.startsWith('coords:')) {
+          const wiki = await fetchWikimediaPhoto(lat, lng, name);
+          if (!wiki) return null;
+          // Follow redirects manually so each hop (the image URL can 3xx to a CDN
+          // host) is re-validated against the SSRF guard, not just the first URL.
+          const imgRes = await safeFetchFollow(wiki.photoUrl, undefined, { bypassInternalIpAllowed: true });
+          if (!imgRes.ok) return null;
+          const bytes = Buffer.from(await imgRes.arrayBuffer());
+          const cached = await placePhotoCache.put(placeId, bytes, wiki.attribution);
+
+          // Persist proxy URL so nightly sweep keeps the cache (osm_id / google_place_id).
+          // coords: has no stable DB key — image_url is left unset; client re-fetches.
+          try {
+            if (placeId.includes(':') && !placeId.startsWith('coords:')) {
+              db.prepare(
+                'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE osm_id = ? AND (image_url IS NULL OR image_url = \'\')'
+              ).run(cached.photoUrl, placeId);
+            } else if (!placeId.includes(':') && !/^https?:\/\//i.test(placeId)) {
+              db.prepare(
+                'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE google_place_id = ? AND (image_url IS NULL OR image_url = \'\')'
+              ).run(cached.photoUrl, placeId);
+            }
+          } catch (dbErr) {
+            console.error('Failed to persist Wikimedia photo URL to database:', dbErr);
+          }
+
+          return { filePath: cached.filePath, attribution: cached.attribution };
+        } catch {
+          return null;
+        }
+      };
+
+      // Amap POI photo via place/detail photos[].url. Returns null on miss so the
+      // caller can fall back to Wikimedia.
+      const fetchAmapPhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
+        const amapKey = getAmapServiceKey(userId);
+        if (!amapKey) return null;
+        try {
+          const photoUrl = await amapService.amapPlacePhotoUrl(amapKey, placeId);
+          if (!photoUrl) return null;
+          const imgRes = await safeFetchFollow(photoUrl, undefined, { bypassInternalIpAllowed: true });
+          if (!imgRes.ok) return null;
+          const bytes = Buffer.from(await imgRes.arrayBuffer());
+          if (!bytes.length) return null;
+          const cached = await placePhotoCache.put(placeId, bytes, 'Amap');
+
+          // Persist stable proxy URL — Amap places key on osm_id (amap:B0...), not google_place_id.
+          try {
             db.prepare(
               'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE osm_id = ? AND (image_url IS NULL OR image_url = \'\')'
             ).run(cached.photoUrl, placeId);
-          } else if (!placeId.includes(':') && !/^https?:\/\//i.test(placeId)) {
+          } catch (dbErr) {
+            console.error('Failed to persist Amap photo URL to database:', dbErr);
+          }
+
+          return { filePath: cached.filePath, attribution: cached.attribution };
+        } catch (err) {
+          console.warn('Amap place photo fetch failed:', (err as Error).message || err);
+          return null;
+        }
+      };
+
+      // Google Places photo for a Google place_id. Returns null (without marking an
+      // error) on any miss — no key, non-Google id, request rejected, no photos,
+      // network timeout, or a failed media download — so the caller can fall back.
+      const fetchGooglePhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
+        if (!apiKey || !isGooglePlaceId) return null;
+
+        try {
+          // Fetch details to get the photo name
+          const detailsRes = await googleFetch(`https://places.googleapis.com/v1/places/${placeId}`, `getPlacePhoto/details(${placeId})`, {
+            headers: {
+              'X-Goog-Api-Key': apiKey,
+              'X-Goog-FieldMask': 'photos',
+            },
+          });
+          const body = await detailsRes.text();
+          if (!detailsRes.ok) {
+            console.warn('Google Places photo details error:', detailsRes.status, body.slice(0, 200));
+            return null;
+          }
+          let details: GooglePlaceDetails & { error?: { message?: string } };
+          try { details = body ? JSON.parse(body) : { photos: [] }; }
+          catch { return null; }
+          if (!details.photos?.length) return null;
+
+          const photo = details.photos[0];
+          const photoName = photo.name;
+          const attribution = photo.authorAttributions?.[0]?.displayName || null;
+
+          // Fetch actual image bytes
+          const mediaRes = await googleFetch(
+            `https://places.googleapis.com/v1/${photoName}/media?maxHeightPx=400`,
+            `getPlacePhoto/media(${placeId})`,
+            { headers: { 'X-Goog-Api-Key': apiKey } }
+          );
+          if (!mediaRes.ok) return null;
+
+          const bytes = Buffer.from(await mediaRes.arrayBuffer());
+          if (!bytes.length) return null;
+
+          const cached = await placePhotoCache.put(placeId, bytes, attribution);
+
+          // Persist stable proxy URL to database
+          try {
             db.prepare(
               'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE google_place_id = ? AND (image_url IS NULL OR image_url = \'\')'
             ).run(cached.photoUrl, placeId);
+          } catch (dbErr) {
+            console.error('Failed to persist photo URL to database:', dbErr);
           }
-        } catch (dbErr) {
-          console.error('Failed to persist Wikimedia photo URL to database:', dbErr);
-        }
 
-        return { filePath: cached.filePath, attribution: cached.attribution };
-      } catch {
-        return null;
-      }
-    };
-
-    // Amap POI photo via place/detail photos[].url. Returns null on miss so the
-    // caller can fall back to Wikimedia.
-    const fetchAmapPhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
-      const amapKey = getAmapServiceKey(userId);
-      if (!amapKey) return null;
-      try {
-        const photoUrl = await amapService.amapPlacePhotoUrl(amapKey, placeId);
-        if (!photoUrl) return null;
-        const imgRes = await safeFetchFollow(photoUrl, undefined, { bypassInternalIpAllowed: true });
-        if (!imgRes.ok) return null;
-        const bytes = Buffer.from(await imgRes.arrayBuffer());
-        if (!bytes.length) return null;
-        const cached = await placePhotoCache.put(placeId, bytes, 'Amap');
-
-        // Persist stable proxy URL — Amap places key on osm_id (amap:B0...), not google_place_id.
-        try {
-          db.prepare(
-            'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE osm_id = ? AND (image_url IS NULL OR image_url = \'\')'
-          ).run(cached.photoUrl, placeId);
-        } catch (dbErr) {
-          console.error('Failed to persist Amap photo URL to database:', dbErr);
-        }
-
-        return { filePath: cached.filePath, attribution: cached.attribution };
-      } catch (err) {
-        console.warn('Amap place photo fetch failed:', (err as Error).message || err);
-        return null;
-      }
-    };
-
-    // Google Places photo for a Google place_id. Returns null (without marking an
-    // error) on any miss — no key, non-Google id, request rejected, no photos,
-    // network timeout, or a failed media download — so the caller can fall back.
-    const fetchGooglePhoto = async (): Promise<{ filePath: string; attribution: string | null } | null> => {
-      if (!apiKey || !isGooglePlaceId) return null;
-
-      try {
-        // Fetch details to get the photo name
-        const detailsRes = await googleFetch(`https://places.googleapis.com/v1/places/${placeId}`, `getPlacePhoto/details(${placeId})`, {
-          headers: {
-            'X-Goog-Api-Key': apiKey,
-            'X-Goog-FieldMask': 'photos',
-          },
-        });
-        const body = await detailsRes.text();
-        if (!detailsRes.ok) {
-          console.warn('Google Places photo details error:', detailsRes.status, body.slice(0, 200));
+          return { filePath: cached.filePath, attribution };
+        } catch (err) {
+          // Connect timeouts / DNS failures must not become HTTP 500 — fall through
+          // to Wikimedia / markError so the client gets a fast null photo.
+          console.warn('Google Places photo fetch failed:', (err as Error).message || err);
           return null;
         }
-        let details: GooglePlaceDetails & { error?: { message?: string } };
-        try { details = body ? JSON.parse(body) : { photos: [] }; }
-        catch { return null; }
-        if (!details.photos?.length) return null;
+      };
 
-        const photo = details.photos[0];
-        const photoName = photo.name;
-        const attribution = photo.authorAttributions?.[0]?.displayName || null;
-
-        // Fetch actual image bytes
-        const mediaRes = await googleFetch(
-          `https://places.googleapis.com/v1/${photoName}/media?maxHeightPx=400`,
-          `getPlacePhoto/media(${placeId})`,
-          { headers: { 'X-Goog-Api-Key': apiKey } }
-        );
-        if (!mediaRes.ok) return null;
-
-        const bytes = Buffer.from(await mediaRes.arrayBuffer());
-        if (!bytes.length) return null;
-
-        const cached = await placePhotoCache.put(placeId, bytes, attribution);
-
-        // Persist stable proxy URL to database
-        try {
-          db.prepare(
-            'UPDATE places SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE google_place_id = ? AND (image_url IS NULL OR image_url = \'\')'
-          ).run(cached.photoUrl, placeId);
-        } catch (dbErr) {
-          console.error('Failed to persist photo URL to database:', dbErr);
-        }
-
-        return { filePath: cached.filePath, attribution };
-      } catch (err) {
-        // Connect timeouts / DNS failures must not become HTTP 500 — fall through
-        // to Wikimedia / markError so the client gets a fast null photo.
-        console.warn('Google Places photo fetch failed:', (err as Error).message || err);
-        return null;
+      // Prefer provider-native photos; fall back to Wikimedia. Prefixed ids
+      // (amap:/coords:/OSM) never hit Google Places.
+      if (isAmapLookup) {
+        const amapPhoto = await fetchAmapPhoto();
+        if (amapPhoto) return amapPhoto;
+      } else if (isGooglePlaceId) {
+        const googlePhoto = await fetchGooglePhoto();
+        if (googlePhoto) return googlePhoto;
       }
-    };
 
-    // Prefer provider-native photos; fall back to Wikimedia. Prefixed ids
-    // (amap:/coords:/OSM) never hit Google Places.
-    if (isAmapLookup) {
-      const amapPhoto = await fetchAmapPhoto();
-      if (amapPhoto) return amapPhoto;
-    } else if (isGooglePlaceId) {
-      const googlePhoto = await fetchGooglePhoto();
-      if (googlePhoto) return googlePhoto;
-    }
+      const fallback = await fetchWikimediaFallback();
+      if (fallback) return fallback;
 
-    const fallback = await fetchWikimediaFallback();
-    if (fallback) return fallback;
-
-    placePhotoCache.markError(placeId);
-    return null;
+      placePhotoCache.markError(placeId);
+      return null;
     } finally {
       releasePhotoFetchSlot();
     }
@@ -1205,14 +1292,18 @@ export async function reverseGeocode(userId: number, lat: string, lng: string, l
   }
 
   const params = new URLSearchParams({
-    lat, lon: lng, format: 'json', addressdetails: '1', zoom: '18',
+    lat,
+    lon: lng,
+    format: 'json',
+    addressdetails: '1',
+    zoom: '18',
     'accept-language': toApiLang(lang),
   });
   const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
     headers: { 'User-Agent': UA },
   });
   if (!response.ok) return { name: null, address: null };
-  const data = await response.json() as { name?: string; display_name?: string; address?: Record<string, string> };
+  const data = (await response.json()) as { name?: string; display_name?: string; address?: Record<string, string> };
   const addr = data.address || {};
   const name = data.name || addr.tourism || addr.amenity || addr.shop || addr.building || addr.road || null;
   return { name, address: data.display_name || null };
@@ -1239,7 +1330,9 @@ export async function resolveMapsUrl(userId: number, url: string): Promise<{ lat
 
 // ── Resolve Google Maps URL ──────────────────────────────────────────────────
 
-export async function resolveGoogleMapsUrl(url: string): Promise<{ lat: number; lng: number; name: string | null; address: string | null; google_ftid: string | null }> {
+export async function resolveGoogleMapsUrl(
+  url: string,
+): Promise<{ lat: number; lng: number; name: string | null; address: string | null; google_ftid: string | null }> {
   let resolvedUrl = url;
 
   // Extract coordinates from a string (URL or page body). Google Maps encodes
@@ -1313,9 +1406,13 @@ export async function resolveGoogleMapsUrl(url: string): Promise<{ lat: number; 
   // Reverse geocode to get address
   const nominatimRes = await fetch(
     `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`,
-    { headers: { 'User-Agent': 'TREK-Travel-Planner/1.0' }, signal: AbortSignal.timeout(8000) }
+    { headers: { 'User-Agent': 'TREK-Travel-Planner/1.0' }, signal: AbortSignal.timeout(8000) },
   );
-  const nominatim = await nominatimRes.json() as { display_name?: string; name?: string; address?: Record<string, string> };
+  const nominatim = (await nominatimRes.json()) as {
+    display_name?: string;
+    name?: string;
+    address?: Record<string, string>;
+  };
 
   const name = placeName || nominatim.name || nominatim.address?.tourism || nominatim.address?.building || null;
   const address = nominatim.display_name || null;

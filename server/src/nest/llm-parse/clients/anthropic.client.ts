@@ -1,5 +1,6 @@
 import type { LlmExtractionClient, LlmExtractionInput } from '../llm-provider.interface';
 import { LLM_MAX_TOKENS_DEFAULTS, resolveMaxTokens } from '../../../services/llmTokenParams';
+import { safeFetchLlm } from '../../../utils/ssrfGuard';
 
 const TIMEOUT_MS = 120_000;
 const ANTHROPIC_DEFAULT_MAX = 8192;
@@ -54,7 +55,9 @@ export class AnthropicClient implements LlmExtractionClient {
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     let res: Response;
     try {
-      res = await fetch(url, {
+      // baseUrl is user-configurable — guard it against pointing at the cloud
+      // metadata endpoint, while still allowing a local/LAN gateway.
+      res = await safeFetchLlm(url, {
         method: 'POST',
         signal: controller.signal,
         headers: {

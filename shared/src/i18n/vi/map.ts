@@ -20,5 +20,7 @@ const map: TranslationStrings = {
   'map.invalidLocationBiasBounds': 'Invalid locationBias: low and high must have finite lat and lng',
   'map.weatherFetchError': 'Error fetching weather data',
   'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
+  'map.showAllConnections': 'Hiển thị tất cả lộ trình đặt chỗ',
+  'map.hideAllConnections': 'Ẩn tất cả lộ trình đặt chỗ',
 };
 export default map;

@@ -1,7 +1,7 @@
 {
   "name": "@trek/root",
   "private": true,
-  "version": "3.2.1",
+  "version": "3.4.1",
   "packageManager": "npm@11.16.0",
   "engines": {
     "node": ">=24",

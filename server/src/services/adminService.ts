@@ -1,22 +1,24 @@
-import bcrypt from 'bcryptjs';
-import { avatarUrl } from './avatarUrl';
-import crypto from 'crypto';
-import path from 'path';
-import fs from 'fs';
-import { db } from '../db/database';
-import { User, Addon } from '../types';
-import { updateJwtSecret } from '../config';
-import { maybe_encrypt_api_key, decrypt_api_key } from './apiKeyCrypto';
-import { getAllPermissions, savePermissions as savePerms, PERMISSION_ACTIONS } from './permissions';
-import { revokeUserSessions, revokeUserSessionsForClient } from '../mcp';
-import { deleteUserCompletely } from './userCleanupService';
-import { validatePassword } from './passwordPolicy';
-import { getPhotoProviderConfig } from './memories/helpersService';
 import { ADDON_IDS } from '../addons';
-import { prepareLlmAddonConfigForWrite, maskLlmAddonConfig } from './llmConfig';
-import { send as sendNotification } from './notificationService';
+import { updateJwtSecret } from '../config';
+import { db } from '../db/database';
+import { revokeUserSessions, revokeUserSessionsForClient } from '../mcp';
+import { emitUserDeleted } from '../plugin-user-lifecycle';
+import { User, Addon } from '../types';
+import { maybe_encrypt_api_key, decrypt_api_key } from './apiKeyCrypto';
 import { resolveAuthToggles } from './authService';
 import { TREK_BOT_USERNAME } from './trekBotUser';
+import { avatarUrl } from './avatarUrl';
+import { prepareLlmAddonConfigForWrite, maskLlmAddonConfig } from './llmConfig';
+import { getPhotoProviderConfig } from './memories/helpersService';
+import { send as sendNotification } from './notificationService';
+import { validatePassword } from './passwordPolicy';
+import { getAllPermissions, savePermissions as savePerms, PERMISSION_ACTIONS } from './permissions';
+import { deleteUserCompletely } from './userCleanupService';
+
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -36,9 +38,11 @@ export function compareVersions(a: string, b: string): number {
     const preN = n !== null && Number.isFinite(n) ? n : null;
     return { parts, preN };
   };
-  const pa = parse(a), pb = parse(b);
+  const pa = parse(a),
+    pb = parse(b);
   for (let i = 0; i < Math.max(pa.parts.length, pb.parts.length); i++) {
-    const na = pa.parts[i] || 0, nb = pb.parts[i] || 0;
+    const na = pa.parts[i] || 0,
+      nb = pb.parts[i] || 0;
     if (na > nb) return 1;
     if (na < nb) return -1;
   }
@@ -54,8 +58,13 @@ export function compareVersions(a: string, b: string): number {
 
 export const isDocker = (() => {
   try {
-    return fs.existsSync('/.dockerenv') || (fs.existsSync('/proc/1/cgroup') && fs.readFileSync('/proc/1/cgroup', 'utf8').includes('docker'));
-  } catch { return false; }
+    return (
+      fs.existsSync('/.dockerenv') ||
+      (fs.existsSync('/proc/1/cgroup') && fs.readFileSync('/proc/1/cgroup', 'utf8').includes('docker'))
+    );
+  } catch {
+    return false;
+  }
 })();
 
 // ── User CRUD ──────────────────────────────────────────────────────────────
@@ -70,8 +79,10 @@ export function listUsers() {
   try {
     const { getOnlineUserIds } = require('../websocket');
     onlineUserIds = getOnlineUserIds();
-  } catch { /* */ }
-  return users.map(u => ({
+  } catch {
+    /* */
+  }
+  return users.map((u) => ({
     ...u,
     avatar_url: avatarUrl(u),
     created_at: utcSuffix(u.created_at),
@@ -106,13 +117,13 @@ export function createUser(data: { username: string; email: string; password: st
 
   const passwordHash = bcrypt.hashSync(password, BCRYPT_COST);
 
-  const result = db.prepare(
-    'INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)'
-  ).run(username, email, passwordHash, data.role || 'user');
+  const result = db
+    .prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)')
+    .run(username, email, passwordHash, data.role || 'user');
 
-  const user = db.prepare(
-    'SELECT id, username, email, role, created_at, updated_at FROM users WHERE id = ?'
-  ).get(result.lastInsertRowid);
+  const user = db
+    .prepare('SELECT id, username, email, role, created_at, updated_at FROM users WHERE id = ?')
+    .get(result.lastInsertRowid);
 
   return {
     user,
@@ -164,7 +175,8 @@ export function updateUser(id: string, data: { username?: string; email?: string
     }
   }
 
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE users SET
       username = COALESCE(?, username),
       email = COALESCE(?, email),
@@ -172,11 +184,12 @@ export function updateUser(id: string, data: { username?: string; email?: string
       password_hash = COALESCE(?, password_hash),
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
-  `).run(username || null, email || null, role || null, passwordHash, id);
+  `,
+  ).run(username || null, email || null, role || null, passwordHash, id);
 
-  const updated = db.prepare(
-    'SELECT id, username, email, role, created_at, updated_at FROM users WHERE id = ?'
-  ).get(id);
+  const updated = db
+    .prepare('SELECT id, username, email, role, created_at, updated_at FROM users WHERE id = ?')
+    .get(id);
 
   const changed: string[] = [];
   if (username) changed.push('username');
@@ -203,13 +216,16 @@ export function deleteUser(id: string, currentUserId: number) {
   }
 
   deleteUserCompletely(userToDel.id);
+  emitUserDeleted(userToDel.id); // let plugins erase their own per-user data
   return { email: userToDel.email };
 }
 
 // ── Stats ──────────────────────────────────────────────────────────────────
 
 export function getStats() {
-  const totalUsers = (db.prepare('SELECT COUNT(*) as count FROM users WHERE COALESCE(is_guest, 0) = 0').get() as { count: number }).count;
+  const totalUsers = (
+    db.prepare('SELECT COUNT(*) as count FROM users WHERE COALESCE(is_guest, 0) = 0').get() as { count: number }
+  ).count;
   const totalTrips = (db.prepare('SELECT COUNT(*) as count FROM trips').get() as { count: number }).count;
   const totalPlaces = (db.prepare('SELECT COUNT(*) as count FROM places').get() as { count: number }).count;
   const totalFiles = (db.prepare('SELECT COUNT(*) as count FROM trip_files').get() as { count: number }).count;
@@ -220,7 +236,7 @@ export function getStats() {
 
 export function getPermissions() {
   const current = getAllPermissions();
-  const actions = PERMISSION_ACTIONS.map(a => ({
+  const actions = PERMISSION_ACTIONS.map((a) => ({
     key: a.key,
     level: current[a.key],
     defaultLevel: a.defaultLevel,
@@ -254,13 +270,17 @@ export function getAuditLog(query: { limit?: string; offset?: string }) {
     ip: string | null;
   };
 
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(
+      `
     SELECT a.id, a.created_at, a.user_id, u.username, u.email as user_email, a.action, a.resource, a.details, a.ip
     FROM audit_log a
     LEFT JOIN users u ON u.id = a.user_id
     ORDER BY a.id DESC
     LIMIT ? OFFSET ?
-  `).all(limit, offset) as Row[];
+  `,
+    )
+    .all(limit, offset) as Row[];
 
   const total = (db.prepare('SELECT COUNT(*) as c FROM audit_log').get() as { c: number }).c;
 
@@ -273,7 +293,8 @@ export function getAuditLog(query: { limit?: string; offset?: string }) {
         details = { _parse_error: true };
       }
     }
-    const created_at = r.created_at && !r.created_at.endsWith('Z') ? r.created_at.replace(' ', 'T') + 'Z' : r.created_at;
+    const created_at =
+      r.created_at && !r.created_at.endsWith('Z') ? r.created_at.replace(' ', 'T') + 'Z' : r.created_at;
     return { ...r, created_at, details };
   });
 
@@ -283,7 +304,8 @@ export function getAuditLog(query: { limit?: string; offset?: string }) {
 // ── OIDC Settings ──────────────────────────────────────────────────────────
 
 export function getOidcSettings() {
-  const get = (key: string) => (db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined)?.value || '';
+  const get = (key: string) =>
+    (db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as { value: string } | undefined)?.value || '';
   const secret = decrypt_api_key(get('oidc_client_secret'));
   return {
     issuer: get('oidc_issuer'),
@@ -307,7 +329,8 @@ export function updateOidcSettings(data: {
     return { error: 'auth.ssoRemoveRequiresPassword', status: 400 };
   }
 
-  const set = (key: string, val: string) => db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)").run(key, val || '');
+  const set = (key: string, val: string) =>
+    db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)').run(key, val || '');
   set('oidc_issuer', data.issuer ?? '');
   set('oidc_client_id', data.client_id ?? '');
   if (data.client_secret !== undefined) set('oidc_client_secret', maybe_encrypt_api_key(data.client_secret) ?? '');
@@ -430,7 +453,6 @@ export async function checkVersion(): Promise<VersionInfo> {
   if (isVersionCheckDisabled()) {
     return fallback;
   }
-
   let result: VersionInfo;
   try {
     if (isPrerelease) {
@@ -439,8 +461,8 @@ export async function checkVersion(): Promise<VersionInfo> {
       if (!resp.ok) {
         return fallback;
       }
-      const data = await resp.json() as Array<{ tag_name?: string; html_url?: string; prerelease?: boolean }>;
-      const prereleases = Array.isArray(data) ? data.filter(r => r.prerelease) : [];
+      const data = (await resp.json()) as Array<{ tag_name?: string; html_url?: string; prerelease?: boolean }>;
+      const prereleases = Array.isArray(data) ? data.filter((r) => r.prerelease) : [];
       if (!prereleases.length) {
         return fallback;
       }
@@ -498,10 +520,17 @@ export async function checkAndNotifyVersion(): Promise<void> {
     const result = await checkVersion();
     if (!result.update_available) return;
 
-    const lastNotified = (db.prepare('SELECT value FROM app_settings WHERE key = ?').get('last_notified_version') as { value: string } | undefined)?.value;
+    const lastNotified = (
+      db.prepare('SELECT value FROM app_settings WHERE key = ?').get('last_notified_version') as
+        | { value: string }
+        | undefined
+    )?.value;
     if (lastNotified === result.latest) return;
 
-    db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)').run('last_notified_version', result.latest);
+    db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)').run(
+      'last_notified_version',
+      result.latest,
+    );
 
     await sendNotification({
       event: 'version_available',
@@ -518,13 +547,17 @@ export async function checkAndNotifyVersion(): Promise<void> {
 // ── Invite Tokens ──────────────────────────────────────────────────────────
 
 export function listInvites() {
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT i.*, u.username as created_by_name, t.title as trip_title
     FROM invite_tokens i
     JOIN users u ON i.created_by = u.id
     LEFT JOIN trips t ON i.trip_id = t.id
     ORDER BY i.created_at DESC
-  `).all();
+  `,
+    )
+    .all();
 }
 
 /** Trips an admin can bind an invite to — id + title only, for the picker (#1402). */
@@ -532,7 +565,10 @@ export function listTripsForInvite() {
   return db.prepare('SELECT id, title FROM trips ORDER BY title COLLATE NOCASE ASC').all();
 }
 
-export function createInvite(createdBy: number, data: { max_uses?: string | number; expires_in_days?: string | number; trip_id?: string | number | null }) {
+export function createInvite(
+  createdBy: number,
+  data: { max_uses?: string | number; expires_in_days?: string | number; trip_id?: string | number | null },
+) {
   const rawUses = parseInt(String(data.max_uses));
   const uses = rawUses === 0 ? 0 : Math.min(Math.max(rawUses || 1, 1), 5);
   const token = crypto.randomBytes(16).toString('hex');
@@ -550,18 +586,22 @@ export function createInvite(createdBy: number, data: { max_uses?: string | numb
     }
   }
 
-  const ins = db.prepare(
-    'INSERT INTO invite_tokens (token, max_uses, expires_at, created_by, trip_id) VALUES (?, ?, ?, ?, ?)'
-  ).run(token, uses, expiresAt, createdBy, tripId);
+  const ins = db
+    .prepare('INSERT INTO invite_tokens (token, max_uses, expires_at, created_by, trip_id) VALUES (?, ?, ?, ?, ?)')
+    .run(token, uses, expiresAt, createdBy, tripId);
 
   const inviteId = Number(ins.lastInsertRowid);
-  const invite = db.prepare(`
+  const invite = db
+    .prepare(
+      `
     SELECT i.*, u.username as created_by_name, t.title as trip_title
     FROM invite_tokens i
     JOIN users u ON i.created_by = u.id
     LEFT JOIN trips t ON i.trip_id = t.id
     WHERE i.id = ?
-  `).get(inviteId);
+  `,
+    )
+    .get(inviteId);
 
   return { invite, inviteId, uses, expiresInDays: data.expires_in_days ?? null, tripId };
 }
@@ -576,48 +616,64 @@ export function deleteInvite(id: string) {
 // ── Bag Tracking ───────────────────────────────────────────────────────────
 
 export function getBagTracking() {
-  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'bag_tracking_enabled'").get() as { value: string } | undefined;
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'bag_tracking_enabled'").get() as
+    | { value: string }
+    | undefined;
   return { enabled: row?.value === 'true' };
 }
 
 export function updateBagTracking(enabled: boolean) {
-  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('bag_tracking_enabled', ?)").run(enabled ? 'true' : 'false');
+  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('bag_tracking_enabled', ?)").run(
+    enabled ? 'true' : 'false',
+  );
   return { enabled: !!enabled };
 }
 
 // ── Places Photos ─────────────────────────────────────────────────────────
 
 export function getPlacesPhotos() {
-  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'places_photos_enabled'").get() as { value: string } | undefined;
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'places_photos_enabled'").get() as
+    | { value: string }
+    | undefined;
   return { enabled: row?.value !== 'false' };
 }
 
 export function updatePlacesPhotos(enabled: boolean) {
-  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('places_photos_enabled', ?)").run(enabled ? 'true' : 'false');
+  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('places_photos_enabled', ?)").run(
+    enabled ? 'true' : 'false',
+  );
   return { enabled: !!enabled };
 }
 
 // ── Places Autocomplete ────────────────────────────────────────────────────
 
 export function getPlacesAutocomplete() {
-  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'places_autocomplete_enabled'").get() as { value: string } | undefined;
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'places_autocomplete_enabled'").get() as
+    | { value: string }
+    | undefined;
   return { enabled: row?.value !== 'false' };
 }
 
 export function updatePlacesAutocomplete(enabled: boolean) {
-  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('places_autocomplete_enabled', ?)").run(enabled ? 'true' : 'false');
+  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('places_autocomplete_enabled', ?)").run(
+    enabled ? 'true' : 'false',
+  );
   return { enabled: !!enabled };
 }
 
 // ── Places Details ─────────────────────────────────────────────────────────
 
 export function getPlacesDetails() {
-  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'places_details_enabled'").get() as { value: string } | undefined;
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'places_details_enabled'").get() as
+    | { value: string }
+    | undefined;
   return { enabled: row?.value !== 'false' };
 }
 
 export function updatePlacesDetails(enabled: boolean) {
-  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('places_details_enabled', ?)").run(enabled ? 'true' : 'false');
+  db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('places_details_enabled', ?)").run(
+    enabled ? 'true' : 'false',
+  );
   return { enabled: !!enabled };
 }
 
@@ -668,7 +724,7 @@ export function updateCollabFeatures(features: { chat?: boolean; notes?: boolean
     ai: 'collab_ai_enabled',
   };
   const before = getCollabFeatures();
-  const stmt = db.prepare("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)");
+  const stmt = db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)');
   for (const [feat, key] of Object.entries(mapping)) {
     if (features[feat] !== undefined) stmt.run(key, features[feat] ? 'true' : 'false');
   }
@@ -676,21 +732,25 @@ export function updateCollabFeatures(features: { chat?: boolean; notes?: boolean
   // Collab flags gate MCP tool/resource registration, so callers must know
   // whether anything actually flipped — a no-op save must not tear down every
   // live MCP session (#1414).
-  const changed = (Object.keys(after) as Array<keyof typeof after>).some(k => after[k] !== before[k]);
+  const changed = (Object.keys(after) as Array<keyof typeof after>).some((k) => after[k] !== before[k]);
   return { features: after, changed };
 }
 
 // ── Packing Templates ──────────────────────────────────────────────────────
 
 export function listPackingTemplates() {
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT pt.*, u.username as created_by_name,
       (SELECT COUNT(*) FROM packing_template_items ti JOIN packing_template_categories tc ON ti.category_id = tc.id WHERE tc.template_id = pt.id) as item_count,
       (SELECT COUNT(*) FROM packing_template_categories WHERE template_id = pt.id) as category_count
     FROM packing_templates pt
     JOIN users u ON pt.created_by = u.id
     ORDER BY pt.created_at DESC
-  `).all();
+  `,
+    )
+    .all();
 }
 
 export function getPackingTemplate(id: string) {
@@ -701,7 +761,9 @@ export function getPackingTemplate(id: string) {
     SELECT ti.* FROM packing_template_items ti
     JOIN packing_template_categories tc ON ti.category_id = tc.id
     WHERE tc.template_id = ? ORDER BY ti.sort_order, ti.id
-  `).all(id);
+  `,
+    )
+    .all(id);
   return { template, categories, items };
 }
 
@@ -785,16 +847,31 @@ export function isAddonEnabled(addonId: string): boolean {
 
 export function listAddons() {
   const addons = db.prepare('SELECT * FROM addons ORDER BY sort_order, id').all() as Addon[];
-  const providers = db.prepare(`
+  const providers = db
+    .prepare(
+      `
     SELECT id, name, description, icon, enabled, sort_order
     FROM photo_providers
     ORDER BY sort_order, id
-  `).all() as Array<{ id: string; name: string; description?: string | null; icon: string; enabled: number; sort_order: number }>;
-  const fields = db.prepare(`
+  `,
+    )
+    .all() as Array<{
+    id: string;
+    name: string;
+    description?: string | null;
+    icon: string;
+    enabled: number;
+    sort_order: number;
+  }>;
+  const fields = db
+    .prepare(
+      `
     SELECT provider_id, field_key, label, input_type, placeholder, required, secret, settings_key, payload_key, sort_order
     FROM photo_provider_fields
     ORDER BY sort_order, id
-  `).all() as Array<{
+  `,
+    )
+    .all() as Array<{
     provider_id: string;
     field_key: string;
     label: string;
@@ -814,14 +891,15 @@ export function listAddons() {
   }
 
   return [
-    ...addons.map(a => ({
+    ...addons.map((a) => ({
       ...a,
       enabled: !!a.enabled,
-      config: a.id === ADDON_IDS.LLM_PARSING
-        ? maskLlmAddonConfig(JSON.parse(a.config || '{}'))
-        : JSON.parse(a.config || '{}'),
+      config:
+        a.id === ADDON_IDS.LLM_PARSING
+          ? maskLlmAddonConfig(JSON.parse(a.config || '{}'))
+          : JSON.parse(a.config || '{}'),
     })),
-    ...providers.map(p => ({
+    ...providers.map((p) => ({
       id: p.id,
       name: p.name,
       description: p.description,
@@ -829,7 +907,7 @@ export function listAddons() {
       icon: p.icon,
       enabled: !!p.enabled,
       config: getPhotoProviderConfig(p.id),
-      fields: (fieldsByProvider.get(p.id) || []).map(f => ({
+      fields: (fieldsByProvider.get(p.id) || []).map((f) => ({
         key: f.field_key,
         label: f.label,
         input_type: f.input_type,
@@ -851,40 +929,46 @@ export function updateAddon(id: string, data: { enabled?: boolean; config?: Reco
   if (!addon && !provider) return { error: 'admin.addonNotFound', status: 404 };
 
   if (addon) {
-    if (data.enabled !== undefined) db.prepare('UPDATE addons SET enabled = ? WHERE id = ?').run(data.enabled ? 1 : 0, id);
+    if (data.enabled !== undefined)
+      db.prepare('UPDATE addons SET enabled = ? WHERE id = ?').run(data.enabled ? 1 : 0, id);
     if (data.config !== undefined) {
       // The AI-parsing addon holds an API key — encrypt it at rest and preserve
       // the stored key when the client echoes the mask sentinel (see llmConfig.ts).
-      const configToStore = id === ADDON_IDS.LLM_PARSING
-        ? prepareLlmAddonConfigForWrite(data.config, JSON.parse(addon.config || '{}'))
-        : data.config;
+      const configToStore =
+        id === ADDON_IDS.LLM_PARSING
+          ? prepareLlmAddonConfigForWrite(data.config, JSON.parse(addon.config || '{}'))
+          : data.config;
       db.prepare('UPDATE addons SET config = ? WHERE id = ?').run(JSON.stringify(configToStore), id);
     }
   } else {
-    if (data.enabled !== undefined) db.prepare('UPDATE photo_providers SET enabled = ? WHERE id = ?').run(data.enabled ? 1 : 0, id);
+    if (data.enabled !== undefined)
+      db.prepare('UPDATE photo_providers SET enabled = ? WHERE id = ?').run(data.enabled ? 1 : 0, id);
   }
 
   const updatedAddon = db.prepare('SELECT * FROM addons WHERE id = ?').get(id) as Addon | undefined;
-  const updatedProvider = db.prepare('SELECT * FROM photo_providers WHERE id = ?').get(id) as { id: string; name: string; description?: string | null; icon: string; enabled: number; sort_order: number } | undefined;
+  const updatedProvider = db.prepare('SELECT * FROM photo_providers WHERE id = ?').get(id) as
+    | { id: string; name: string; description?: string | null; icon: string; enabled: number; sort_order: number }
+    | undefined;
   const updated = updatedAddon
     ? {
-      ...updatedAddon,
-      enabled: !!updatedAddon.enabled,
-      config: updatedAddon.id === ADDON_IDS.LLM_PARSING
-        ? maskLlmAddonConfig(JSON.parse(updatedAddon.config || '{}'))
-        : JSON.parse(updatedAddon.config || '{}'),
-    }
+        ...updatedAddon,
+        enabled: !!updatedAddon.enabled,
+        config:
+          updatedAddon.id === ADDON_IDS.LLM_PARSING
+            ? maskLlmAddonConfig(JSON.parse(updatedAddon.config || '{}'))
+            : JSON.parse(updatedAddon.config || '{}'),
+      }
     : updatedProvider
       ? {
-        id: updatedProvider.id,
-        name: updatedProvider.name,
-        description: updatedProvider.description,
-        type: 'photo_provider',
-        icon: updatedProvider.icon,
-        enabled: !!updatedProvider.enabled,
-        config: getPhotoProviderConfig(updatedProvider.id),
-        sort_order: updatedProvider.sort_order,
-      }
+          id: updatedProvider.id,
+          name: updatedProvider.name,
+          description: updatedProvider.description,
+          type: 'photo_provider',
+          icon: updatedProvider.icon,
+          enabled: !!updatedProvider.enabled,
+          config: getPhotoProviderConfig(updatedProvider.id),
+          sort_order: updatedProvider.sort_order,
+        }
       : null;
 
   // Only these addons gate MCP tool/resource/prompt registration (see
@@ -892,27 +976,39 @@ export function updateAddon(id: string, data: { enabled?: boolean; config?: Reco
   // what a session would register. Config-only saves, photo providers and
   // MCP-irrelevant addons must not tear down every live session (#1414).
   const MCP_RELEVANT_ADDONS = new Set<string>([
-    ADDON_IDS.MCP, ADDON_IDS.PACKING, ADDON_IDS.BUDGET, ADDON_IDS.COLLAB,
-    ADDON_IDS.ATLAS, ADDON_IDS.VACAY, ADDON_IDS.JOURNEY,
+    ADDON_IDS.MCP,
+    ADDON_IDS.PACKING,
+    ADDON_IDS.BUDGET,
+    ADDON_IDS.COLLAB,
+    ADDON_IDS.ATLAS,
+    ADDON_IDS.VACAY,
+    ADDON_IDS.JOURNEY,
   ]);
   const enabledChanged = !!addon && data.enabled !== undefined && (data.enabled ? 1 : 0) !== addon.enabled;
 
   return {
     addon: updated,
     mcpAffected: enabledChanged && MCP_RELEVANT_ADDONS.has(id),
-    auditDetails: { enabled: data.enabled !== undefined ? !!data.enabled : undefined, config_changed: data.config !== undefined },
+    auditDetails: {
+      enabled: data.enabled !== undefined ? !!data.enabled : undefined,
+      config_changed: data.config !== undefined,
+    },
   };
 }
 
 // ── MCP Tokens ─────────────────────────────────────────────────────────────
 
 export function listMcpTokens() {
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT t.id, t.name, t.token_prefix, t.created_at, t.last_used_at, t.user_id, u.username
     FROM mcp_tokens t
     JOIN users u ON u.id = t.user_id
     ORDER BY t.created_at DESC
-  `).all();
+  `,
+    )
+    .all();
 }
 
 export function deleteMcpToken(id: string) {
@@ -926,7 +1022,9 @@ export function deleteMcpToken(id: string) {
 // ── OAuth Sessions ─────────────────────────────────────────────────────────
 
 export function listOAuthSessions() {
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(
+      `
     SELECT ot.id, ot.client_id, oc.name AS client_name, ot.user_id, u.username,
            ot.scopes, ot.access_token_expires_at, ot.refresh_token_expires_at, ot.created_at
     FROM oauth_tokens ot
@@ -935,8 +1033,10 @@ export function listOAuthSessions() {
     WHERE ot.revoked_at IS NULL
       AND ot.refresh_token_expires_at > CURRENT_TIMESTAMP
     ORDER BY ot.created_at DESC
-  `).all() as (Record<string, unknown> & { scopes: string })[];
-  return rows.map(r => ({ ...r, scopes: JSON.parse(r.scopes) }));
+  `,
+    )
+    .all() as (Record<string, unknown> & { scopes: string })[];
+  return rows.map((r) => ({ ...r, scopes: JSON.parse(r.scopes) }));
 }
 
 export function revokeOAuthSession(id: string) {

@@ -16,6 +16,15 @@ const settings: TranslationStrings = {
   'settings.tabs.map': 'الخريطة',
   'settings.tabs.notifications': 'الإشعارات',
   'settings.tabs.integrations': 'التكاملات',
+  'settings.plugins.oauth.connected': 'متصل',
+  'settings.plugins.oauth.notConnected': 'غير متصل',
+  'settings.plugins.oauth.connect': 'اتصال',
+  'settings.plugins.oauth.disconnect': 'قطع الاتصال',
+  'settings.tabs.plugins': 'الإضافات',
+  'settings.plugins.title': 'إعدادات الإضافات',
+  'settings.plugins.subtitle': 'إعداداتك الشخصية للإضافات التي تستخدمها (مفاتيح API، التفضيلات).',
+  'settings.plugins.empty': 'لا توجد إضافات نشطة.',
+  'settings.plugins.saved': 'تم حفظ الإعدادات',
   'settings.tabs.account': 'الحساب',
   'settings.tabs.about': 'حول',
   'settings.map': 'الخريطة',
@@ -48,8 +57,6 @@ const settings: TranslationStrings = {
   'settings.mapTipLabel': 'نصيحة:',
   'settings.mapTip':
     'انقر بزر الماوس الأيمن واسحب لتدوير/إمالة الخريطة. النقر الأوسط لإضافة مكان (النقر الأيمن مخصص للتدوير).',
-  'settings.latitude': 'خط العرض',
-  'settings.longitude': 'خط الطول',
   'settings.saveMap': 'حفظ الخريطة',
   'settings.apiKeys': 'مفاتيح API',
   'settings.mapsKey': 'مفتاح Google Maps API',
@@ -269,6 +276,14 @@ const settings: TranslationStrings = {
   'settings.notificationPreferences.email': 'Email', // en-fallback
   'settings.notificationPreferences.webhook': 'Webhook', // en-fallback
   'settings.notificationPreferences.inapp': 'In-App', // en-fallback
+  'settings.notificationPreferences.notConfigured': 'لم يتم الإعداد بعد — قم بإعداده من إعدادات الإضافة',
+  'settings.plugins.actions': 'الإجراءات',
+  'settings.plugins.actions.confirm': 'تنفيذ هذا الإجراء؟',
+  'settings.notificationPreferences.sendTest': 'إرسال اختبار',
+  'settings.notificationPreferences.configure': 'تهيئة',
+  'settings.notificationPreferences.testSuccess': 'تم إرسال إشعار اختباري.',
+  'settings.notificationPreferences.testFailed': 'فشل الاختبار.',
+  'settings.notificationPreferences.pluginConfigured': 'تم الإعداد. أدر بيانات الاعتماد من صفحة إعدادات الإضافة.',
   'settings.notificationPreferences.ntfy': 'Ntfy', // en-fallback
   'settings.webhookUrl.placeholder': 'https://discord.com/api/webhooks/...', // en-fallback
   'settings.ntfyUrl.topicPlaceholder': 'my-trek-alerts', // en-fallback
@@ -276,6 +291,7 @@ const settings: TranslationStrings = {
   'settings.oauth.modal.redirectUrisPlaceholder': 'https://your-app.com/callback\nhttps://your-app.com/auth', // en-fallback
   'settings.currency': 'Currency',
   'settings.currencyHint': 'All amounts in Costs are converted to and shown in this currency.',
+  'settings.currencyTrip': 'عملة الرحلة',
   'settings.passkey.title': 'مفاتيح المرور',
   'settings.passkey.description':
     'سجّل الدخول بشكل أسرع وأكثر مقاومة للتصيّد باستخدام مفتاح مرور — ببصمة إصبعك أو وجهك أو رمز PIN أو مفتاح أمان مادي. تبقى كلمة المرور كنسخة احتياطية.',
@@ -463,5 +479,16 @@ const settings: TranslationStrings = {
   'settings.error.saveApiKeys': 'Failed to save API keys',
   'settings.error.updateProfile': 'Failed to update profile',
   'settings.aiParsingNotConfigured': 'AI parsing is not configured',
+  'settings.pluginActivity.title': 'نشاط الإضافات',
+  'settings.pluginActivity.description': 'كل إجراء نفّذته إضافة نيابةً عنك، الأحدث أولاً.',
+  'settings.pluginActivity.empty': 'لا يوجد نشاط للإضافات بعد.',
+  'settings.pluginActivity.refresh': 'تحديث',
+  'settings.pluginActivity.columns.plugin': 'الإضافة',
+  'settings.pluginActivity.columns.action': 'الإجراء',
+  'settings.pluginActivity.columns.resource': 'المورد',
+  'settings.pluginActivity.columns.when': 'الوقت',
+  'settings.pluginActivity.columns.status': 'النتيجة',
+  'settings.alwaysShowRoutes': 'إظهار مسارات الحجوزات دائمًا',
+  'settings.alwaysShowRoutesHint': 'يعرض تلقائيًا مسار كل رحلة طيران وقطار وحجز آخر على الخريطة، دون الحاجة إلى تفعيله لكل عنصر على حدة.',
 };
 export default settings;

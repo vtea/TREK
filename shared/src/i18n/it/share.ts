@@ -10,7 +10,7 @@ const share: TranslationStrings = {
   'share.permMap': 'Mappa e programma',
   'share.permBookings': 'Prenotazioni',
   'share.permPacking': 'Valigia',
-  'share.permBudget': 'Budget',
+  'share.permBudget': 'Costi',
   'share.permCollab': 'Chat',
   'share.photoNotCached': 'Photo not cached',
 };

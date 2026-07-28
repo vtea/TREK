@@ -20,5 +20,7 @@ const map: TranslationStrings = {
   'map.invalidLocationBiasBounds': 'Invalid locationBias: low and high must have finite lat and lng',
   'map.weatherFetchError': 'Error fetching weather data',
   'map.weatherFetchDetailedError': 'Error fetching detailed weather data',
+  'map.showAllConnections': 'Εμφάνιση όλων των διαδρομών κρατήσεων',
+  'map.hideAllConnections': 'Απόκρυψη όλων των διαδρομών κρατήσεων',
 };
 export default map;

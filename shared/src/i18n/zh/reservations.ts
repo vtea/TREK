@@ -164,6 +164,7 @@ const reservations: TranslationStrings = {
   'reservations.createExpenseHint': '保存预订后打开费用编辑器。',
   'reservations.linkedExpense': '关联支出',
   'reservations.removeExpense': '移除支出',
+  'reservations.airtrail.joinConnection': '导入为一个航班（在{stops}中转）',
   'reservations.urlLabel': '链接',
   'reservations.urlPlaceholder': 'https://...',
   'reservations.error.create': '创建预订失败',
