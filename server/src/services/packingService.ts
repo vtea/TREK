@@ -117,13 +117,29 @@ export function updateItem(
   ifMatch?: string,
   actingUserId?: number,
 ): unknown | UpdateConflict | null {
-  const item = db.prepare('SELECT * FROM packing_items WHERE id = ? AND trip_id = ?').get(id, tripId) as { updated_at?: string | null; owner_id?: number | null } | undefined;
+  const item = db.prepare('SELECT * FROM packing_items WHERE id = ? AND trip_id = ?').get(id, tripId) as {
+    updated_at?: string | null;
+    owner_id?: number | null;
+    is_private?: number;
+  } | undefined;
   if (!item) return null;
 
   // Optimistic concurrency (#1135): reject a stale offline overwrite. Absent
   // token => unconditional update (back-compat with older clients).
   if (ifMatch !== undefined && item.updated_at != null && String(item.updated_at) !== ifMatch) {
     return { conflict: true, server: db.prepare('SELECT * FROM packing_items WHERE id = ?').get(id) };
+  }
+
+  // Visibility changes must go through setItemSharing (owner-only). Allowing any
+  // trip editor to flip is_private would leak personal items onto public shares.
+  if (bodyKeys.includes('is_private')) {
+    if (item.owner_id != null && actingUserId != null && item.owner_id !== actingUserId) {
+      return { forbidden: true as const };
+    }
+    // Downgrade to common also clears recipients so share queries stay consistent.
+    if (!data.is_private) {
+      db.prepare('DELETE FROM packing_item_recipients WHERE item_id = ?').run(id);
+    }
   }
 
   // Privatizing an unowned (legacy) item stamps the acting user as its owner so

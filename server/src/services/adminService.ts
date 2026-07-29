@@ -357,7 +357,7 @@ export function saveDemoBaseline(): { error?: string; status?: number; message?:
 
 // ── GitHub Integration ─────────────────────────────────────────────────────
 
-const DEFAULT_GITHUB_REPO = 'mauriceboe/TREK';
+const DEFAULT_GITHUB_REPO = 'vtea/TREK';
 const GITHUB_API_HEADERS = { Accept: 'application/vnd.github.v3+json', 'User-Agent': 'TREK-Server' };
 
 /** Resolve the GitHub repo used for release/version checks (owner/repo). */

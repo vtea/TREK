@@ -15,6 +15,7 @@ import { DEFAULT_FORM, isGoogleMapsUrl, type PlaceFormData } from './PlaceFormMo
 import { getTranslatedApiErrorMessage } from '../../utils/apiError'
 import type { Place, Category, Assignment } from '../../types'
 import { NumericInput } from '../shared/NumericInput'
+import { hasValidCoords, pickBestGeocodeHit } from '@trek/shared'
 
 // The submit payload mirrors the form, but lat/lng are parsed to numbers and
 // category_id is normalised, plus any files chosen before the place existed.
@@ -246,7 +247,13 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
         }
       }
       const result = await mapsApi.search(mapsSearch, language)
-      setMapsResults(result.places || [])
+      const places = (result.places || []).filter((p: { lat?: number | null; lng?: number | null }) =>
+        hasValidCoords(p.lat, p.lng),
+      )
+      setMapsResults(places)
+      if ((result.places || []).length > 0 && places.length === 0) {
+        toast.error(t('places.noCoordsInSearch'))
+      }
     } catch (err: unknown) {
       toast.error(getTranslatedApiErrorMessage(t, err, 'places.mapsSearchError'))
     } finally {
@@ -255,12 +262,16 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
   }
 
   const handleSelectMapsResult = (result) => {
+    if (!hasValidCoords(result.lat, result.lng)) {
+      toast.error(t('places.noCoordsInSearch'))
+      return
+    }
     setForm(prev => ({
       ...prev,
       name: result.name || prev.name,
       address: result.address || prev.address,
-      lat: result.lat || prev.lat,
-      lng: result.lng || prev.lng,
+      lat: result.lat != null ? String(result.lat) : prev.lat,
+      lng: result.lng != null ? String(result.lng) : prev.lng,
       google_place_id: result.google_place_id || prev.google_place_id,
       google_ftid: result.google_ftid || prev.google_ftid,
       osm_id: result.osm_id || prev.osm_id,
@@ -297,13 +308,13 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
       if (!place) {
         const query = [suggestion.mainText, suggestion.secondaryText].filter(Boolean).join(', ')
         const search = await mapsApi.search(query, language)
-        place = search.places?.[0] ?? null
+        place = pickBestGeocodeHit(search.places || [], suggestion.mainText, suggestion.secondaryText) as Record<string, unknown> | null
       }
-      if (place) {
+      if (place && hasValidCoords(place.lat, place.lng)) {
         handleSelectMapsResult(place)
       } else {
         setMapsSearch(previousSearch)
-        toast.error(t('places.mapsSearchError'))
+        toast.error(t('places.noCoordsInSearch'))
       }
     } catch (err) {
       console.error('Place suggestion lookup failed:', err)
@@ -396,12 +407,22 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
         return
       }
     }
+    // Search picks always carry IDs — refuse to persist a search-derived place without coords.
+    const fromSearch = !!(form.google_place_id || form.google_ftid || form.osm_id)
+    const lat = form.lat !== '' && form.lat != null ? parseFloat(String(form.lat)) : null
+    const lng = form.lng !== '' && form.lng != null ? parseFloat(String(form.lng)) : null
+    const latOk = lat != null && Number.isFinite(lat)
+    const lngOk = lng != null && Number.isFinite(lng)
+    if (fromSearch && (!latOk || !lngOk || !hasValidCoords(lat, lng))) {
+      toast.error(t('places.coordsRequired'))
+      return
+    }
     setIsSaving(true)
     try {
       await onSave({
         ...form,
-        lat: form.lat ? parseFloat(form.lat) : null,
-        lng: form.lng ? parseFloat(form.lng) : null,
+        lat: latOk ? lat : null,
+        lng: lngOk ? lng : null,
         category_id: form.category_id || null,
         _pendingFiles: pendingFiles.length > 0 ? pendingFiles : undefined,
       })

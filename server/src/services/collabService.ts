@@ -535,7 +535,7 @@ export async function fetchLinkPreview(url: string): Promise<LinkPreviewResult> 
         redirect: 'error',
         signal: controller.signal,
         dispatcher: createPinnedDispatcher(ssrf.resolvedIp!),
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NOMAD/1.0; +https://github.com/mauriceboe/NOMAD)' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; TREK/1.0; +https://github.com/vtea/TREK)' },
       } as any);
       clearTimeout(timeout);
       if (!r.ok) throw new Error('Fetch failed');

@@ -94,7 +94,6 @@
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.58.2",
-    "tz-lookup": "^6.1.25",
     "unplugin-swc": "^1.5.9"
   }
 }

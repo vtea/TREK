@@ -82,6 +82,8 @@ const settings: TranslationStrings = {
     'WebGL is unavailable — showing a 2D preview. Enable hardware acceleration in your browser or switch to Leaflet.',
   'settings.latitude': 'Latitude',
   'settings.longitude': 'Longitude',
+  'settings.zoom': 'Zoom',
+  'settings.mapTokenPreviewHint': 'Enter a Mapbox access token to preview',
   'settings.saveMap': 'Save Map',
   'settings.apiKeys': 'API Keys',
   'settings.mapsKey': 'Google Maps API Key',

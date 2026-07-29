@@ -137,6 +137,9 @@ export class PackingController {
     if (!updated) {
       throw new HttpException({ error: 'admin.itemNotFound' }, 404);
     }
+    if ((updated as { forbidden?: boolean }).forbidden) {
+      throw new HttpException({ error: 'trips.onlyOwnerChangeSharing' }, 403);
+    }
     // Stale offline overwrite — surface the conflict for client-side resolution (#1135).
     if (isUpdateConflict(updated)) {
       throw new HttpException({ error: 'conflict', server: updated.server }, 409);

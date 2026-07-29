@@ -75,6 +75,8 @@ const places: TranslationStrings = {
   'places.reservationNotesPlaceholder': 'Reservation notes, confirmation number...',
   'places.mapsSearchPlaceholder': 'Search places...',
   'places.mapsSearchError': 'Place search failed.',
+  'places.noCoordsInSearch': 'No places with coordinates found. Try a more specific search.',
+  'places.coordsRequired': 'Please select a place with coordinates from search, or enter latitude and longitude.',
   'places.loadingDetails': 'Loading place details…',
   'places.osmHint':
     'Using OpenStreetMap search (no photos, opening hours, or ratings). Add a Google API key in settings for full details.',

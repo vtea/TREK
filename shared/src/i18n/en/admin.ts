@@ -419,7 +419,7 @@ const admin: TranslationStrings = {
     'A reviewed plugin was manually scanned for malware by a travelfyp maintainer on each version — checked for hostile code, not for whether it works well. It is not a promise that the plugin is harmless.',
   'admin.plugins.security.signedTitle': 'What "Signed" means',
   'admin.plugins.security.signedBody':
-    'The checksum TREK verifies on every install proves the files are exactly what the registry vouches for. A signature proves something different: that they came from the author, signed with a key only they hold. A signed plugin has both. An unsigned one is not unsafe — it simply carries one guarantee fewer, and most plugins in the registry are unsigned today.',
+    'The checksum travelfyp verifies on every install proves the files are exactly what the registry vouches for. A signature proves something different: that they came from the author, signed with a key only they hold. A signed plugin has both. An unsigned one is not unsafe — it simply carries one guarantee fewer, and most plugins in the registry are unsigned today.',
   'admin.plugins.signed': 'Signed',
   'admin.plugins.signedHint': "Verified against the author's signing key when it was installed",
   'admin.plugins.unsigned': 'Unsigned',
@@ -434,7 +434,7 @@ const admin: TranslationStrings = {
   'admin.plugins.sig.invalidBody':
     "The files do not match the author's signature. They are not what the author signed — either they were corrupted, or they were tampered with. This cannot be overridden.",
   'admin.plugins.sig.missingBody':
-    'This plugin was signed when you installed it, but the new version ships no signature. TREK will not quietly accept the downgrade. This cannot be overridden.',
+    'This plugin was signed when you installed it, but the new version ships no signature. travelfyp will not quietly accept the downgrade. This cannot be overridden.',
   'admin.plugins.sig.incompleteBody':
     'The registry entry is half-signed: it declares an author key but the version carries no signature (or the reverse). That is a mistake on the plugin side. This cannot be overridden.',
   'admin.plugins.sig.pinnedKey': 'Key it was installed with',

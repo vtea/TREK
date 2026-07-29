@@ -26,7 +26,6 @@ import { useAirtrailConnection } from '../../hooks/useAirtrailConnection'
 import { useIsTouch } from '../../hooks/useIsTouch'
 import { usePluginStore } from '../../store/pluginStore'
 import type { Accommodation, TripMember, Day, Place, Reservation } from '../../types'
-import { DEFAULT_MAP_LAT, DEFAULT_MAP_LNG, DEFAULT_MAP_ZOOM } from '../../constants/mapDefaults'
 import { resolvePoolAssignmentId } from './tripPlannerModel'
 import { isRoutableReservation } from '../../utils/reservationRoutes'
 import {
@@ -34,6 +33,7 @@ import {
   toggleConnectionId, toggleAllConnections as flipAllConnectionsMode,
   type StoredConnections,
 } from '../../utils/connectionsVisibility'
+import { hasValidCoords, pickBestGeocodeHit } from '@trek/shared'
 
 /**
  * Trip planner page logic — the big one. Owns the trip store wiring, addon
@@ -400,14 +400,87 @@ export function useTripPlanner() {
     updateRouteForDay(dayId)
   }, [updateRouteForDay])
 
+  // Explicit camera target for map fly-in. Looking up coords inside the map from
+  // filtered `mapPlaces` was racing MarkerCluster rebuilds and silently no-oping;
+  // bumping `seq` forces the map to fly even when selecting the same place again.
+  const [flyToTarget, setFlyToTarget] = useState<{ lat: number; lng: number; seq: number } | null>(null)
+  const flyToSeqRef = useRef(0)
+  const enrichInFlightRef = useRef<Set<number>>(new Set())
+  const requestFlyToPlace = useCallback((placeId: number | null | undefined) => {
+    if (placeId == null) return
+    const pool = useTripStore.getState().places || []
+    let lat: unknown = pool.find(p => p.id === placeId)?.lat
+    let lng: unknown = pool.find(p => p.id === placeId)?.lng
+    if (lat == null || lng == null) {
+      for (const dayAs of Object.values(useTripStore.getState().assignments || {})) {
+        for (const a of dayAs as { place?: { id?: number; lat?: number | null; lng?: number | null } }[]) {
+          if (a?.place?.id === placeId && a.place.lat != null && a.place.lng != null) {
+            lat = a.place.lat
+            lng = a.place.lng
+            break
+          }
+        }
+        if (lat != null && lng != null) break
+      }
+    }
+    if (hasValidCoords(lat, lng)) {
+      flyToSeqRef.current += 1
+      setFlyToTarget({ lat: Number(lat), lng: Number(lng), seq: flyToSeqRef.current })
+      return
+    }
+
+    // Legacy / AI-imported places often lack coords — geocode once and persist.
+    const place = pool.find(p => p.id === placeId)
+      ?? Object.values(useTripStore.getState().assignments || {})
+        .flat()
+        .map((a: { place?: Place }) => a.place)
+        .find(p => p?.id === placeId)
+    if (!place || (!place.name && !place.address) || !tripId) {
+      toast.error(t('planner.noGeoPlaces'))
+      return
+    }
+    if (enrichInFlightRef.current.has(placeId)) return
+    enrichInFlightRef.current.add(placeId)
+    void (async () => {
+      try {
+        const query = [place.name, place.address].filter(Boolean).join(' ')
+        const res = await mapsApi.search(query, language)
+        const hit = pickBestGeocodeHit(res?.places || [], place.name, place.address)
+        if (!hit || !hasValidCoords(hit.lat, hit.lng)) {
+          toast.error(t('planner.noGeoPlaces'))
+          return
+        }
+        await tripActions.updatePlace(tripId, placeId, {
+          lat: Number(hit.lat),
+          lng: Number(hit.lng),
+          ...(place.address ? {} : hit.address ? { address: hit.address } : {}),
+          ...(hit.osm_id ? { osm_id: hit.osm_id } : {}),
+          ...(hit.google_place_id ? { google_place_id: hit.google_place_id } : {}),
+          ...(hit.google_ftid ? { google_ftid: hit.google_ftid } : {}),
+        })
+        flyToSeqRef.current += 1
+        setFlyToTarget({ lat: Number(hit.lat), lng: Number(hit.lng), seq: flyToSeqRef.current })
+      } catch {
+        toast.error(t('planner.noGeoPlaces'))
+      } finally {
+        enrichInFlightRef.current.delete(placeId)
+      }
+    })()
+  }, [toast, t, tripId, language, tripActions])
+
   const handlePlaceClick = useCallback((placeId: number | null, assignmentId?: number | null) => {
     if (assignmentId) {
       selectAssignment(assignmentId, placeId)
     } else {
       setSelectedPlaceId(placeId)
     }
-    if (placeId) { setShowDayDetail(null); setLeftCollapsed(false); setRightCollapsed(false) }
-  }, [selectAssignment, setSelectedPlaceId])
+    if (placeId) {
+      setShowDayDetail(null)
+      setLeftCollapsed(false)
+      setRightCollapsed(false)
+      requestFlyToPlace(placeId)
+    }
+  }, [selectAssignment, setSelectedPlaceId, requestFlyToPlace])
 
   const handleMarkerClick = useCallback((placeId?: number) => {
     if (placeId === undefined) {
@@ -421,7 +494,9 @@ export function useTripPlanner() {
     const allAssignments = Object.values(useTripStore.getState().assignments || {}).flat()
     const matching = allAssignments.filter(a => a?.place?.id === placeId)
 
+    let willSelect = false
     if (matching.length === 0) {
+      willSelect = selectedPlaceId !== placeId
       setSelectedPlaceId(selectedPlaceId === placeId ? null : placeId)
     } else if (matching.length === 1) {
       const only = matching[0]
@@ -429,6 +504,7 @@ export function useTripPlanner() {
         setSelectedPlaceId(null)
       } else {
         selectAssignment(only.id, placeId)
+        willSelect = true
       }
     } else {
       const currentIdx = matching.findIndex(a => a.id === selectedAssignmentId)
@@ -439,10 +515,12 @@ export function useTripPlanner() {
         setSelectedPlaceId(null)
       } else {
         selectAssignment(matching[nextIdx].id, placeId)
+        willSelect = true
       }
     }
     setLeftCollapsed(false); setRightCollapsed(false)
-  }, [selectAssignment, selectedAssignmentId, selectedPlaceId, setSelectedPlaceId])
+    if (willSelect) requestFlyToPlace(placeId)
+  }, [selectAssignment, selectedAssignmentId, selectedPlaceId, setSelectedPlaceId, requestFlyToPlace])
 
   const handleMapClick = useCallback(() => {
     setSelectedPlaceId(null)
@@ -800,19 +878,31 @@ export function useTripPlanner() {
     let lat: number | null = null
     let lng: number | null = null
     let address: string | null = venue.address ?? null
+    let osm_id: string | undefined
+    let google_place_id: string | undefined
+    let google_ftid: string | undefined
     try {
       const query = venue.address ? `${name} ${venue.address}`.trim() : name
       if (query) {
         const res = await mapsApi.search(query)
-        const hit = res?.places?.[0] as { lat?: number; lng?: number; address?: string } | undefined
-        if (hit && hit.lat != null && hit.lng != null) {
-          lat = hit.lat; lng = hit.lng
+        const hit = pickBestGeocodeHit(res?.places || [], name, venue.address)
+        if (hit && hasValidCoords(hit.lat, hit.lng)) {
+          lat = Number(hit.lat); lng = Number(hit.lng)
           if (!address && hit.address) address = hit.address
+          if (hit.osm_id) osm_id = hit.osm_id
+          if (hit.google_place_id) google_place_id = hit.google_place_id
+          if (hit.google_ftid) google_ftid = hit.google_ftid
         }
       }
     } catch { /* geocode failure is non-fatal — create the place without coords */ }
     try {
-      const place = await placesApi.create(tripId, { name: name || address || 'Accommodation', lat, lng, address } as never)
+      const place = await placesApi.create(tripId, {
+        name: name || address || 'Accommodation',
+        lat, lng, address,
+        ...(osm_id ? { osm_id } : {}),
+        ...(google_place_id ? { google_place_id } : {}),
+        ...(google_ftid ? { google_ftid } : {}),
+      } as never)
       return (place as { id?: number })?.id ?? null
     } catch { return null }
   }
@@ -947,6 +1037,7 @@ export function useTripPlanner() {
     transportModalAutomated, setTransportModalAutomated, transitPrefill, setTransitPrefill, transitJourney, setTransitJourney,
     reservationPrefill, transportPrefill, importReviewActive, startImportReview, advanceImportReview,
     routeShown, setRouteShown, routeProfile, setRouteProfile, fitKey, setFitKey,
+    flyToTarget,
     mobileSidebarOpen, setMobileSidebarOpen, mobilePlanScrollTopRef, mobilePlacesScrollTopRef,
     deletePlaceId, setDeletePlaceId, deletePlaceIds, setDeletePlaceIds,
     visibleConnections, toggleConnection, allConnectionsShown, toggleAllConnections, mapTransportDetail, setMapTransportDetail,

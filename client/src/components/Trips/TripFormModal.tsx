@@ -364,6 +364,10 @@ export default function TripFormModal({ isOpen, onClose, onSave, trip, onCoverUp
   })
 
   const handleRequestClose = () => {
+    if (pendingDateShift) {
+      setPendingDateShift(null)
+      return
+    }
     if (!isEditing && createTab === 'ai' && aiDraftPlan) {
       setConfirmCloseOpen(true)
       return

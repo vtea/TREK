@@ -358,7 +358,7 @@ const admin: TranslationStrings = {
   'admin.plugins.sig.invalidBody':
     '这些文件与作者的签名不符。它们不是作者签署的内容 —— 要么已损坏，要么被篡改。此项无法忽略。',
   'admin.plugins.sig.missingBody':
-    '你安装此插件时它是有签名的，但新版本未附带任何签名。TREK 不会悄然接受这种降级。此项无法忽略。',
+    '你安装此插件时它是有签名的，但新版本未附带任何签名。travelfyp 不会悄然接受这种降级。此项无法忽略。',
   'admin.plugins.sig.incompleteBody':
     '插件库中的条目只签了一半：它声明了作者密钥，但该版本没有签名（或反之）。这是插件一方的疏漏。此项无法忽略。',
   'admin.plugins.sig.pinnedKey': '安装时使用的密钥',

@@ -115,7 +115,7 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
   if (!isMapLibre && !token) {
     return (
       <div className="flex items-center justify-center h-full bg-slate-100 dark:bg-slate-800 text-xs text-slate-500 rounded-lg border border-slate-200 dark:border-slate-700">
-        Enter a Mapbox access token to preview
+        {t('settings.mapTokenPreviewHint')}
       </div>
     )
   }
@@ -133,7 +133,11 @@ export default function GlMapPreview({ provider = 'mapbox-gl', token = '', style
           route={null}
           selectedPlaceId={null}
           onMarkerClick={null}
-          onMapClick={(ll: { lat: number; lng: number }) => onClick?.({ lat: ll.lat, lng: ll.lng })}
+          onMapClick={(e: { latlng?: { lat: number; lng: number }; lat?: number; lng?: number }) => {
+            const lat = e.latlng?.lat ?? e.lat
+            const lng = e.latlng?.lng ?? e.lng
+            if (lat != null && lng != null) onClick?.({ lat, lng })
+          }}
           center={[lat, lng]}
           zoom={zoom}
           tileUrl={tileUrl || undefined}

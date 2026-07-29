@@ -6,6 +6,7 @@ import {
   resolveMaxTokens,
   type LlmTokenScenario,
 } from '../../services/llmTokenParams';
+import { safeFetchLlm } from '../../utils/ssrfGuard';
 import type { AiToolDefinition } from './collab-ai-tools';
 import { toOpenAiTools } from './collab-ai-tools';
 
@@ -142,7 +143,7 @@ export async function chatCompletion(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await safeFetchLlm(url, {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -215,7 +216,7 @@ export async function* chatCompletionStream(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await safeFetchLlm(url, {
       method: 'POST',
       signal: controller.signal,
       headers: {

@@ -85,7 +85,11 @@ export async function amapSearchPlaces(
   if (data.status !== '1') {
     throw Object.assign(new Error(data.info || 'Amap search error'), { status: 502 });
   }
-  const places = (data.pois || []).map(mapPoiToPlace);
+  // Drop POIs without a parseable location — clients must not invent markers
+  // from name/address-only results (leads to "没有坐标的地点" after add).
+  const places = (data.pois || [])
+    .map(mapPoiToPlace)
+    .filter((p) => p.lat != null && p.lng != null);
   return { places, source: 'amap' };
 }
 
@@ -377,8 +381,9 @@ export async function amapResolveUrl(
   const coordMatch = url.match(/(?:position|marker|location)=(-?\d+\.?\d*)[,%2C](-?\d+\.?\d*)/i)
     || url.match(/(-?\d+\.\d+),(-?\d+\.\d+)/);
   if (coordMatch) {
-    const gcjLat = parseFloat(coordMatch[1]);
-    const gcjLng = parseFloat(coordMatch[2]);
+    // Amap share URLs use position/location/marker as lng,lat (GCJ-02).
+    const gcjLng = parseFloat(coordMatch[1]);
+    const gcjLat = parseFloat(coordMatch[2]);
     if (Number.isFinite(gcjLat) && Number.isFinite(gcjLng)) {
       const wgs = gcj02ToWgs84(gcjLat, gcjLng);
       const rev = await amapReverseGeocode(apiKey, String(wgs.lat), String(wgs.lng));

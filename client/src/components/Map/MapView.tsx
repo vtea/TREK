@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState, useMemo, useCallback, createElement, memo } from 'react'
-import DOM from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MapContainer, TileLayer, Marker, Polyline, CircleMarker, Circle, useMap, Tooltip } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import L from 'leaflet'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
-import { mapsApi } from '../../api/client'
 import { getCategoryIcon, CATEGORY_ICON_MAP } from '../shared/categoryIcons'
 import ReservationOverlay from './ReservationOverlay'
 import { PluginMapMarkers } from './MapPluginMarkers'
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import { visibleRouteReservations } from '../../utils/reservationRoutes'
-import type { Reservation } from '../../types'
+import type { Place, Reservation } from '../../types'
 import { POI_CATEGORY_BY_KEY, type Poi } from './poiCategories'
-import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../../constants/mapDefaults'
+import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, emptyTripCamera } from '../../constants/mapDefaults'
 import { computeMapViewport, TILE_SIZE_RASTER, type ViewportPadding } from '../../utils/mapViewport'
+import { useSettingsStore } from '../../store/settingsStore'
 
 function categoryIconSvg(iconName: string | null | undefined, size: number): string {
   const IconComponent = (iconName && CATEGORY_ICON_MAP[iconName]) || CATEGORY_ICON_MAP['MapPin']
@@ -23,17 +22,11 @@ function categoryIconSvg(iconName: string | null | undefined, size: number): str
     return renderToStaticMarkup(createElement(IconComponent, { size, color: 'white', strokeWidth: 2.5 }))
   } catch { return '' }
 }
-import type { Place } from '../../types'
 
 /**
  * Create a round photo-circle marker.
  * Shows image_url if available, otherwise category icon in colored circle.
  */
-function escAttr(s) {
-  if (!s) return ''
-  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 const iconCache = new Map<string, L.DivIcon>()
 
 function createPlaceIcon(place, orderNumbers, isSelected) {
@@ -175,15 +168,37 @@ interface SelectionControllerProps {
   selectedPlaceId: number | null
   dayPlaces: Place[]
   paddingOpts: L.FitBoundsOptions
+  flyToTarget?: { lat: number; lng: number; seq: number } | null
 }
 
-function SelectionController({ places, selectedPlaceId, dayPlaces, paddingOpts }: SelectionControllerProps) {
+function SelectionController({ places, selectedPlaceId, dayPlaces, paddingOpts, flyToTarget }: SelectionControllerProps) {
   const map = useMap()
   const prev = useRef(null)
+  const prevFlySeq = useRef<number | null>(null)
+
+  // Explicit fly-in from the planner (preferred).
+  useEffect(() => {
+    if (!flyToTarget || flyToTarget.seq === prevFlySeq.current) return
+    prevFlySeq.current = flyToTarget.seq
+    const lat = Number(flyToTarget.lat)
+    const lng = Number(flyToTarget.lng)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return
+    const latlng: [number, number] = [lat, lng]
+    const zoom = Math.max(map.getZoom(), 15)
+    const tl = paddingOpts.paddingTopLeft as [number, number] | undefined
+    const br = paddingOpts.paddingBottomRight as [number, number] | undefined
+    if (tl && br && typeof map.project === 'function' && typeof map.unproject === 'function') {
+      const point = map.project(latlng).add([(br[0] - tl[0]) / 2, (br[1] - tl[1]) / 2])
+      map.setView(map.unproject(point), zoom, { animate: true })
+    } else {
+      map.setView(latlng, zoom, { animate: true })
+    }
+  }, [flyToTarget?.seq, map, paddingOpts]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (flyToTarget) return
     if (selectedPlaceId && selectedPlaceId !== prev.current) {
-      // Pan to the selected place without changing zoom. Offset the centre by the
+      // Fly to the selected place (pan + zoom). Offset the centre by the
       // side-panel + bottom-inspector padding so the pin lands in the middle of the
       // *visible* map area rather than the geometric centre (where the bottom panel
       // would cover it). Reuses the same paddingOpts the fit-bounds path uses.
@@ -191,20 +206,23 @@ function SelectionController({ places, selectedPlaceId, dayPlaces, paddingOpts }
       // (category / collapsed-day filters) — same as MapViewAmap / MapViewGL.
       const selected = places.find(p => p.id === selectedPlaceId)
         || dayPlaces.find(p => p.id === selectedPlaceId)
-      if (selected?.lat != null && selected?.lng != null) {
-        const latlng: [number, number] = [selected.lat, selected.lng]
+      const lat = Number(selected?.lat)
+      const lng = Number(selected?.lng)
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        const latlng: [number, number] = [lat, lng]
+        const zoom = Math.max(map.getZoom(), 14)
         const tl = paddingOpts.paddingTopLeft as [number, number] | undefined
         const br = paddingOpts.paddingBottomRight as [number, number] | undefined
         if (tl && br && typeof map.project === 'function' && typeof map.unproject === 'function') {
           const point = map.project(latlng).add([(br[0] - tl[0]) / 2, (br[1] - tl[1]) / 2])
-          map.panTo(map.unproject(point), { animate: true })
+          map.setView(map.unproject(point), zoom, { animate: true })
         } else {
-          map.panTo(latlng, { animate: true })
+          map.setView(latlng, zoom, { animate: true })
         }
       }
     }
     prev.current = selectedPlaceId
-  }, [selectedPlaceId, places, dayPlaces, map])
+  }, [selectedPlaceId, places, dayPlaces, map, paddingOpts, flyToTarget])
 
   return null
 }
@@ -216,14 +234,16 @@ interface MapControllerProps {
 
 function MapController({ center, zoom }: MapControllerProps) {
   const map = useMap()
-  const prevCenter = useRef(center)
+  const prevRef = useRef<[number, number] | null>(null)
 
   useEffect(() => {
-    if (prevCenter.current[0] !== center[0] || prevCenter.current[1] !== center[1]) {
-      map.setView(center, zoom)
-      prevCenter.current = center
-    }
-  }, [center, zoom, map])
+    // Seed on mount without setView — MapContainer already opened at initialView.
+    // Only jump when the numeric center actually changes (settings preview click, etc.).
+    const previous = prevRef.current
+    prevRef.current = [center[0], center[1]]
+    if (!previous || (previous[0] === center[0] && previous[1] === center[1])) return
+    map.setView(center, zoom)
+  }, [center[0], center[1], zoom, map]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return null
 }
@@ -484,6 +504,7 @@ export const MapView = memo(function MapView({
   onViewportChange,
   publicMode = false,
   tripId,
+  flyToTarget = null,
 }: any) {
   const poiMarkers = useMemo(() => (pois as Poi[]).map((poi: Poi) => (
     <Marker
@@ -524,13 +545,21 @@ export const MapView = memo(function MapView({
   // Japan straight away instead of the world view followed by a flight across the planet.
   // The initializer runs once, at mount — exactly when this should be decided; afterwards the
   // camera belongs to the user. `framed` is false when no place has coordinates (a new trip),
-  // and then the caller's center/zoom stands.
+  // and then settings defaults (or an explicit non-default center/zoom prop) stand.
+  const defaultLat = useSettingsStore(s => s.settings.default_lat)
+  const defaultLng = useSettingsStore(s => s.settings.default_lng)
+  const defaultZoom = useSettingsStore(s => s.settings.default_zoom)
   const [initialView] = useState(() => {
     const framed = computeMapViewport(dayPlaces.length > 0 ? dayPlaces : places, {
       tileSize: TILE_SIZE_RASTER,
       padding: paddingBox,
     })
-    return { center: framed?.center ?? center, zoom: framed?.zoom ?? zoom, framed: framed !== null }
+    const fallback = emptyTripCamera(center, zoom, {
+      default_lat: defaultLat,
+      default_lng: defaultLng,
+      default_zoom: defaultZoom,
+    })
+    return { center: framed?.center ?? fallback.center, zoom: framed?.zoom ?? fallback.zoom, framed: framed !== null }
   })
 
   // Hover state for the single tooltip overlay (replaces per-marker <Tooltip>)
@@ -723,7 +752,7 @@ export const MapView = memo(function MapView({
 
       <MapController center={center} zoom={zoom} />
       <BoundsController places={dayPlaces.length > 0 ? dayPlaces : places} routeCoords={dayPlaces.length > 0 ? routeCoords : []} fitKey={fitKey} paddingOpts={paddingOpts} hasDayDetail={hasDayDetail} framedOnMount={initialView.framed} />
-      <SelectionController places={places} selectedPlaceId={selectedPlaceId} dayPlaces={dayPlaces} paddingOpts={paddingOpts} />
+      <SelectionController places={places} selectedPlaceId={selectedPlaceId} dayPlaces={dayPlaces} paddingOpts={paddingOpts} flyToTarget={flyToTarget} />
       <MapClickHandler onClick={onMapClick} />
       <MapContextMenuHandler onContextMenu={publicMode ? null : onMapContextMenu} />
       <CameraHoverGuard movingRef={mapMovingRef} onMoveStart={clearHover} />

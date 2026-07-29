@@ -142,7 +142,7 @@ export function createPlace(
       duration_minutes, notes, image_url, google_place_id, google_ftid, osm_id, website, phone, transport_mode)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    tripId, name, description || null, lat || null, lng || null, address || null,
+    tripId, name, description || null, lat ?? null, lng ?? null, address || null,
     category_id || null, price || null, currency || null,
     place_time || null, end_time || null, duration_minutes || 60, notes || null, image_url || null,
     google_place_id || null, google_ftid || null, osm_id || null, website || null, phone || null, transport_mode || 'walking',

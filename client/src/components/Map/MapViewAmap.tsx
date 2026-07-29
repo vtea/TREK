@@ -18,6 +18,7 @@ import LocationButton from './LocationButton'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { applyAmapStyle, normalizeAmapStyle } from './amapStyles'
 import { useMapConfigOverride } from './mapConfigOverride'
+import { emptyTripCamera, resolveSettingsMapCamera } from '../../constants/mapDefaults'
 
 type AMapMap = {
   setCenter: (center: [number, number]) => void
@@ -27,6 +28,7 @@ type AMapMap = {
   setRotation?: (rotation: number, immediately?: boolean, duration?: number) => void
   setPitch?: (pitch: number, immediately?: boolean, duration?: number) => void
   setZoomAndCenter?: (zoom: number, center: [number, number], immediately?: boolean, duration?: number) => void
+  panBy?: (x: number, y: number, duration?: number) => void
   lngLatToContainer?: (lnglat: [number, number]) => { x: number; y: number }
   containerToLngLat?: (pixel: [number, number]) => { lat: number; lng: number }
   on: (event: string, handler: (...args: unknown[]) => void) => void
@@ -83,19 +85,25 @@ interface Props {
   onMapReady?: (map: CompassMap | null) => void
   /** Public/share mode: no GPS, no photo fetch, no context menu. */
   publicMode?: boolean
+  /** Explicit fly-in request from the planner (lat/lng WGS-84 + monotonic seq). */
+  flyToTarget?: { lat: number; lng: number; seq: number } | null
 }
 
 function toGcj(lat: number, lng: number): [number, number] {
-  const gcj = wgs84ToGcj02(lat, lng)
+  const gcj = wgs84ToGcj02(Number(lat), Number(lng))
   return [gcj.lng, gcj.lat]
 }
 
 function fromGcj(lat: number, lng: number): { lat: number; lng: number } {
-  return gcj02ToWgs84(lat, lng)
+  return gcj02ToWgs84(Number(lat), Number(lng))
 }
 
 function hasCoords(p: Place): p is Place & { lat: number; lng: number } {
-  return p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng)
+  // Do not use Number(null) — that is 0 and would treat missing coords as Null Island.
+  if (p.lat == null || p.lng == null || p.lat === ('' as unknown) || p.lng === ('' as unknown)) return false
+  const lat = Number(p.lat)
+  const lng = Number(p.lng)
+  return Number.isFinite(lat) && Number.isFinite(lng)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,6 +149,7 @@ export function MapViewAmap({
   onViewportChange,
   onMapReady,
   publicMode = false,
+  flyToTarget = null,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<AMapMap | null>(null)
@@ -174,6 +183,13 @@ export function MapViewAmap({
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null)
   const hoverIdRef = useRef<number | null>(null)
   const camMovingRef = useRef(false)
+  // Selection styling reads this ref so MarkerCluster is NOT rebuilt on every
+  // place click (rebuild was racing setZoomAndCenter and cancelling the fly-in).
+  const selectedPlaceIdRef = useRef(selectedPlaceId)
+  selectedPlaceIdRef.current = selectedPlaceId
+  const dayOrderMapRef = useRef(dayOrderMap)
+  dayOrderMapRef.current = dayOrderMap
+  const clusterDataRef = useRef<{ lnglat: number[]; weight: number; extData: Place }[]>([])
 
   const storeAmapWebKey = useSettingsStore(s => s.mapCredentials.amap_web_key)
   const storeAmapSecurityCode = useSettingsStore(s => s.mapCredentials.amap_security_code)
@@ -186,6 +202,9 @@ export function MapViewAmap({
   amapStyleRef.current = amapStyle
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
   const placesPhotosEnabled = useAuthStore(s => s.placesPhotosEnabled)
+  const defaultLat = useSettingsStore(s => s.settings.default_lat)
+  const defaultLng = useSettingsStore(s => s.settings.default_lng)
+  const defaultZoomSetting = useSettingsStore(s => s.settings.default_zoom)
 
   const { position: userPosition, mode: trackingMode, error: trackingError, cycleMode: cycleTrackingMode, setMode: setTrackingMode } = useGeolocation()
 
@@ -230,9 +249,21 @@ export function MapViewAmap({
     }).then((AMap: AMapNS) => {
       if (cancelled || !containerRef.current) return
       amapRef.current = AMap
-      const defaultCenter = center ? toGcj(center[0], center[1]) : toGcj(39.9042, 116.4074)
+      const settingsCamera = resolveSettingsMapCamera({
+        default_lat: defaultLat,
+        default_lng: defaultLng,
+        default_zoom: defaultZoomSetting,
+      })
+      const empty = center
+        ? emptyTripCamera(center, zoom ?? settingsCamera.zoom, {
+          default_lat: defaultLat,
+          default_lng: defaultLng,
+          default_zoom: defaultZoomSetting,
+        })
+        : settingsCamera
+      const defaultCenter = toGcj(empty.center[0], empty.center[1])
       const map = new AMap.Map(containerRef.current, {
-        zoom: zoom ?? 10,
+        zoom: empty.zoom,
         center: defaultCenter,
         viewMode: '2D',
         rotateEnable: true,
@@ -415,7 +446,7 @@ export function MapViewAmap({
     }
   }, [placeIds, placesPhotosEnabled, publicMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Clustered place markers
+  // Clustered place markers — rebuild on place/data changes only, not on selection.
   useEffect(() => {
     const map = mapRef.current
     const AMap = amapRef.current
@@ -425,12 +456,16 @@ export function MapViewAmap({
     clusterRef.current = null
 
     const validPlaces = places.filter(hasCoords)
-    if (validPlaces.length === 0) return
+    if (validPlaces.length === 0) {
+      clusterDataRef.current = []
+      return
+    }
 
     const clusterData = validPlaces.map(place => {
-      const [lng, lat] = toGcj(place.lat, place.lng)
+      const [lng, lat] = toGcj(Number(place.lat), Number(place.lng))
       return { lnglat: [lng, lat], weight: 1, extData: place }
     })
+    clusterDataRef.current = clusterData
 
     const cluster = new AMap.MarkerCluster(map, clusterData, {
       gridSize: 60,
@@ -442,10 +477,10 @@ export function MapViewAmap({
       renderMarker: (ctx: { data: { extData: Place }[]; marker: AMapMarker }) => {
         const place = ctx.data[0]?.extData as Place & { category_color?: string; category_icon?: string }
         if (!place || !hasCoords(place)) return
-        const orderNumbers = dayOrderMap[place.id] ?? null
+        const orderNumbers = dayOrderMapRef.current[place.id] ?? null
         const pck = place.google_place_id || place.osm_id || `${place.lat},${place.lng}`
         const photoUrl = (pck && photoUrlsRef.current[pck]) || place.image_url || null
-        const selected = place.id === selectedPlaceId
+        const selected = place.id === selectedPlaceIdRef.current
         const el = createMarkerElement(place, photoUrl, orderNumbers, selected)
         const outer = markerOuterSize(selected)
         el.addEventListener('click', (ev) => {
@@ -474,7 +509,18 @@ export function MapViewAmap({
       },
     }) as AMapCluster
     clusterRef.current = cluster
-  }, [places, selectedPlaceId, dayOrderMap, mapReady, hoverDisabled, photoUrls])
+  }, [places, dayOrderMap, mapReady, hoverDisabled, photoUrls])
+
+  // Refresh marker chrome when selection changes without tearing down the cluster.
+  // Deferred so it cannot steal the camera from flyToTarget below.
+  useEffect(() => {
+    const cluster = clusterRef.current
+    if (!cluster?.setData || clusterDataRef.current.length === 0) return
+    const timer = window.setTimeout(() => {
+      try { cluster.setData?.(clusterDataRef.current) } catch { /* noop */ }
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [selectedPlaceId])
 
   // POI explore markers
   useEffect(() => {
@@ -607,32 +653,80 @@ export function MapViewAmap({
     map.setBounds(new AMap.Bounds([minLng, minLat], [maxLng, maxLat]), false, paddingAvoid)
   }, [fitKey, mapReady]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Selected place flyTo
+  // Explicit fly-in from the planner. Center on the place (same GCJ path as markers),
+  // then shift the camera with lngLat↔container projection so the pin sits in the
+  // *visible* area — never panBy after setZoomAndCenter (wrong sign/magnitude looked
+  // like “wrong coordinates”).
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !selectedPlaceId || !mapReady) return
-    const target = places.find(p => p.id === selectedPlaceId) || dayPlaces.find(p => p.id === selectedPlaceId)
-    if (!target?.lat || !target?.lng) return
-    const [lng, lat] = toGcj(target.lat, target.lng)
-    map.setZoomAndCenter?.(Math.max(map.getZoom(), 14), [lng, lat], false, 400)
-  }, [selectedPlaceId, mapReady]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!map || !mapReady || !flyToTarget) return
+    const lat = Number(flyToTarget.lat)
+    const lng = Number(flyToTarget.lng)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return
+    const [gcjLng, gcjLat] = toGcj(lat, lng)
+    const zoom = Math.max(Number(map.getZoom()) || 0, 15)
+    // avoid: [top, right, bottom, left] — match Leaflet SelectionController offsets
+    const [padTop, padRight, padBottom, padLeft] = avoidPadding(
+      leftWidth, rightWidth, !!hasInspector, !!hasDayDetail,
+    )
+    const offsetX = (padRight - padLeft) / 2
+    const offsetY = (padBottom - padTop) / 2
+    try {
+      map.setZoom(zoom)
+      if (
+        (offsetX !== 0 || offsetY !== 0)
+        && typeof map.lngLatToContainer === 'function'
+        && typeof map.containerToLngLat === 'function'
+      ) {
+        const px = map.lngLatToContainer([gcjLng, gcjLat])
+        const adj = map.containerToLngLat([px.x + offsetX, px.y + offsetY]) as {
+          lng?: number
+          lat?: number
+          getLng?: () => number
+          getLat?: () => number
+        }
+        const adjLng = Number(adj?.lng ?? adj?.getLng?.())
+        const adjLat = Number(adj?.lat ?? adj?.getLat?.())
+        if (Number.isFinite(adjLng) && Number.isFinite(adjLat)) {
+          map.setCenter([adjLng, adjLat])
+        } else {
+          map.setCenter([gcjLng, gcjLat])
+        }
+      } else if (typeof map.setZoomAndCenter === 'function') {
+        map.setZoomAndCenter(zoom, [gcjLng, gcjLat], true)
+      } else {
+        map.setCenter([gcjLng, gcjLat])
+      }
+    } catch {
+      try {
+        map.setZoom(zoom)
+        map.setCenter([gcjLng, gcjLat])
+      } catch { /* noop */ }
+    }
+  }, [flyToTarget?.seq, mapReady]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // External center/zoom — compare numeric values, not the center array
-  // reference. TripPlanner rebuilds defaultCenter every render, so a
-  // reference-based dep would re-run after selectedPlace flyTo and yank
-  // the camera back to the default centre.
+  // External center/zoom — only apply when numeric values actually change after
+  // the first seed. Skip the first run so we never yank the camera after init /
+  // place-framing / selected-place flyTo (TripPlanner must not pass live settings
+  // center here; settings preview still can).
   const prevCenterRef = useRef<[number, number] | null>(null)
   const prevZoomRef = useRef<number | null | undefined>(undefined)
   useEffect(() => {
     const map = mapRef.current
     if (!map || !center) return
-    const prev = prevCenterRef.current
-    const centerChanged = !prev || prev[0] !== center[0] || prev[1] !== center[1]
+    const previous = prevCenterRef.current
+    prevCenterRef.current = [center[0], center[1]]
     const zoomChanged = prevZoomRef.current !== zoom
+    if (prevZoomRef.current === undefined) prevZoomRef.current = zoom
+    // First observation: seed refs only (map was already built with this camera).
+    if (!previous) {
+      prevZoomRef.current = zoom
+      return
+    }
+    const centerChanged = previous[0] !== center[0] || previous[1] !== center[1]
     if (!centerChanged && !zoomChanged) return
     if (centerChanged) {
       map.setCenter(toGcj(center[0], center[1]))
-      prevCenterRef.current = [center[0], center[1]]
     }
     if (zoomChanged && zoom != null) {
       map.setZoom(zoom)

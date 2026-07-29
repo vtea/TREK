@@ -321,7 +321,7 @@ The admin panel compares the running instance against GitHub releases (or tags) 
 | Variable               | Description                                                                                                                                                                                                 | Default            |
 |------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|
 | `APP_VERSION`          | Semver baked into the Docker image at build time (`--build-arg APP_VERSION=…`). Falls back to `package.json` when running from sources. Used as the *current* version in admin update checks.                 | `package.json`     |
-| `TREK_GITHUB_REPO`     | GitHub repository (`owner/repo`) queried for the latest release or tag. Point this at your fork when self-hosting a custom image (e.g. `vtea/TREK`).                                                        | `mauriceboe/TREK`   |
+| `TREK_GITHUB_REPO`     | GitHub repository (`owner/repo`) queried for the latest release or tag. Point this at your fork when self-hosting a custom image.                                                                          | `vtea/TREK`         |
 | `TREK_VERSION_CHECK`   | Set to `false` (also accepts `0`, `off`, `no`) to disable update detection entirely — no admin banner or version notifications. Useful when you do not publish releases/tags.                               | enabled            |
 
 When `/releases/latest` returns 404 (common on forks without formal GitHub Releases), TREK falls back to the newest semver git tag from `/tags`.

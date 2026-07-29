@@ -7,7 +7,8 @@ export function configureMapboxTelemetry(): void {
   if (configured) return
   configured = true
   try {
-    mapboxgl.config.collectResourceTiming = false
+    // mapbox-gl Config typings omit this flag on some versions
+    ;(mapboxgl.config as { collectResourceTiming?: boolean }).collectResourceTiming = false
   } catch { /* noop */ }
 }
 

@@ -20,7 +20,7 @@
 
 <a href="https://demo.liketrek.com"><img alt="Demo" src="https://img.shields.io/badge/Demo-try-111827?style=for-the-badge" /></a>
 &nbsp;
-<a href="https://hub.docker.com/r/mauriceboe/trek"><img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge" /></a>
+<a href="https://hub.docker.com/r/vtea/travelplan"><img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge" /></a>
 &nbsp;
 <a href="https://discord.gg/NhZBDSd4qW"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge" /></a>
 &nbsp;
@@ -32,7 +32,7 @@
 <br />
 <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL_v3-6B7280?style=flat-square" /></a>
 <a href="https://github.com/liketrek/TREK/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/liketrek/trek?include_prereleases&style=flat-square&color=6B7280" /></a>
-<a href="https://hub.docker.com/r/mauriceboe/trek"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/mauriceboe/trek?style=flat-square&color=6B7280" /></a>
+<a href="https://hub.docker.com/r/vtea/travelplan"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/vtea/travelplan?style=flat-square&color=6B7280" /></a>
 <a href="https://github.com/liketrek/TREK"><img alt="Stars" src="https://img.shields.io/github/stars/liketrek/trek?style=flat-square&color=6B7280" /></a>
 
 </div>
@@ -176,7 +176,7 @@
 ```bash
 ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d -p 3000:3000 \
   -e ENCRYPTION_KEY=$ENCRYPTION_KEY \
-  -v ./data:/app/data -v ./uploads:/app/uploads mauriceboe/trek
+  -v ./data:/app/data -v ./uploads:/app/uploads vtea/travelplan
 ```
 
 打开 `http://localhost:3000`。首次启动时 TREK 会创建管理员账户 — 若设置了 `ADMIN_EMAIL`/`ADMIN_PASSWORD` 则使用该凭据，否则密码会打印到容器日志（`docker logs trek`）。
@@ -219,7 +219,7 @@ ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d -p 3000:3000 \
 ```yaml
 services:
   app:
-    image: mauriceboe/trek:latest
+    image: vtea/travelplan:latest
     container_name: trek
     read_only: true
     security_opt:
@@ -332,9 +332,9 @@ docker compose pull && docker compose up -d
 **Docker run** — 复用原有卷路径：
 
 ```bash
-docker pull mauriceboe/trek
+docker pull vtea/travelplan
 docker rm -f trek
-docker run -d --name trek -p 3000:3000 -v ./data:/app/data -v ./uploads:/app/uploads --restart unless-stopped mauriceboe/trek
+docker run -d --name trek -p 3000:3000 -v ./data:/app/data -v ./uploads:/app/uploads --restart unless-stopped vtea/travelplan
 ```
 
 > 不确定使用了哪些路径？删除容器前执行 `docker inspect trek --format '{{json .Mounts}}'`。

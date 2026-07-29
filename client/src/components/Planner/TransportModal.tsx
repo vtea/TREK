@@ -119,7 +119,7 @@ const TYPE_OPTIONS = [
   { value: 'cruise',          labelKey: 'reservations.type.cruise',          Icon: Ship },
   { value: 'ferry',           labelKey: 'reservations.type.ferry',           Icon: Sailboat },
   { value: 'transport_other', labelKey: 'reservations.type.transport_other', Icon: Route },
-]
+] as const satisfies ReadonlyArray<{ value: TransportType; labelKey: string; Icon: typeof Plane }>
 
 const defaultForm = {
   title: '',

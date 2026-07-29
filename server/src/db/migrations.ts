@@ -3531,10 +3531,10 @@ function runMigrations(db: Database.Database): void {
       }
     },
 
-    // Collab is a core trip feature — ensure the addon stays enabled by default on
-    // existing instances that may have turned it off during early testing.
+    // Collab force-enable removed: respect admin choice to disable the addon.
+    // Keep this slot so schema_version indices stay stable for DBs that already passed it.
     () => {
-      db.prepare("UPDATE addons SET enabled = 1 WHERE id = 'collab'").run();
+      /* no-op */
     },
 
     // MCP OAuth presets used to register bare loopback roots (http://localhost);
@@ -3789,6 +3789,77 @@ function runMigrations(db: Database.Database): void {
         );
       `);
       db.exec('CREATE INDEX IF NOT EXISTS idx_hidden_regions_user ON hidden_regions (user_id);');
+    },
+
+    // ── Travel fork backfill (append-only) ──────────────────────────────────
+    // These steps were inserted mid-array during the origin/main merge. Instances
+    // that already ran past those indices on main never executed them. Re-run
+    // idempotently at the tail so main→travel upgrades still get Amap / Collab AI /
+    // OAuth redirect fixes.
+
+    // Amap Web Service key — server-side only, encrypted like maps_api_key.
+    () => {
+      try {
+        db.exec('ALTER TABLE users ADD COLUMN amap_web_service_key TEXT');
+      } catch (err: any) {
+        if (!err.message?.includes('duplicate column name')) throw err;
+      }
+    },
+
+    // Collab Chat AI: message source/visibility + trek-bot system user.
+    () => {
+      for (const sql of [
+        "ALTER TABLE collab_messages ADD COLUMN source TEXT NOT NULL DEFAULT 'human'",
+        "ALTER TABLE collab_messages ADD COLUMN visibility TEXT NOT NULL DEFAULT 'team'",
+        'ALTER TABLE collab_messages ADD COLUMN ai_requester_id INTEGER',
+        'ALTER TABLE collab_messages ADD COLUMN ai_actions TEXT',
+      ]) {
+        try {
+          db.exec(sql);
+        } catch (err: any) {
+          if (!err.message?.includes('duplicate column name')) throw err;
+        }
+      }
+      const bot = db.prepare("SELECT id FROM users WHERE username = 'trek-bot'").get() as { id: number } | undefined;
+      if (!bot) {
+        db.prepare(
+          "INSERT INTO users (username, email, password_hash, role, display_name) VALUES ('trek-bot', 'trek-bot@system.local', '', 'viewer', 'Trek')",
+        ).run();
+      }
+    },
+
+    // MCP OAuth presets: bare loopback roots → /oauth/callback (+ localhost aliases).
+    () => {
+      const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+      const rows = db.prepare('SELECT id, redirect_uris FROM oauth_clients').all() as { id: string; redirect_uris: string }[];
+      const update = db.prepare('UPDATE oauth_clients SET redirect_uris = ? WHERE id = ?');
+      for (const row of rows) {
+        let uris: string[];
+        try { uris = JSON.parse(row.redirect_uris) as string[]; } catch { continue; }
+        const migrated = [...new Set(uris.map(u => {
+          try {
+            const url = new URL(u);
+            if (url.protocol === 'http:' && loopback.has(url.hostname) && url.pathname === '/' && !url.search) {
+              return `${url.protocol}//${url.hostname}/oauth/callback`;
+            }
+          } catch { /* keep */ }
+          return u;
+        }))];
+        const withAliases = new Set(migrated);
+        for (const u of migrated) {
+          try {
+            const url = new URL(u);
+            if (url.protocol === 'http:' && url.pathname === '/oauth/callback' && !url.search) {
+              if (url.hostname === 'localhost') withAliases.add('http://127.0.0.1/oauth/callback');
+              if (url.hostname === '127.0.0.1') withAliases.add('http://localhost/oauth/callback');
+            }
+          } catch { /* keep */ }
+        }
+        const finalUris = [...withAliases];
+        if (JSON.stringify(finalUris) !== JSON.stringify(uris)) {
+          update.run(JSON.stringify(finalUris), row.id);
+        }
+      }
     },
   ];
 

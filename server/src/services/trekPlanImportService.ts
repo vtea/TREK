@@ -21,6 +21,7 @@ import { searchPlaces } from './mapsService';
 import { getUserSettings } from './settingsService';
 import { safeBroadcast } from '../mcp/tools/_shared';
 import {
+  pickBestGeocodeHit,
   validateTrekPlanBusinessRules,
   type TrekPlan,
   type TrekPlanItem,
@@ -71,17 +72,20 @@ async function searchPoi(userId: number, name: string, address: string) {
   const query = `${name} ${address}`.trim();
   try {
     const result = await searchPlaces(userId, query);
-    const places = (result.places ?? []) as Record<string, unknown>[];
-    if (!places.length) return null;
-    const p = places[0];
+    const places = (result.places ?? []) as {
+      name?: string; lat?: number | null; lng?: number | null; address?: string;
+      osm_id?: string; google_place_id?: string; google_ftid?: string;
+    }[];
+    const p = pickBestGeocodeHit(places, name, address);
+    if (!p) return null;
     return {
-      name: (p.name as string) || name,
-      lat: p.lat as number | undefined,
-      lng: p.lng as number | undefined,
-      address: (p.address as string) || address,
-      osm_id: p.osm_id as string | undefined,
-      google_place_id: p.google_place_id as string | undefined,
-      google_ftid: p.google_ftid as string | undefined,
+      name: p.name || name,
+      lat: p.lat as number,
+      lng: p.lng as number,
+      address: p.address || address,
+      osm_id: p.osm_id,
+      google_place_id: p.google_place_id,
+      google_ftid: p.google_ftid,
     };
   } catch {
     return null;

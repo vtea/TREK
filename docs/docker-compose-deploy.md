@@ -23,7 +23,7 @@
 
 | 方式 | 适用场景 | 镜像来源 |
 |------|----------|----------|
-| **A. 官方镜像** | 生产环境、快速体验 | Docker Hub `mauriceboe/trek` |
+| **A. 官方镜像** | 生产环境、快速体验 | Docker Hub `vtea/travelplan` |
 | **B. 本地构建** | 跟踪 `travel` 开发分支、自定义修改 | 本机 `docker build` |
 | **C. 部署脚本** | 自动化拉代码 + 构建 + Compose 启动 | `scripts/deploy-travel.sh` |
 
@@ -38,7 +38,7 @@
 ```bash
 mkdir -p ~/trek-deploy && cd ~/trek-deploy
 curl -fsSL -o docker-compose.yml \
-  https://raw.githubusercontent.com/mauriceboe/TREK/main/docker-compose.yml
+  https://raw.githubusercontent.com/vtea/TREK/travel/docker-compose.yml
 ```
 
 也可直接复制仓库根目录的 [`docker-compose.yml`](../docker-compose.yml)。
@@ -72,12 +72,11 @@ APP_URL=https://trek.example.com
 编辑 `docker-compose.yml` 中的 `image` 行：
 
 ```yaml
-image: mauriceboe/trek:latest      # 始终跟随最新 release
-# image: mauriceboe/trek:3        # 锁定主版本 3
-# image: mauriceboe/trek:3.0.15   # 锁定具体版本
+image: vtea/travelplan:latest      # 本 fork 默认发布镜像
+# image: vtea/travelplan:<tag>    # 锁定具体构建标签
 ```
 
-当前仓库默认 compose 使用 `mauriceboe/trek:dev`（开发标签），生产请改为 `latest` 或固定版本号。
+当前仓库默认 compose 使用 `vtea/travelplan:latest`。
 
 ### 3.4 启动
 
@@ -464,7 +463,7 @@ docker exec -it -u node \
 
 ## 11. Fork 部署与版本检测
 
-若你使用 fork 镜像（例如 `vtea/travelplan:latest`）而非官方 `mauriceboe/trek`，管理后台的「有可用更新」横幅默认会误报——因为它曾固定对比上游仓库。修复方式如下。
+若你使用本 fork 镜像（`vtea/travelplan:latest`）而非上游 `mauriceboe/trek`，管理后台的「有可用更新」横幅默认会误报——因为它曾固定对比上游仓库。修复方式如下。
 
 ### 11.1 配置 GitHub 仓库
 

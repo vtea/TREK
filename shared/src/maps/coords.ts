@@ -36,16 +36,19 @@ function transformLng(x: number, y: number): number {
 
 /** WGS-84 → GCJ-02 (for outbound Amap API calls and JS map display). */
 export function wgs84ToGcj02(lat: number, lng: number): { lat: number; lng: number } {
-  if (outOfChina(lat, lng)) return { lat, lng };
-  let dLat = transformLat(lng - 105.0, lat - 35.0);
-  let dLng = transformLng(lng - 105.0, lat - 35.0);
-  const radLat = (lat / 180.0) * PI;
+  const latN = Number(lat);
+  const lngN = Number(lng);
+  if (!Number.isFinite(latN) || !Number.isFinite(lngN)) return { lat: latN, lng: lngN };
+  if (outOfChina(latN, lngN)) return { lat: latN, lng: lngN };
+  let dLat = transformLat(lngN - 105.0, latN - 35.0);
+  let dLng = transformLng(lngN - 105.0, latN - 35.0);
+  const radLat = (latN / 180.0) * PI;
   let magic = Math.sin(radLat);
   magic = 1 - EE * magic * magic;
   const sqrtMagic = Math.sqrt(magic);
   dLat = (dLat * 180.0) / (((A * (1 - EE)) / (magic * sqrtMagic)) * PI);
   dLng = (dLng * 180.0) / ((A / sqrtMagic) * Math.cos(radLat) * PI);
-  return { lat: lat + dLat, lng: lng + dLng };
+  return { lat: latN + dLat, lng: lngN + dLng };
 }
 
 /** GCJ-02 → WGS-84 (for inbound Amap API responses before storage). */
@@ -69,4 +72,61 @@ export function parseAmapLocation(location: string): { lat: number; lng: number 
   const lat = parseFloat(parts[1]);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   return gcj02ToWgs84(lat, lng);
+}
+
+/** True when lat/lng are finite numbers and not the Null-Island (0,0) footgun. */
+export function hasValidCoords(lat: unknown, lng: unknown): boolean {
+  if (lat == null || lng == null || lat === '' || lng === '') return false;
+  const latN = Number(lat);
+  const lngN = Number(lng);
+  if (!Number.isFinite(latN) || !Number.isFinite(lngN)) return false;
+  if (latN === 0 && lngN === 0) return false;
+  return true;
+}
+
+export type GeocodeCandidate = {
+  name?: string | null;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  osm_id?: string | null;
+  google_place_id?: string | null;
+  google_ftid?: string | null;
+};
+
+/**
+ * Pick the best search hit for a place that needs coordinates.
+ * Prefers house-number address match, then exact name, then first valid coords.
+ */
+export function pickBestGeocodeHit<T extends GeocodeCandidate>(
+  places: T[],
+  name?: string | null,
+  address?: string | null,
+): T | null {
+  const withCoords = places.filter((p) => hasValidCoords(p.lat, p.lng));
+  if (!withCoords.length) return null;
+
+  const addr = (address || '').replace(/\s/g, '');
+  const house = addr.match(/(\d+)\s*号/) || addr.match(/(?:大道|路|街|巷)(\d+)/);
+  if (house) {
+    const num = house[1];
+    const byHouse = withCoords.find((p) => {
+      const a = (p.address || '').replace(/\s/g, '');
+      return a.includes(`${num}号`) || a.includes(num);
+    });
+    if (byHouse) return byHouse;
+  }
+
+  const nameL = (name || '').trim().toLowerCase();
+  if (nameL) {
+    const exact = withCoords.find((p) => (p.name || '').trim().toLowerCase() === nameL);
+    if (exact) return exact;
+    const partial = withCoords.find((p) => {
+      const n = (p.name || '').trim().toLowerCase();
+      return n.includes(nameL) || nameL.includes(n);
+    });
+    if (partial) return partial;
+  }
+
+  return withCoords[0];
 }

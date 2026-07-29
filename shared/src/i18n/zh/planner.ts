@@ -8,7 +8,7 @@ const planner: TranslationStrings = {
   'planner.dayPlan': '日程计划',
   'planner.reservations': '预订',
   'planner.minTwoPlaces': '至少需要 2 个有坐标的地点',
-  'planner.noGeoPlaces': '没有有坐标的地点',
+  'planner.noGeoPlaces': '没有坐标的地点',
   'planner.routeCalculated': '路线已计算',
   'planner.routeCalcFailed': '无法计算路线',
   'planner.routeError': '路线计算错误',

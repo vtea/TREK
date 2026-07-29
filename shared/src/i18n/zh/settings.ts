@@ -72,6 +72,8 @@ const settings: TranslationStrings = {
     'WebGL 不可用，已切换为 2D 预览。请开启浏览器硬件加速，或改用 Leaflet 地图。',
   'settings.latitude': '纬度',
   'settings.longitude': '经度',
+  'settings.zoom': '缩放',
+  'settings.mapTokenPreviewHint': '请输入 Mapbox Access Token 以预览',
   'settings.saveMap': '保存地图',
   'settings.apiKeys': 'API 密钥',
   'settings.mapsKey': 'Google Maps API 密钥',

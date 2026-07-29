@@ -1,14 +1,17 @@
-import { BookOpen, Bug, Coffee, ExternalLink, Heart, Info, Lightbulb } from 'lucide-react';
+import { BookOpen, Bug, ExternalLink, Heart, Info, Lightbulb } from 'lucide-react';
 import React from 'react';
 import { useTranslation } from '../../i18n';
 import Section from './Section';
+
+const FORK_REPO = 'vtea/TREK';
+const FORK_GITHUB = `https://github.com/${FORK_REPO}`;
 
 interface Props {
   appVersion: string;
 }
 
 export default function AboutTab({ appVersion }: Props): React.ReactElement {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <Section title={t('settings.about')} icon={Info}>
@@ -52,75 +55,7 @@ export default function AboutTab({ appVersion }: Props): React.ReactElement {
         </span>
       </p>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <a
-          href="https://ko-fi.com/mauriceboe"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-4 overflow-hidden rounded-xl border border-edge bg-surface-card px-5 py-4 no-underline transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = '#ff5e5b';
-            e.currentTarget.style.boxShadow = '0 0 0 1px #ff5e5b22';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = 'var(--border-primary)';
-            e.currentTarget.style.boxShadow = 'none';
-          }}
-        >
-          <div
-            className="bg-[#ff5e5b15]"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Coffee size={20} className="text-[#ff5e5b]" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-content">Ko-fi</div>
-            <div className="text-xs text-content-faint">{t('admin.github.support')}</div>
-          </div>
-          <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
-        </a>
-        <a
-          href="https://buymeacoffee.com/mauriceboe"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-4 overflow-hidden rounded-xl border border-edge bg-surface-card px-5 py-4 no-underline transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = '#ffdd00';
-            e.currentTarget.style.boxShadow = '0 0 0 1px #ffdd0022';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = 'var(--border-primary)';
-            e.currentTarget.style.boxShadow = 'none';
-          }}
-        >
-          <div
-            className="bg-[#ffdd0015]"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Heart size={20} className="text-[#ffdd00]" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-content">Buy Me a Coffee</div>
-            <div className="text-xs text-content-faint">{t('admin.github.support')}</div>
-          </div>
-          <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
-        </a>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <a
           href="https://discord.gg/NhZBDSd4qW"
           target="_blank"
@@ -153,7 +88,41 @@ export default function AboutTab({ appVersion }: Props): React.ReactElement {
           </div>
           <div>
             <div className="text-sm font-semibold text-content">Discord</div>
-            <div className="text-xs text-content-faint">Join the community</div>
+            <div className="text-xs text-content-faint">Community</div>
+          </div>
+          <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
+        </a>
+        <a
+          href={FORK_GITHUB}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-4 overflow-hidden rounded-xl border border-edge bg-surface-card px-5 py-4 no-underline transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = '#24292f';
+            e.currentTarget.style.boxShadow = '0 0 0 1px #24292f22';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'var(--border-primary)';
+            e.currentTarget.style.boxShadow = 'none';
+          }}
+        >
+          <div
+            className="bg-surface-tertiary"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 10,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <BookOpen size={20} className="text-content" />
+          </div>
+          <div>
+            <div className="text-sm font-semibold text-content">GitHub</div>
+            <div className="text-xs text-content-faint">{FORK_REPO}</div>
           </div>
           <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
         </a>
@@ -161,7 +130,7 @@ export default function AboutTab({ appVersion }: Props): React.ReactElement {
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <a
-          href="https://github.com/liketrek/TREK/issues/new?template=bug_report.yml"
+          href={`${FORK_GITHUB}/issues/new?template=bug_report.yml`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-4 overflow-hidden rounded-xl border border-edge bg-surface-card px-5 py-4 no-underline transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
@@ -195,7 +164,7 @@ export default function AboutTab({ appVersion }: Props): React.ReactElement {
           <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
         </a>
         <a
-          href="https://github.com/liketrek/TREK/discussions/new?category=feature-requests"
+          href={`${FORK_GITHUB}/discussions`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-4 overflow-hidden rounded-xl border border-edge bg-surface-card px-5 py-4 no-underline transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
@@ -229,7 +198,7 @@ export default function AboutTab({ appVersion }: Props): React.ReactElement {
           <ExternalLink size={14} className="ml-auto flex-shrink-0 text-content-faint" />
         </a>
         <a
-          href="https://github.com/liketrek/TREK/wiki"
+          href={`${FORK_GITHUB}/wiki`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-4 overflow-hidden rounded-xl border border-edge bg-surface-card px-5 py-4 no-underline transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"

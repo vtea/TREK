@@ -218,10 +218,9 @@ type MapSecretKey = 'mapbox_access_token' | 'amap_web_key' | 'amap_security_code
 /**
  * Somewhere recognisable for the style preview to render. A city shows off label density,
  * 3D buildings and satellite texture in a way open ocean cannot — it is not a user setting,
- * and no map opens here: each map frames itself on its own places.
+/**
+ * Map settings: provider, tiles, GL/Amap keys, and default map center.
  */
-const PREVIEW_CENTER: [number, number] = [48.8566, 2.3522]
-const PREVIEW_ZOOM = 16
 
 export default function MapSettingsTab(): React.ReactElement {
   const { settings, mapCredentials, updateSettings, updateSetting, loadSettings } = useSettingsStore()
@@ -275,13 +274,18 @@ export default function MapSettingsTab(): React.ReactElement {
     setAmapStyle(normalizeAmapStyle(settings.amap_style))
   }, [settings])
 
-  const previewPlaces = useMemo((): Place[] => [{
+  const handleMapClick = useCallback((mapInfo: { latlng: { lat: number; lng: number } }) => {
+    setDefaultLat(mapInfo.latlng.lat)
+    setDefaultLng(mapInfo.latlng.lng)
+  }, [])
+
+  const mapPlaces = useMemo((): Place[] => [{
     id: 1,
     trip_id: 1,
-    name: 'Preview',
+    name: 'Default map center',
     description: '',
-    lat: PREVIEW_CENTER[0],
-    lng: PREVIEW_CENTER[1],
+    lat: Number(defaultLat) || 48.8566,
+    lng: Number(defaultLng) || 2.3522,
     address: '',
     category_id: 0,
     price: null,
@@ -292,7 +296,7 @@ export default function MapSettingsTab(): React.ReactElement {
     place_time: null,
     end_time: null,
     created_at: Date(),
-  }], [])
+  }], [defaultLat, defaultLng])
 
   // Preview uses typed override, else runtime credentials (never show those in inputs).
   const previewMapboxToken = mapboxToken || mapCredentials.mapbox_access_token || ''
@@ -675,6 +679,42 @@ export default function MapSettingsTab(): React.ReactElement {
         </div>
       )}
 
+      {/* Default map position — applies regardless of provider */}
+      <div className="grid grid-cols-3 gap-3">
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{t('settings.latitude')}</label>
+          <input
+            type="number"
+            step="any"
+            value={defaultLat}
+            onChange={(e) => setDefaultLat(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 focus:border-transparent bg-white dark:bg-slate-900"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{t('settings.longitude')}</label>
+          <input
+            type="number"
+            step="any"
+            value={defaultLng}
+            onChange={(e) => setDefaultLng(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 focus:border-transparent bg-white dark:bg-slate-900"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{t('settings.zoom')}</label>
+          <input
+            type="number"
+            min={1}
+            max={22}
+            step={1}
+            value={defaultZoom}
+            onChange={(e) => setDefaultZoom(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 focus:border-transparent bg-white dark:bg-slate-900"
+          />
+        </div>
+      </div>
+
       <div>
         <div style={{ position: 'relative', inset: 0, height: '200px', width: '100%' }}>
           {provider === 'amap' ? (
@@ -694,26 +734,29 @@ export default function MapSettingsTab(): React.ReactElement {
               provider={provider}
               token={previewMapboxToken}
               style={mapboxStyle}
-              lat={PREVIEW_CENTER[0]}
-              lng={PREVIEW_CENTER[1]}
+              lat={parseFloat(String(defaultLat)) || 48.8566}
+              lng={parseFloat(String(defaultLng)) || 2.3522}
               // Zoom in close so the style's character (3D buildings,
               // satellite texture, label density) is immediately visible.
-              zoom={PREVIEW_ZOOM}
+              zoom={Math.max(parseInt(String(defaultZoom)) || 10, 16)}
               enable3d={provider === 'mapbox-gl' && mapbox3d && supports3d}
               quality={provider === 'mapbox-gl' && mapboxQuality}
+              onClick={(ll) => { setDefaultLat(ll.lat); setDefaultLng(ll.lng) }}
             />
           ) : (
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             React.createElement(MapView as any, {
               key: 'leaflet',
-              places: previewPlaces,
+              places: mapPlaces,
               dayPlaces: [],
               route: null,
               routeSegments: null,
               selectedPlaceId: null,
               onMarkerClick: null,
-              onMapClick: null,
+              onMapClick: handleMapClick,
               onMapContextMenu: null,
+              center: [Number(defaultLat) || 48.8566, Number(defaultLng) || 2.3522],
+              zoom: Number(defaultZoom) || 10,
               tileUrl: mapTileUrl,
               fitKey: null,
               dayOrderMap: [],

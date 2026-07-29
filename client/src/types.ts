@@ -125,6 +125,9 @@ export interface Settings {
   amap_web_key?: string
   amap_security_code?: string
   amap_style?: AmapStyleId
+  default_lat?: number
+  default_lng?: number
+  default_zoom?: number
   mapbox_access_token?: string
   mapbox_style?: string
   maplibre_style?: string

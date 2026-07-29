@@ -24,6 +24,7 @@ import { MapView } from './MapView'
 import { useTranslation } from '../../i18n'
 import { useMapConfigOverride } from './mapConfigOverride'
 import { computeMapViewport, TILE_SIZE_GL } from '../../utils/mapViewport'
+import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, emptyTripCamera } from '../../constants/mapDefaults'
 
 // Marker grouping for the GL map (#1385): MapLibre/Mapbox can't show the rich
 // HTML photo markers *and* cluster them natively, so we feed the place points
@@ -39,7 +40,10 @@ const PLACE_UNCLUSTERED_LAYER_ID = 'trip-place-unclustered-hit'
 type PlaceWithCoords = Place & { lat: number; lng: number }
 
 function hasValidCoords(place: Place): place is PlaceWithCoords {
-  return place.lat != null && place.lng != null && Number.isFinite(place.lat) && Number.isFinite(place.lng)
+  if (place.lat == null || place.lng == null) return false
+  const lat = Number(place.lat)
+  const lng = Number(place.lng)
+  return Number.isFinite(lat) && Number.isFinite(lng)
 }
 
 function isValidCoordinate(coord: [number, number] | null | undefined): coord is [number, number] {
@@ -95,6 +99,8 @@ interface Props {
   onMapReady?: (map: any | null) => void
   /** Public/share mode: no GPS, no photo fetch, no context menu. */
   publicMode?: boolean
+  /** Explicit fly-in request from the planner (lat/lng WGS-84 + monotonic seq). */
+  flyToTarget?: { lat: number; lng: number; seq: number } | null
 }
 
 export function MapViewGL({
@@ -126,6 +132,7 @@ export function MapViewGL({
   glProvider = 'mapbox-gl',
   onMapReady,
   publicMode = false,
+  flyToTarget = null,
 }: Props) {
   const { t } = useTranslation()
   const override = useMapConfigOverride()
@@ -141,6 +148,9 @@ export function MapViewGL({
   const mapboxQuality = useSettingsStore(s => s.settings.mapbox_quality_mode === true)
   const showEndpointLabels = useSettingsStore(s => s.settings.map_booking_labels) === true
   const mapLang = useSettingsStore(s => s.settings.language)
+  const defaultLat = useSettingsStore(s => s.settings.default_lat)
+  const defaultLng = useSettingsStore(s => s.settings.default_lng)
+  const defaultZoom = useSettingsStore(s => s.settings.default_zoom)
   const isMapLibre = glProvider === 'maplibre-gl'
   const gl = (isMapLibre ? maplibregl : mapboxgl) as any
   const glStyle = styleForActiveProvider(glProvider, rawMapboxStyle, rawMaplibreStyle)
@@ -209,6 +219,14 @@ export function MapViewGL({
   // nothing left to do on mount.
   const framedOnMountRef = useRef(false)
 
+  const paddingOpts = useMemo(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
+    if (isMobile) return { top: 40, right: 20, bottom: 40, left: 20 }
+    const top = 60
+    const bottom = hasInspector ? 320 : hasDayDetail ? 280 : 60
+    return { top, right: rightWidth + 40, bottom, left: leftWidth + 40 }
+  }, [leftWidth, rightWidth, hasInspector, hasDayDetail])
+
   // Build/rebuild the map on provider/style/token/3d change
   useEffect(() => {
     if (!containerRef.current || (!isMapLibre && !mapboxToken)) return
@@ -224,7 +242,11 @@ export function MapViewGL({
       padding: paddingOpts,
     })
     framedOnMountRef.current = framed !== null
-    const initial = framed ?? { center, zoom }
+    const initial = framed ?? emptyTripCamera(center, zoom, {
+      default_lat: defaultLat,
+      default_lng: defaultLng,
+      default_zoom: defaultZoom,
+    })
 
     const mapOptions: Record<string, unknown> = withMapboxTelemetryOptions({
       container: containerRef.current,
@@ -259,8 +281,10 @@ export function MapViewGL({
     // Hand the map out so the trip planner can render its own compass pill next to
     // the POI pill (a custom round control instead of Mapbox's default top-right one).
     onMapReadyRef.current?.(map)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(window as any).__trek_map = map
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(window as any).__trek_map = map
+    }
 
     map.on('load', () => {
       if (enableMapbox3d) {
@@ -880,14 +904,6 @@ export function MapViewGL({
   }, [visibleReservations, transportRoutes, showReservationStats, showEndpointLabels, mapReady, glProvider])
 
   // Fit bounds on fitKey change — matches the Leaflet BoundsController
-  const paddingOpts = useMemo(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
-    if (isMobile) return { top: 40, right: 20, bottom: 40, left: 20 }
-    const top = 60
-    const bottom = hasInspector ? 320 : hasDayDetail ? 280 : 60
-    return { top, right: rightWidth + 40, bottom, left: leftWidth + 40 }
-  }, [leftWidth, rightWidth, hasInspector, hasDayDetail])
-
   const prevFitKey = useRef<number | string | null>(-1)
   const pendingRouteFitRef = useRef<{ fitKey: number | string | null; routeKey: string } | null>(null)
   const fitRanRef = useRef(false)
@@ -935,6 +951,9 @@ export function MapViewGL({
           maxZoom: 15,
           pitch: enableMapbox3d ? 45 : 0,
           duration: 400,
+          // Prevent padding from stacking across successive fit/fly calls — stacked
+          // padding collapses the viewport and dumps the globe on Null Island (Atlantic).
+          retainPadding: false,
         })
         fitted = true
       } catch { /* noop */ }
@@ -944,25 +963,48 @@ export function MapViewGL({
     if (routeArrivedForPendingFit) pendingRouteFitRef.current = null
   }, [fitKey, routeFitKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // flyTo selected place
+  // Explicit fly-in from the planner (preferred over selectedPlaceId lookup).
   useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady || !flyToTarget) return
+    const lat = Number(flyToTarget.lat)
+    const lng = Number(flyToTarget.lng)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return
+    try {
+      map.flyTo({
+        center: [lng, lat],
+        zoom: Math.max(Number(map.getZoom()) || 0, 15),
+        pitch: enableMapbox3d ? 45 : 0,
+        duration: 500,
+        padding: paddingOpts,
+        retainPadding: false,
+      })
+    } catch {
+      try { map.jumpTo({ center: [lng, lat], zoom: Math.max(Number(map.getZoom()) || 0, 15) }) } catch { /* noop */ }
+    }
+  }, [flyToTarget?.seq, mapReady]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Legacy: flyTo selected place when no explicit flyToTarget was issued
+  useEffect(() => {
+    if (flyToTarget) return
     const map = mapRef.current
     if (!map || !selectedPlaceId) return
     const target = places.find(p => p.id === selectedPlaceId) || dayPlaces.find(p => p.id === selectedPlaceId)
-    if (!target?.lat || !target?.lng) return
+    if (target?.lat == null || target?.lng == null) return
+    const lat = Number(target.lat)
+    const lng = Number(target.lng)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return
     try {
       map.flyTo({
-        center: [target.lng, target.lat],
-        zoom: Math.max(map.getZoom(), 14),
+        center: [lng, lat],
+        zoom: Math.max(Number(map.getZoom()) || 0, 14),
         pitch: enableMapbox3d ? 45 : 0,
         duration: 400,
-        // Account for the side panels and the bottom inspector / day-detail panel
-        // so the selected pin lands in the centre of the *visible* map area rather
-        // than the geometric centre (where the bottom panel would cover it).
         padding: paddingOpts,
+        retainPadding: false,
       })
     } catch { /* noop */ }
-  }, [selectedPlaceId, enableMapbox3d]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedPlaceId, enableMapbox3d, paddingOpts, flyToTarget]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // External center/zoom prop changes — jump without animation
   const jumpedToRef = useRef<[number, number] | null>(null)

@@ -777,19 +777,21 @@ export async function searchPlaces(userId: number, query: string, lang?: string,
     throw err;
   }
 
-  const places = (data.places || []).map((p: GooglePlaceResult) => ({
-    google_place_id: p.id,
-    google_ftid: googleFtidFromMapsUrl(p.googleMapsUri),
-    name: p.displayName?.text || '',
-    address: p.formattedAddress || '',
-    lat: p.location?.latitude || null,
-    lng: p.location?.longitude || null,
-    rating: p.rating || null,
-    website: p.websiteUri || null,
-    phone: p.nationalPhoneNumber || null,
-    types: p.types || [],
-    source: 'google',
-  }));
+  const places = (data.places || [])
+    .map((p: GooglePlaceResult) => ({
+      google_place_id: p.id,
+      google_ftid: googleFtidFromMapsUrl(p.googleMapsUri),
+      name: p.displayName?.text || '',
+      address: p.formattedAddress || '',
+      lat: p.location?.latitude ?? null,
+      lng: p.location?.longitude ?? null,
+      rating: p.rating || null,
+      website: p.websiteUri || null,
+      phone: p.nationalPhoneNumber || null,
+      types: p.types || [],
+      source: 'google',
+    }))
+    .filter((p) => p.lat != null && p.lng != null);
 
   return { places, source: 'google' };
 }

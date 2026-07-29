@@ -32,13 +32,12 @@ export function getAmapUrlForPlace(place: PlaceLike | null | undefined): string 
 
 /** Build an Amap navigation URL for external opening (WGS84 in → GCJ-02 out). */
 export function generateAmapUrl(places: { lat: number; lng: number; name?: string }[]): string | null {
-  const valid = places
-    .map(p => {
-      const lat = parseCoord(p.lat)
-      const lng = parseCoord(p.lng)
-      return lat != null && lng != null ? { lat, lng, name: p.name } : null
-    })
-    .filter((p): p is { lat: number; lng: number; name?: string } => p != null)
+  const valid: { lat: number; lng: number; name?: string }[] = []
+  for (const p of places) {
+    const lat = parseCoord(p.lat)
+    const lng = parseCoord(p.lng)
+    if (lat != null && lng != null) valid.push({ lat, lng, name: p.name })
+  }
   if (valid.length === 0) return null
   if (valid.length === 1) {
     const { lat, lng } = toGcj(valid[0].lat, valid[0].lng)

@@ -17,6 +17,7 @@ import {
   resolveMaxTokens,
 } from '../../services/llmTokenParams';
 import { LlmLocalService } from './llm-local.service';
+import { safeFetchLlm } from '../../utils/ssrfGuard';
 
 export interface LlmTestInput {
   provider?: string;
@@ -89,7 +90,7 @@ export class LlmTestService {
       const base = (input.baseUrl?.trim() || 'https://api.anthropic.com').replace(/\/+$/, '');
       const url = `${base}/v1/messages`;
       try {
-        const res = await fetch(url, {
+        const res = await safeFetchLlm(url, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -122,7 +123,7 @@ export class LlmTestService {
     const base = normalizeOpenAiBaseUrl(input.baseUrl);
     const tokenBody = buildOutputTokenParams(model, maxTokens);
     try {
-      const res = await fetch(`${base}/chat/completions`, {
+      const res = await safeFetchLlm(`${base}/chat/completions`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

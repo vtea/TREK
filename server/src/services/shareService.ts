@@ -152,9 +152,11 @@ export function getSharedTripData(token: string): Record<string, any> | null {
 
   const tripId = shareRow.trip_id;
 
-  // Trip
-  const trip = db.prepare('SELECT id, title, description, start_date, end_date, cover_image, currency FROM trips WHERE id = ?').get(tripId);
-  if (!trip) return null;
+  // Trip — when map (itinerary) is not shared, only expose a minimal stub.
+  const tripFull = db.prepare('SELECT id, title, description, start_date, end_date, cover_image, currency FROM trips WHERE id = ?').get(tripId) as
+    | { id: number; title: string; description: string | null; start_date: string | null; end_date: string | null; cover_image: string | null; currency: string | null }
+    | undefined;
+  if (!tripFull) return null;
 
   // Days with assignments
   const days = db.prepare('SELECT * FROM days WHERE trip_id = ? ORDER BY day_number ASC').all(tripId) as any[];
@@ -247,8 +249,15 @@ export function getSharedTripData(token: string): Record<string, any> | null {
   // Budget
   const budget = db.prepare('SELECT * FROM budget_items WHERE trip_id = ? ORDER BY category ASC').all(tripId);
 
-  // Categories
-  const categories = db.prepare('SELECT * FROM categories').all();
+  // Categories used by places on this trip only — never leak other users' custom categories.
+  const categories = db.prepare(`
+    SELECT c.* FROM categories c
+    WHERE c.id IN (
+      SELECT DISTINCT p.category_id FROM places p
+      WHERE p.trip_id = ? AND p.category_id IS NOT NULL
+    )
+    ORDER BY c.name ASC
+  `).all(tripId);
 
   const permissions = {
     share_map: !!shareRow.share_map,
@@ -258,9 +267,17 @@ export function getSharedTripData(token: string): Record<string, any> | null {
     share_collab: !!shareRow.share_collab,
   };
 
-  // Collab messages (only if owner chose to share)
+  // Collab messages (only if owner chose to share) — never leak private AI threads.
   const collabMessages = permissions.share_collab
-    ? db.prepare('SELECT m.*, u.username, u.avatar FROM collab_messages m JOIN users u ON m.user_id = u.id WHERE m.trip_id = ? AND m.deleted = 0 ORDER BY m.created_at').all(tripId)
+    ? db.prepare(
+      `SELECT m.*, u.username, u.avatar
+       FROM collab_messages m
+       JOIN users u ON m.user_id = u.id
+       WHERE m.trip_id = ?
+         AND COALESCE(m.deleted, 0) = 0
+         AND COALESCE(m.visibility, 'team') = 'team'
+       ORDER BY m.created_at`,
+    ).all(tripId)
     : [];
 
   // Display currency the share owner sees in their Costs view. A public viewer has
@@ -270,7 +287,7 @@ export function getSharedTripData(token: string): Record<string, any> | null {
   // fall back to the trip's base currency and see the wrong totals (#1361).
   // getUserSettings merges admin defaults under the user's own settings, so this
   // honours per-user → admin-default; we then fall back to trip currency → EUR.
-  let baseCurrency = (trip as { currency?: string }).currency || 'EUR';
+  let baseCurrency = tripFull.currency || 'EUR';
   if (shareRow.created_by != null) {
     const ownerDefault = getUserSettings(shareRow.created_by)['default_currency'];
     if (typeof ownerDefault === 'string' && ownerDefault.trim()) {
@@ -287,6 +304,10 @@ export function getSharedTripData(token: string): Record<string, any> | null {
           map_tile_url: DEFAULT_PUBLIC_TILE_URL,
         })
     : undefined;
+
+  const trip = permissions.share_map
+    ? tripFull
+    : { id: tripFull.id, title: tripFull.title, currency: tripFull.currency };
 
   // Honour every share flag server-side — the client gates these too, but it must
   // not rely on that (mirrors journeyShareService). share_map covers the whole
